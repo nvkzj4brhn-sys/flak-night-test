@@ -164,7 +164,7 @@ body.playing #dbtn{display:flex}
 <div id="panel">
   <div id="card">
     <h1 id="ttl">Flak night</h1>
-    <p id="ver" style="margin:-6px 0 10px;font-size:11px;opacity:.6;letter-spacing:.1em">VERSION 1.0.0</p>
+    <p id="ver" style="margin:-6px 0 10px;font-size:11px;opacity:.6;letter-spacing:.1em">VERSION 1.0.1</p>
     <p class="sub" id="sub">You are the gunner of an air-defence vehicle. Shoot down drones, swarms, jets, cruise missiles and glide bombs before they hit what you defend. Search on radar and thermal, lock the tracker and let the fire-control computer lead. Every kill is replayed, and the whole engagement is kept for the debrief and the 3D TacView replay.</p>
     <p class="res" id="res"></p>
     <div id="dbf"></div>
@@ -2255,7 +2255,12 @@ function emFire(G,mx,my,mz,dx,dy,dz){
   if(G.barrels===4){const k=EM.bi%4,sd=(k<2?-1:1)*1.25;rx=Math.cos(EM.yaw)*sd;rz=-Math.sin(EM.yaw)*sd}
   tC.set(dx+rnd(-sp,sp),dy+rnd(-sp,sp),dz+rnd(-sp,sp)).normalize().multiplyScalar(G.mv);
   /* Starburst: fuzed to burst at the solved intercept range, like the player's fire-control computer does */
-  const fz=stb?Math.max(40,(EM.rng||4800)-G.fL*.6)/G.mv:undefined;
+  let fz;
+  if(stb){const T=EM.tgt;fz=Math.max(40,(EM.rng||4800)-G.fL*.3)/G.mv;
+    /* refine: burst at the round's actual closest approach to the target's predicted path (Gauss-Newton on the miss vector) */
+    if(T&&!T.dead){let t=fz;for(let k=0;k<4;k++){const px=T.pos.x+T.vel.x*t-(mx+tC.x*t),py=T.pos.y+T.vel.y*t-(my+tC.y*t-.5*GR*t*t),pz=T.pos.z+T.vel.z*t-(mz+tC.z*t),
+        wx=T.vel.x-tC.x,wy=T.vel.y-tC.y+GR*t,wz=T.vel.z-tC.z;t-=(px*wx+py*wy+pz*wz)/(wx*wx+wy*wy+wz*wz+1e-6)}
+      if(isFinite(t)&&t>.05&&t<12)fz=Math.max(.04,t-G.fL*.3/G.mv)}}
   addBullet(mx+rx,my,mz+rz,tC.x,tC.y,tC.z,0,rnd(5.1,5.4),EM.bi%G.trEvery===0,fz,G);ST.shots['2nd']++;
   EM.heat+=G.heat;
   const big=G.id==='gun57'?2.2:G.id==='rev'||G.id==='tw35'?1.5:1;GLO.add(mx+rx,my,mz+rz,0,0,0,.05,1.6*big,2.6*big,6,4,2,2,1,.3,1,0,0,2);
@@ -2284,7 +2289,7 @@ function emUpdate(dt){
   const AA=16*dt;EM.vy+=clamp(wy-EM.vy,-AA,AA);EM.vp+=clamp(wp-EM.vp,-AA,AA);EM.yaw=wrap(EM.yaw+EM.vy*dt);EM.pitch=clamp(EM.pitch+EM.vp*dt,-.1,1.45);
   const err=Math.hypot(wrap(ty-EM.yaw)*Math.cos(EM.pitch),tp-EM.pitch);
   EM.rest-=dt;
-  const stb=S.at==='STB',tol=stb?Math.max(.007,G.sbR*.6/Math.max(EM.rng||1,60)):Math.max(.007,G.spread*5);
+  const stb=S.at==='STB',tol=stb?Math.max(.003,G.sbR*.4/Math.max(EM.rng||1,60)):Math.max(.007,G.spread*5);
   const want=!!T&&EM.setup<=0&&err<tol&&EM.reload<=0&&!EM.over&&EM.ammo>0&&EM.rest<=0;
   if(want){EM.burst+=dt;if(EM.burst>(G.id==='gat'?1.6:G.id==='gun57'?99:1.1)){EM.burst=0;EM.rest=rnd(.25,.6)}}
   EM.spin=G.spinUp?clamp(EM.spin+(want?dt/G.spinUp:-dt/1.4),0,1):want?1:0;

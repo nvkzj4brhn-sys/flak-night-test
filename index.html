@@ -169,7 +169,7 @@ body.playing #dbtn{display:flex}
 <div id="panel">
   <div id="card">
     <h1 id="ttl">Flak night</h1>
-    <p id="ver" style="margin:-6px 0 10px;font-size:11px;opacity:.6;letter-spacing:.1em">VERSION 1.5.2</p>
+    <p id="ver" style="margin:-6px 0 10px;font-size:11px;opacity:.6;letter-spacing:.1em">VERSION 1.5.3</p>
     <p class="sub" id="sub">You are the gunner of an air-defence vehicle. Shoot down drones, swarms, jets, cruise missiles and glide bombs before they hit what you defend. Search on radar and thermal, lock the tracker and let the fire-control computer lead. Every kill is replayed, and the whole engagement is kept for the debrief and the 3D TacView replay.</p>
     <p class="res" id="res"></p>
     <div id="dbf"></div>
@@ -1825,17 +1825,17 @@ const GUNS={
   quad:{id:'quad',lab:'QUAD 23',rate:40,mv:980,mag:640,reload:7,heat:.0055,spread:.0012,dmg:1,kick:1,barrels:4,sbR:12,sbD:.8,sbCost:2,trEvery:3,fN:140,fD:.7,fL:9},
   gat:{id:'gat',lab:'GATLING',rate:66,mv:1030,mag:1200,reload:9,heat:.0034,spread:.0019,dmg:.75,kick:.45,barrels:1,sbR:9,sbD:.55,sbCost:2,trEvery:5,spinUp:.65,fN:100,fD:.55,fL:7},
   rev:{id:'rev',lab:'REVOLVER 35',rate:1000/60,mv:1060,mag:252,reload:6,heat:.012,spread:.0007,dmg:2.1,kick:2.2,barrels:1,sbR:15,sbD:1.3,sbCost:1,trEvery:2,fN:400,fD:1,fL:15},
-  tw35:{id:'tw35',lab:'TWIN 35',rate:500/60,mv:1050,mag:500,reload:8,heat:.0075,spread:.0009,dmg:1.9,kick:1.7,barrels:2,sbR:14,sbD:1.1,sbCost:1,trEvery:3,fN:300,fD:.9,fL:13},
+  tw35:{id:'tw35',lab:'TWIN 35',rate:1100/60,mv:1050,mag:500,reload:8,heat:.004,spread:.0009,dmg:1.9,kick:1.7,barrels:2,sbR:14,sbD:1.1,sbCost:1,trEvery:3,fN:300,fD:.9,fL:13},
   gun57:{id:'gun57',lab:'57 mm SLOW',rate:1.15,mv:1180,mag:48,reload:10,heat:.025,spread:.00035,dmg:6.5,kick:4.8,barrels:1,sbR:32,sbD:2.8,sbCost:2,trEvery:1,fN:1000,fD:1.8,fL:34,sbReload:16,prox:30}};
 let GUN=GUNS.quad,AMMO=GUN.mag,gunKey='quad';
 let fbL=0,cutV=0,cutP=0;try{const v=+localStorage.getItem('flaknight-fb');if(v>=0&&v<4)fbL=v|0}catch(e){}
 const FBK=[0,.4,.7,1],FBN=['OFF','LOW','MEDIUM','HIGH'];
 /* Selectable fire rate for every gun in both ammo modes (menu, V, RATE button, or hold AMMO).
-   Rounds per minute; the starred defaults match the old fixed behaviour (Starburst = half rate, revolver 600, twin 35 as selected). */
+   Rounds per minute; the starred defaults match the old fixed behaviour (Starburst = half rate, revolver 600, twin 35 1100: about 550 per barrel). */
 const RATES={quad:{STD:[[1200,1800,2400,3000],2],STB:[[600,900,1200,1500],2]},
   gat:{STD:[[2000,3000,3960,4800],2],STB:[[1000,1500,1980,2600],2]},
   rev:{STD:[[600,800,1000,1200],2],STB:[[600,900,1100,1300],0]},
-  tw35:{STD:[[400,500,600,800],1],STB:[[400,500,600,800],1]},
+  tw35:{STD:[[600,800,1100,1400],2],STB:[[600,800,1100,1400],2]},
   gun57:{STD:[[60,80,100,120],2],STB:[[40,50,65,85],2]}};
 const rtIx={};for(const k in RATES)for(const m of['STD','STB']){let v=RATES[k][m][1];try{const q=localStorage.getItem('flaknight-rt-'+k+m);if(q!==null&&+q>=0&&+q<RATES[k][m][0].length)v=+q|0}catch(e){}rtIx[k+m]=v}
 const rpm=(G,stb)=>{const t=RATES[G.id][stb?'STB':'STD'];return t[0][rtIx[G.id+(stb?'STB':'STD')]]};

@@ -1904,11 +1904,8 @@ function samBoom(x,y,z){
 }
 function samBurst(m,e,dmin){m.dead=true;const p=m.p;samBoom(p.x,p.y,p.z);
   if(!e||e.dead||e.breakup)return;
-  if(dmin<=e.r+SAMC.hit){breakup(e);return}
-  e.samHits=(e.samHits||0)+1;
-  if(e.samHits>=2){breakup(e);return}
-  const q=pickPart(e);if(q&&!q.lost){let d=Math.max(0,q.hp-(q.def.k==='fus'?q.max*.4:.01));d=Math.min(d,Math.max(0,(e.hp-.05)/.6));partDamage(e,q,d/(WOPT.dmg[WO.dmg]||1),p.x,p.y,p.z)}
-  if(e.type==='d'){e.dmg.eng*=.8;e.dmg.ctl+=rnd(-.12,.12);e.hot.value=Math.max(e.hot.value,.25)}}
+  /* a missile that detonates on its target always brings it down */
+  breakup(e)}
 function samUpdate(dt){
   if(SAM.rt>0&&SAM.ready<SAMC.max){SAM.rt-=dt;if(SAM.rt<=0){SAM.ready++;if(SAM.ready<SAMC.max)SAM.rt=SAMC.reload;if(S.wpn==='sam')sBeep(1300,.05)}}
   for(let i=MS.length-1;i>=0;i--){const m=MS[i];m.t+=dt;

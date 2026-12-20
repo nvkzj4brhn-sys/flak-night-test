@@ -58,8 +58,8 @@ button:focus-visible{outline:1px solid var(--sym);outline-offset:2px}
 #kc::before,#kc::after{content:'';position:absolute;left:50%;top:50%;background:var(--g);opacity:.7}#kc::before{width:14px;height:1px;margin-left:-7px}#kc::after{width:1px;height:14px;margin-top:-7px}
 #kc .kh::before{content:'● ';color:#ff6a4a;animation:bk 1s steps(2) infinite}
 #rdr{position:absolute;right:10px;top:10px;width:var(--rd);height:var(--rd);pointer-events:auto;cursor:pointer;touch-action:none}
-#tbtn{position:fixed;display:none;pointer-events:auto;gap:6px;flex-direction:column;right:calc(8px + env(safe-area-inset-right));top:50%;transform:translateY(-50%)}
-#tbtn button{height:40px!important;line-height:1.1}#tbtn{gap:5px!important}#tbtn small{display:block;font-size:9px;opacity:.75;letter-spacing:0}#tbtn .lo{height:30px!important;font-size:10px!important;opacity:.8}#tbtn .em{border-style:dashed}#tbtn button[aria-pressed=true]{background:rgba(110,255,90,.3);color:#eaffe4}#tbtn button:disabled{opacity:.35}#tbtn button:active{background:rgba(110,255,90,.22)}body.no2 #tbtn .em{display:none}
+#tbtn{position:fixed;display:none;pointer-events:auto;gap:5px;flex-direction:column;right:calc(8px + env(safe-area-inset-right));top:50%;transform:translateY(-50%)}#tbtn .row{display:flex;flex-wrap:wrap;gap:5px;justify-content:center}#tbtn .grp{display:none}#tbtn[data-open=gun] .grp[data-g=gun],#tbtn[data-open=sens] .grp[data-g=sens],#tbtn[data-open=pos] .grp[data-g=pos]{display:flex}#tbtn .tabs button{flex:1 1 0;height:28px!important;min-width:0;font-size:10px;padding:0 4px;opacity:.85}#tbtn .row button{flex:1 1 56px}
+#tbtn button{height:40px!important;line-height:1.1}#tbtn{gap:5px!important}#tbtn small{display:block;font-size:9px;opacity:.75;letter-spacing:0}#tbtn .lo{height:30px!important;font-size:10px!important;opacity:.8}#tbtn .pos{border-style:dashed}#tbtn button[aria-pressed=true]{background:rgba(110,255,90,.3);color:#eaffe4}#tbtn button:disabled{opacity:.35}#tbtn button:active{background:rgba(110,255,90,.22)}body.no2 #tbtn .em{display:none}
 #tbtn button,#fire,#dbtn button{background:rgba(0,0,0,.4);border:1px solid rgba(120,255,100,.5);color:var(--g);border-radius:4px;min-width:56px;height:44px;padding:0 8px;font-size:12px;text-shadow:0 0 3px rgba(110,255,90,.45)}
 #fire{position:fixed;display:none;right:calc(76px + env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));width:88px;height:88px;border-radius:50%;font-weight:700;touch-action:none}
 #fire.on{background:rgba(110,255,90,.28)}
@@ -71,8 +71,8 @@ body.touch.playing #stick{display:block}
 #dbtn{position:fixed;left:50%;transform:translateX(-50%);top:calc(6px + env(safe-area-inset-top));display:none;gap:6px;pointer-events:auto}
 #dbtn button{height:32px;min-width:0;font-size:11px}
 body.playing #dbtn{display:flex}
-@media(orientation:landscape){body.touch.playing #tbtn{display:grid;grid-template-columns:repeat(2,58px);gap:5px!important;top:calc(40px + env(safe-area-inset-top));transform:none}body.touch #tbtn button{height:38px!important;min-width:0;padding:0 2px;font-size:11px}body.touch #tbtn .pri{height:44px!important;font-weight:700;font-size:12px}body.touch #tbtn .em{height:36px!important}body.touch #tbtn .lo{height:30px!important;font-size:10px}body.touch #tbtn #bEmP{margin-top:4px}body.touch #tbtn #bEmS{margin-top:4px}body.touch #fire{right:calc(22px + env(safe-area-inset-right));width:84px;height:84px}}
-@media(orientation:portrait){body.touch #tbtn{flex-wrap:wrap;justify-content:center;width:min(380px,96vw);flex-direction:row;top:auto;bottom:calc(160px + env(safe-area-inset-bottom));right:auto;left:50%;transform:translateX(-50%)}body.touch #tbtn button{min-width:54px;padding:0 3px;font-size:10px}body.touch #tbtn .pri{min-width:76px;font-weight:700}body.touch #tbtn .lo{height:40px!important}#stick::before{display:none}}
+@media(orientation:landscape){body.touch.playing #tbtn{display:flex;width:126px;top:calc(40px + env(safe-area-inset-top));transform:none}body.touch #tbtn button{height:38px!important;min-width:0;padding:0 2px;font-size:11px}body.touch #tbtn .pri{height:44px!important;font-weight:700;font-size:12px}body.touch #tbtn .tabs button{height:28px!important;font-size:10px}body.touch #tbtn .lo{height:30px!important;font-size:10px}body.touch #fire{right:calc(22px + env(safe-area-inset-right));width:84px;height:84px}}
+@media(orientation:portrait){body.touch #tbtn{width:min(380px,96vw);top:auto;bottom:calc(160px + env(safe-area-inset-bottom));right:auto;left:50%;transform:translateX(-50%)}body.touch #tbtn button{min-width:54px;padding:0 3px;font-size:10px}body.touch #tbtn .pri{font-weight:700}body.touch #tbtn .tabs button{height:30px!important}#stick::before{display:none}}
 @media(max-height:520px){#box{--rd:86px}}
 @media(max-width:620px){#box{font-size:10px;--rd:84px}#abar{height:104px;width:24px}#anum{font-size:11px}}
 </style>
@@ -92,7 +92,13 @@ body.playing #dbtn{display:flex}
   <div id="kc"><span class="kh"></span><span class="kt"></span><span class="kf"></span></div>
 </div>
 <div id="dbtn"><button id="pauseBtn">PAUSE</button><button id="muteBtn">SND ON</button></div>
-<div id="tbtn"><button id="bTrk" class="pri" aria-pressed="false">TRACK</button><button id="bWpn" class="pri" aria-pressed="false">WPN<small id="tWpn">GUN</small></button><button id="bZin">ZOOM +</button><button id="bZout">ZOOM −</button><button id="bRate">RATE<small id="tRate">500</small></button><button id="bAmmo">AMMO<small id="tAmmo">STD</small></button><button id="bMode">MODE<small id="tMode">IR WHT</small></button><button id="bPol" class="lo">GAIN</button><button id="bBrt" class="lo">BRT</button><button id="bEmP" class="em">2ND GUN<small id="tEmP">PLACE</small></button><button id="bMov" class="em">MOVE<small>ME</small></button><button id="bEmF" class="em" aria-pressed="false">FREE<small id="tEmF">OFF</small></button><button id="bEmS" class="em" disabled>SWAP<small>GUNS</small></button></div>
+<div id="tbtn" data-open="">
+  <div class="row"><button id="bTrk" class="pri" aria-pressed="false">TRACK</button><button id="bWpn" class="pri" aria-pressed="false">WPN<small id="tWpn">GUN</small></button></div>
+  <div class="row tabs"><button class="tab" data-g="gun" aria-pressed="false">GUN</button><button class="tab" data-g="sens" aria-pressed="false">SENSOR</button><button class="tab" data-g="pos" aria-pressed="false">UNITS</button></div>
+  <div class="row grp" data-g="gun"><button id="bRate">RATE<small id="tRate">500</small></button><button id="bAmmo">AMMO<small id="tAmmo">STD</small></button></div>
+  <div class="row grp" data-g="sens"><button id="bZin">ZOOM +</button><button id="bZout">ZOOM −</button><button id="bMode">MODE<small id="tMode">IR WHT</small></button><button id="bPol" class="lo">GAIN</button><button id="bBrt" class="lo">BRT</button></div>
+  <div class="row grp" data-g="pos"><button id="bEmP" class="em pos">2ND GUN<small id="tEmP">PLACE</small></button><button id="bEmS" class="em pos" disabled>SWAP<small>GUNS</small></button><button id="bMov" class="pos">MOVE<small>ME</small></button><button id="bEmF" class="pos" aria-pressed="false">FREE<small id="tEmF">OFF</small></button></div>
+</div>
 <button id="fire" aria-label="Fire">FIRE</button>
 <div id="stick"><div id="knob"></div></div>
 
@@ -1110,13 +1116,17 @@ const C_G=e=>(e.C.g||4)*(e.dmg.ctl?.6:1);
 function munTgt(e){const T=e.tgt,cp=camera.position;if(T.player)return tD.set(cp.x,cp.y-1,cp.z);if(T.em)return tD.set(T.x,th(T.x,T.z)+1.5,T.z);
   const b=T.b;return tD.set(T.x,b&&b.alive?topAt(b)*.55:groundAt(T.x,T.z),T.z)}
 /* cruise missile: hugs the terrain on a dog-leg route, then either flies straight into the target or pops up and dives */
+/* flight profiles: std 24-40 m, valley (lowest, routed through the low ground), high (cruises at 250-450 m, easy to see),
+   weave (low with repeated pop-ups to 150-220 m, which also gives the gunner a window each time it climbs) */
+function cmAlt(e,dt){const f=e.prof;if(f==='valley')return 16;if(f==='high')return e.hiAlt;
+  if(f==='weave'){e.wt=(e.wt||0)+dt;return 26+e.wAmp*(.5-.5*Math.cos(6.2832*e.wt/e.wPer))}return e.D.alt}
 function bCM(e,dt){
   const c=e.cmd,p=e.pos,tp=munTgt(e),h=Math.hypot(tp.x-p.x,tp.z-p.z);c.v=e.D.v;
   if(e.st==='ingress'){const w=e.route[0]||tp;c.psi=Math.atan2(w.x-p.x,w.z-p.z);if(e.route[0]&&Math.hypot(w.x-p.x,w.z-p.z)<700)e.route.shift();
     let gm=groundAt(p.x,p.z);const sp=Math.sin(e.psi),cs=Math.cos(e.psi);for(const s of[.8,1.6,2.6,4])gm=Math.max(gm,groundAt(p.x+sp*e.V*s,p.z+cs*e.V*s));
     /* terrain following: the altitude reference is low-passed (it was a bare proportional loop with no damping, which
        made the missile porpoise at low level) and the climb angle is a first-order lag of ~2.5 s on the height error */
-    const rf=gm+e.D.alt;e.rf=e.rf===undefined?rf:e.rf+(rf-e.rf)*Math.min(1,dt*(rf>e.rf?2.5:.8));
+    const rf=gm+cmAlt(e,dt);e.rf=e.rf===undefined?rf:e.rf+(rf-e.rf)*Math.min(1,dt*(rf>e.rf?2.5:.8));
     c.gam=clamp((e.rf-p.y)/(Math.max(e.V,60)*2.5),-.16,.32);
     if(!e.route.length&&h<(e.pop?2700:1500)){e.st=e.pop?'popup':'terminal';e.t=0;e.cmd.v=e.D.vmax*.95}}
   else if(e.st==='popup'){c.psi=Math.atan2(tp.x-p.x,tp.z-p.z);c.gam=.38;if(p.y-th(p.x,p.z)>e.popAlt||Math.atan2(p.y-tp.y,h)>.55){e.st='terminal';e.t=0}}
@@ -1390,7 +1400,12 @@ function spawnCM(q){
   const R=8500,sx=Math.cos(q.ang)*R,sz=Math.sin(q.ang)*R,dx=tp.x-sx,dz=tp.z-sz,L=Math.hypot(dx,dz),ux=dx/L,uz=dz/L,px=-uz,pz=ux;
   const route=[{x:sx+dx*.45+px*rnd(-1600,1600),z:sz+dz*.45+pz*rnd(-1600,1600)}];if(Math.random()<.6)route.push({x:tp.x-ux*3200+px*rnd(-700,700),z:tp.z-uz*3200+pz*rnd(-700,700)});
   const e=spawnDrone('cm',{pos:new THREE.Vector3(sx,0,sz),psi:Math.atan2(route[0].x-sx,route[0].z-sz),route,tgt:T});
-  e.pos.y=th(sx,sz)+e.D.alt+20;e.V=e.D.v;e.cmd.v=e.D.v;e.vel.setLength(e.V);e.pop=Math.random()<.5;e.popAlt=rnd(260,420);warnAdd(e,'CRUISE MISSILE')}
+  const u=Math.random();e.prof=u<.3?'std':u<.55?'valley':u<.75?'high':'weave';e.hiAlt=rnd(260,420);e.wAmp=rnd(150,220);e.wPer=rnd(13,19);e.wt=rnd(0,e.wPer);
+  if(e.prof==='valley'){ /* pick each leg's lateral offset so that it runs along the lowest ground */
+    let pa={x:sx,z:sz};for(const w of route){let bx=w.x,bz=w.z,bm=1e9;for(let k=-4;k<=4;k++){const cx=w.x+px*k*450,cz=w.z+pz*k*450;let m=0;for(let i=1;i<=12;i++){const f=i/12;m+=th(pa.x+(cx-pa.x)*f,pa.z+(cz-pa.z)*f)}if(m<bm){bm=m;bx=cx;bz=cz}}w.x=bx;w.z=bz;pa=w}
+    e.psi=Math.atan2(route[0].x-sx,route[0].z-sz);e.vel.set(Math.sin(e.psi),0,Math.cos(e.psi))}
+  e.pos.y=th(sx,sz)+(e.prof==='high'?e.hiAlt:e.D.alt)+20;e.V=e.D.v;e.cmd.v=e.D.v;e.vel.setLength(e.V);e.pop=e.prof==='std'||e.prof==='valley'?Math.random()<.5:false;e.popAlt=rnd(260,420);
+  warnAdd(e,'CRUISE MISSILE'+(e.prof==='std'?'':' · '+e.prof.toUpperCase()))}
 /* glide bomb: tossed from a launch aircraft out of reach, high and fast; it arrives steep and silent */
 function spawnGB(q){
   const b=pickBuilding(),pl=Math.random()<.2,T=pl?plT():{x:b?b.x:0,z:b?b.z:0,b},tp=T.player?camera.position:T;
@@ -2840,6 +2855,9 @@ $('tvBtn').onclick=()=>tvOpen();
 $('dbf').addEventListener('click',e=>{const b=e.target.closest('.kl');if(b)tvOpen(Math.max(0,+b.dataset.t-4),+b.dataset.id)});
 $('kcSel').innerHTML=KCMODES.map((l,i)=>`<button data-i="${i}" aria-pressed="${i===kcM}">${l}</button>`).join('');
 $('kcSel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;kcM=+b.dataset.i;try{localStorage.setItem('flaknight-kc',kcM)}catch(x){}$('kcSel').querySelectorAll('button').forEach(q=>q.setAttribute('aria-pressed',+q.dataset.i===kcM))});
+/* button panel: GUN / SENSOR / UNITS tabs, tap the open tab again to fold it away */
+$('tbtn').addEventListener('click',e=>{const t=e.target.closest('.tab');if(!t)return;const o=$('tbtn').dataset.open===t.dataset.g?'':t.dataset.g;$('tbtn').dataset.open=o;
+  $('tbtn').querySelectorAll('.tab').forEach(q=>q.setAttribute('aria-pressed',q.dataset.g===o))});
 /* chosen start position of the player's gun */
 const SP0={x:0,z:1250};try{const v=JSON.parse(localStorage.getItem('flaknight-pos'));if(v&&isFinite(v.x)&&isFinite(v.z)){SP0.x=v.x;SP0.z=v.z}}catch(e){}
 {

@@ -98,7 +98,7 @@ body.playing #dbtn{display:flex}
   <div class="row tabs"><button class="tab" data-g="gun" aria-pressed="false">GUN</button><button class="tab" data-g="sens" aria-pressed="false">SENSOR</button><button class="tab" data-g="pos" aria-pressed="false">UNITS</button></div>
   <div class="row grp" data-g="gun"><button id="bRate">RATE<small id="tRate">500</small></button><button id="bAmmo">AMMO<small id="tAmmo">STD</small></button></div>
   <div class="row grp" data-g="sens"><button id="bZin">ZOOM +</button><button id="bZout">ZOOM −</button><button id="bMode">MODE<small id="tMode">IR WHT</small></button><button id="bPol" class="lo">GAIN</button><button id="bBrt" class="lo">BRT</button></div>
-  <div class="row grp" data-g="pos"><button id="bEmP" class="em pos">2ND GUN<small id="tEmP">PLACE</small></button><button id="bEmS" class="em pos" disabled>SWAP<small>GUNS</small></button><button id="bMov" class="pos">MOVE<small>ME</small></button><button id="bEmF" class="pos" aria-pressed="false">FREE<small id="tEmF">OFF</small></button></div>
+  <div class="row grp" data-g="pos"><button id="bEmP" class="em pos">2ND GUN<small id="tEmP">PLACE</small></button><button id="bEmS" class="em pos" disabled>SWAP<small>GUNS</small></button><button id="bMov" class="pos">MOVE<small>ME</small></button><button id="bEmF" class="pos" aria-pressed="false">FREE<small id="tEmF">OFF</small></button><button id="bSb" class="em pos">SAM SITE<small id="tSb">PLACE</small></button><button id="bOrd" class="pos">ORDERS<small id="tOrd">THREAT</small></button><button id="bHold" class="pos" aria-pressed="false">HOLD<small id="tHold">OFF</small></button></div>
 </div>
 <button id="fire" aria-label="Fire">FIRE</button>
 <div id="stick"><div id="knob"></div></div>
@@ -164,7 +164,7 @@ body.playing #dbtn{display:flex}
 <div id="panel">
   <div id="card">
     <h1 id="ttl">Flak night</h1>
-    <p id="ver" style="margin:-6px 0 10px;font-size:11px;opacity:.6;letter-spacing:.1em">VERSION 1.3.0</p>
+    <p id="ver" style="margin:-6px 0 10px;font-size:11px;opacity:.6;letter-spacing:.1em">VERSION 1.4.0</p>
     <p class="sub" id="sub">You are the gunner of an air-defence vehicle. Shoot down drones, swarms, jets, cruise missiles and glide bombs before they hit what you defend. Search on radar and thermal, lock the tracker and let the fire-control computer lead. Every kill is replayed, and the whole engagement is kept for the debrief and the 3D TacView replay.</p>
     <p class="res" id="res"></p>
     <div id="dbf"></div>
@@ -200,6 +200,7 @@ body.playing #dbtn{display:flex}
     <details id="wopt"><summary>Wave options</summary>
       <p class="ol">Difficulty</p><div class="tod" data-o="diff"></div>
       <p class="ol" id="diffInfo" style="line-height:1.5"></p>
+      <div id="custom" hidden style="display:grid;grid-template-columns:9em 1fr 3.4em;gap:6px 10px;align-items:center;font-size:12px;margin:2px 0 8px"></div>
       <p class="ol">Waves</p><div class="tod" data-o="len"></div>
       <p class="ol">Start at wave</p><div class="tod" data-o="start"></div>
       <p class="ol" id="wavePrev" style="line-height:1.5"></p>
@@ -222,8 +223,8 @@ const $=id=>document.getElementById(id);
 const isTouch=matchMedia('(pointer:coarse)').matches||(navigator.maxTouchPoints>1&&!matchMedia('(pointer:fine)').matches);
 document.body.classList.toggle('touch',isTouch);
 $('keys').innerHTML=(isTouch
-  ?[['Left stick','aim gun'],['Tap a box','lock target'],['Drag image','fine aim'],['TRK','lock nearest'],['WPN','gun / SAM'],['Tap radar','cue a contact'],['FIRE','hold'],['ZOOM · MODE · GAIN · BRT','sensor'],['AMMO','Starburst / standard'],['Hold AMMO','cycle fire rate'],['2ND','place 2nd gun at crosshair'],['FREE','place anywhere you look'],['MOVE','move my gun to crosshair'],['SWAP','switch guns']]
-  :[['Mouse / WASD','aim'],['Click / Space','fire'],['Right-click / T','lock'],['R','next target'],['Wheel / Q E','zoom'],['F','sensor mode'],['B','white / black hot'],['G H','gain / brightness'],['Z','gun / SAM'],['X','Starburst / standard'],['V','cycle fire rate (current gun and ammo)'],['N','place 2nd gun at crosshair'],['Y','free placement on/off'],['U','move my gun to crosshair'],['Tab','sensor cursor: click radar contacts'],['C','switch guns'],['P','pause']]
+  ?[['Left stick','aim gun'],['Tap a box','lock target'],['Drag image','fine aim'],['TRK','lock nearest'],['WPN','gun / SAM'],['Tap radar','cue a contact'],['FIRE','hold'],['ZOOM · MODE · GAIN · BRT','sensor'],['AMMO','Starburst / standard'],['Hold AMMO','cycle fire rate'],['2ND','place 2nd gun at crosshair'],['SAM SITE','place AI SAM battery'],['ORDERS · HOLD','AI target priority / hold fire'],['FREE','place anywhere you look'],['MOVE','move my gun to crosshair'],['SWAP','switch guns']]
+  :[['Mouse / WASD','aim'],['Click / Space','fire'],['Right-click / T','lock'],['R','next target'],['Wheel / Q E','zoom'],['F','sensor mode'],['B','white / black hot'],['G H','gain / brightness'],['Z','gun / SAM'],['X','Starburst / standard'],['V','cycle fire rate (current gun and ammo)'],['N','place 2nd gun at crosshair'],['J','place AI SAM site at crosshair'],['O','AI orders: target priority'],['L','AI hold fire on / off'],['Y','free placement on/off'],['U','move my gun to crosshair'],['Tab','sensor cursor: click radar contacts'],['C','switch guns'],['P','pause']]
 ).map(([k,v])=>`<span><b>${k}</b> ${v}</span>`).join('');
 let best=0;try{best=+localStorage.getItem('flaknight-best')||0}catch(e){}
 if(best)$('res').textContent='BEST '+best;
@@ -1850,12 +1851,13 @@ function destroyBuilding(b){if(!b.alive)return;
   fires.push({b,acc:0});if(fires.length>45)fires.shift();
   for(let i=0;i<12;i++)SMK.add(b.x+rnd(-b.w/2,b.w/2),rnd(2,12),b.z+rnd(-b.d/2,b.d/2),rnd(-8,8),rnd(1,5),rnd(-8,8),rnd(5,9),14,60,.32,.3,.28,.45,.43,.4,.8,.6,.4,.4)}
 /* wave options (game balance), remembered in this browser */
-const WOPT={diff:{EASY:{c:.6,sp:1.4,hp:.8},NORMAL:{c:1,sp:1,hp:1},HARD:{c:1.4,sp:.8,hp:1.15},VETERAN:{c:1.8,sp:.65,hp:1.3}},
+const WOPT={diff:{EASY:{c:.6,sp:1.4,hp:.8},NORMAL:{c:1,sp:1,hp:1},HARD:{c:1.4,sp:.8,hp:1.15},VETERAN:{c:1.8,sp:.65,hp:1.3},CUSTOM:{c:1,sp:1,hp:1}},
   len:{'5':5,'10':10,'20':20,ENDLESS:0},start:{'1':1,'3':3,'5':5,'8':8},pace:{RELAXED:14,STANDARD:7,INTENSE:3},
   types:{owa:'ATTACK',rec:'RECON',quad:'QUAD',swm:'SWARM',hel:'HELI',car:'CARRIER',dcy:'DECOY',jet:'JETS',cm:'CRUISE M',gb:'GLIDE BMB'},
   ehp:{'0.5×':.5,'1×':1,'2×':2,'4×':4,'8×':8},dmg:{'0.25×':.25,'0.5×':.5,'1×':1,'2×':2,'4×':4}};
-let WO={diff:'NORMAL',len:'10',start:'1',pace:'STANDARD',ehp:'1×',dmg:'1×',types:{owa:1,rec:1,quad:1,swm:1,hel:1,car:1,dcy:1,jet:1,cm:1,gb:1}};
+let WO={diff:'NORMAL',custom:null,len:'10',start:'1',pace:'STANDARD',ehp:'1×',dmg:'1×',types:{owa:1,rec:1,quad:1,swm:1,hel:1,car:1,dcy:1,jet:1,cm:1,gb:1}};
 try{const o=JSON.parse(localStorage.getItem('flaknight-waves')||'null');if(o&&o.types)WO=Object.assign(WO,o,{types:Object.assign(WO.types,o.types)})}catch(e){}
+if(WO.custom)Object.assign(WOPT.diff.CUSTOM,WO.custom);
 const saveWO=()=>{try{localStorage.setItem('flaknight-waves',JSON.stringify(WO))}catch(e){}};
 const D_=()=>WOPT.diff[WO.diff],LEN=()=>WOPT.len[WO.len];
 /* enemy counts for wave n (before the arrival queue is built): also used by the menu's wave preview */
@@ -2126,13 +2128,13 @@ $('vfxSel').addEventListener('click',e=>{const b=e.target.closest('button');if(!
 $('fbR').value=fbL;$('fbV').textContent=FBN[fbL];
 $('fbR').addEventListener('input',e=>{fbL=+e.target.value;$('fbV').textContent=FBN[fbL];try{localStorage.setItem('flaknight-fb',fbL)}catch(x){}});
 $('bRate').onclick=cycRate;
-$('bWpn').onclick=()=>setWpn(S.wpn==='sam'?'gun':'sam');$('bEmP').onclick=()=>emPlace();$('bEmS').onclick=()=>emSwap();$('bEmF').onclick=()=>emFreeToggle();$('bMov').onclick=()=>moveSelf();$('bTrk').onclick=()=>toggleTrack();{let hT=0,held=false;const bA=$('bAmmo');bA.addEventListener('pointerdown',()=>{held=false;clearTimeout(hT);hT=setTimeout(()=>{held=true;cycRate()},450)});const cl=()=>clearTimeout(hT);bA.addEventListener('pointerup',cl);bA.addEventListener('pointercancel',cl);bA.addEventListener('pointerleave',cl);bA.onclick=()=>{if(held){held=false;return}setAmmo(S.at==='STB'?'STD':'STB')}}$('bZin').onclick=()=>zoom(1);$('bZout').onclick=()=>zoom(-1);$('bMode').onclick=()=>setSensorMode(S.sm+1);$('bPol').onclick=cycGain;$('bBrt').onclick=cycBrt;
+$('bWpn').onclick=()=>setWpn(S.wpn==='sam'?'gun':'sam');$('bEmP').onclick=()=>emPlace();$('bSb').onclick=()=>sbPlace();$('bOrd').onclick=ordCycle;$('bHold').onclick=ordHold;$('bEmS').onclick=()=>emSwap();$('bEmF').onclick=()=>emFreeToggle();$('bMov').onclick=()=>moveSelf();$('bTrk').onclick=()=>toggleTrack();{let hT=0,held=false;const bA=$('bAmmo');bA.addEventListener('pointerdown',()=>{held=false;clearTimeout(hT);hT=setTimeout(()=>{held=true;cycRate()},450)});const cl=()=>clearTimeout(hT);bA.addEventListener('pointerup',cl);bA.addEventListener('pointercancel',cl);bA.addEventListener('pointerleave',cl);bA.onclick=()=>{if(held){held=false;return}setAmmo(S.at==='STB'?'STD':'STB')}}$('bZin').onclick=()=>zoom(1);$('bZout').onclick=()=>zoom(-1);$('bMode').onclick=()=>setSensorMode(S.sm+1);$('bPol').onclick=cycGain;$('bBrt').onclick=cycBrt;
 addEventListener('keydown',e=>{if(TV.open){tvKey(e);return}keys[e.code]=true;if(e.code==='Space'){e.preventDefault();inp.fireK=true}
   if(e.repeat)return;
   if(e.code==='KeyP'||e.code==='Escape'){state==='play'?pause():state==='paused'&&resume()}
   if(state!=='play')return;
   if(e.code==='KeyM')toggleMute();if(e.code==='KeyT')toggleTrack();if(e.code==='KeyR')cycleTrack();if(e.code==='KeyE')zoom(1);if(e.code==='KeyQ')zoom(-1);
-  if(e.code==='KeyF')setSensorMode(S.sm+1);if(e.code==='KeyG')cycGain();if(e.code==='KeyH')cycBrt();if(e.code==='KeyX')setAmmo(S.at==='STB'?'STD':'STB');if(e.code==='KeyB'&&S.sm<2)setSensorMode(1-S.sm);if(e.code==='KeyV')cycRate();if(e.code==='KeyZ')setWpn(S.wpn==='sam'?'gun':'sam');if(e.code==='KeyN')emPlace();if(e.code==='KeyY')emFreeToggle();if(e.code==='KeyU')moveSelf();if(e.code==='Tab'){e.preventDefault();curMode?cursorOff():cursorOn()}if(e.code==='KeyC')emSwap();});
+  if(e.code==='KeyF')setSensorMode(S.sm+1);if(e.code==='KeyG')cycGain();if(e.code==='KeyH')cycBrt();if(e.code==='KeyX')setAmmo(S.at==='STB'?'STD':'STB');if(e.code==='KeyB'&&S.sm<2)setSensorMode(1-S.sm);if(e.code==='KeyV')cycRate();if(e.code==='KeyZ')setWpn(S.wpn==='sam'?'gun':'sam');if(e.code==='KeyN')emPlace();if(e.code==='KeyJ')sbPlace();if(e.code==='KeyO')ordCycle();if(e.code==='KeyL')ordHold();if(e.code==='KeyY')emFreeToggle();if(e.code==='KeyU')moveSelf();if(e.code==='Tab'){e.preventDefault();curMode?cursorOff():cursorOn()}if(e.code==='KeyC')emSwap();});
 addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='Space')inp.fireK=false});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;inp.fireK=inp.fireM=inp.fireB=false;inp.ax=inp.ay=0;if(state==='play')pause()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play')pause()});
@@ -2152,13 +2154,18 @@ function showDebrief(final){debrief(final);$('tvBtn').hidden=!REC.t;$('card').cl
 function resume(){$('pBtns').hidden=true;state='play';document.body.classList.add('playing');$('panel').classList.add('hide');lockIt()}
 $('wxSel').innerHTML=Object.keys(WX).map(k=>`<button data-w="${k}" aria-pressed="${k===wxKey}">${WX[k].lab}</button>`).join('');
 $('wxSel').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&state!=='paused'&&state!=='play'){wxKey=b.dataset.w;setTOD(todKey)}});
+const CUS=[['c','ENEMY NUMBERS',.25,3,.05],['hp','ENEMY HEALTH',.25,3,.05],['sp','ARRIVAL SPACING',.4,2,.05]];
+function drawCustom(){const c=$('custom'),on=WO.diff==='CUSTOM';c.style.display=on?'grid':'none';if(!on)return;
+  c.innerHTML=CUS.map(([k,l,a,b,st])=>`<span>${l}</span><input type="range" min="${a}" max="${b}" step="${st}" value="${WOPT.diff.CUSTOM[k]}" data-c="${k}" aria-label="${l}"><span id="cv-${k}">${WOPT.diff.CUSTOM[k].toFixed(2)}×</span>`).join('')}
+$('custom').addEventListener('input',e=>{const k=e.target.dataset.c;if(!k)return;WOPT.diff.CUSTOM[k]=+e.target.value;WO.custom=Object.assign({},WOPT.diff.CUSTOM);$('cv-'+k).textContent=(+e.target.value).toFixed(2)+'×';saveWO();drawInfo();updSum()});
 function drawInfo(){const D=D_(),x=v=>(Math.round(v*100)/100)+'×';
-  $('diffInfo').innerHTML=`<b>${WO.diff}</b> changes three things: <b>enemy numbers ${x(D.c)}</b> (every enemy type, swarm size scales with the square root), <b>enemy health ${x(D.hp)}</b> (stacks with the Enemy health option below) and <b>arrival spacing ${x(D.sp)}</b> (below 1 means enemies come in tighter groups, above 1 gives you more time between them). Your ammunition, damage and the dam or city are never changed by difficulty.`;
+  $('diffInfo').innerHTML=`<b>${WO.diff}</b> changes three things: <b>enemy numbers ${x(D.c)}</b> (every enemy type, swarm size scales with the square root), <b>enemy health ${x(D.hp)}</b> (stacks with the Enemy health option below) and <b>arrival spacing ${x(D.sp)}</b> (below 1 means enemies come in tighter groups, above 1 gives you more time between them).${WO.diff==='CUSTOM'?' Drag the sliders below to set your own mix.':''} Your ammunition, damage and the dam or city are never changed by difficulty.`;
   const L=LEN(),f=WOPT.start[WO.start],ws=[f,f+1,f+4,f+9].filter((w,i,a)=>(!L||w<f+L)&&a.indexOf(w)===i),ss=ws.map(w=>`wave ${w}: <b>${waveCounts(w).total}</b>`);
   $('wavePrev').innerHTML='Enemies per wave on these settings (swarm drones counted, decoys included) · '+ss.join(' · ')}
 function drawWO(){document.querySelectorAll('#wopt .tod').forEach(r=>{const o=r.dataset.o,src=WOPT[o];
   r.innerHTML=Object.keys(src).map(k=>`<button data-k="${k}" aria-pressed="${o==='types'?!!WO.types[k]:WO[o]===k}">${o==='types'?src[k]:k}</button>`).join('')});
-  drawInfo();const sm=$('wopt').querySelector('summary');sm.textContent=`Wave options · ${WO.diff.toLowerCase()} · ${WO.len==='ENDLESS'?'endless':WO.len+' waves'}${WO.ehp!=='1×'?' · health '+WO.ehp:''}${WO.dmg!=='1×'?' · damage '+WO.dmg:''}`}
+  drawInfo();drawCustom();updSum()}
+function updSum(){const sm=$('wopt').querySelector('summary');sm.textContent=`Wave options · ${WO.diff.toLowerCase()} · ${WO.len==='ENDLESS'?'endless':WO.len+' waves'}${WO.ehp!=='1×'?' · health '+WO.ehp:''}${WO.dmg!=='1×'?' · damage '+WO.dmg:''}`}
 $('wopt').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const o=b.closest('.tod').dataset.o,k=b.dataset.k;
   if(o==='types'){WO.types[k]=WO.types[k]?0:1;if(!Object.values(WO.types).some(v=>v))WO.types[k]=1}else WO[o]=k;saveWO();drawWO()});
 drawWO();
@@ -2257,7 +2264,7 @@ function emModel(k){if(EMM[k])return EMM[k];
   return EMM[k]={g,tur,gun,parts:[hull,tm,bm],len:k==='gun57'?6:k==='rev'||k==='tw35'?4:3.2}}
 function emMats(dead){for(const k in EMM)EMM[k].parts.forEach((m,i)=>dead?setMats(burnEO,burnIR,m):setMats(emEO,i===2?emBarIR:emIR,m))}
 function emShow(){for(const k in EMM)EMM[k].g.visible=false;if(!EM.on)return null;const M=emModel(EM.gk);M.g.visible=true;return M}
-function emReset(){Object.assign(EM,{on:false,alive:false,lost:false,gk:emKey==='none'?'quad':emKey,tgt:null,firing:false});emMats(false);emShow()}
+function emReset(){sbReset();Object.assign(EM,{on:false,alive:false,lost:false,gk:emKey==='none'?'quad':emKey,tgt:null,firing:false});emMats(false);emShow()}
 
 /* swarms sent at "the vehicle" sometimes pick the second gun */
 function plT(){return EM.on&&EM.alive&&Math.random()<.4?{x:EM.x,z:EM.z,b:null,em:true}:{player:true}}
@@ -2305,11 +2312,21 @@ function emSwap(forced){
   Object.assign(EM,{x:o.x,z:o.z,gk:o.gk,hp:o.hp,ammo:o.ammo,reload:o.reload,heat:o.heat,over:o.over,yaw:o.yaw,pitch:o.pitch,hd:o.yaw,vy:0,vp:0,tgt:null,spin:0,shotT:0,burst:0,rest:0,firing:false});
   glitch=Math.max(glitch,.8);S.agc=1;msg(`CONTROL  ${GUN.lab}   2ND GUN  ${GUNS[EM.gk].lab}`,2.2);sBeep(1300,.06)}
 
+/* standing orders for the AI emplacements (second gun and SAM site): target priority and hold fire */
+const ORDN=['THREAT','NEAREST','MISSILES','DRONES'],ORD={pri:0,hold:false};try{const o=JSON.parse(localStorage.getItem('flaknight-ord')||'null');if(o&&o.pri>=0&&o.pri<4)ORD.pri=o.pri|0}catch(e){}
+function ordScore(e,d,cur){let sc=d;const term=e.st==='terminal',mis=e.kind==='cm'||e.kind==='gb';
+  if(ORD.pri===0){if(term)sc-=1400;if(e.type!=='d')sc-=300}
+  else if(ORD.pri===2){if(mis)sc-=4000;if(term)sc-=1000}
+  else if(ORD.pri===3){if(e.type==='d')sc-=4000;if(term)sc-=1000}
+  else if(term)sc-=200;
+  if(cur)sc-=300;return sc}
+function ordCycle(){ORD.pri=(ORD.pri+1)%4;try{localStorage.setItem('flaknight-ord',ORD.pri)}catch(e){}tbK='';if(state==='play'){msg(`ORDERS  ${ORDN[ORD.pri]} FIRST${ORD.hold?'   (HOLD FIRE)':''}`,2);sBeep(1000+ORD.pri*120,.05)}}
+function ordHold(){ORD.hold=!ORD.hold;tbK='';if(state==='play'){msg(ORD.hold?'ORDERS  HOLD FIRE   2nd gun and SAM site will not engage':'ORDERS  WEAPONS FREE   '+ORDN[ORD.pri]+' FIRST',2.2);sBeep(ORD.hold?600:1200,.06)}}
 function emKill(){if(!EM.alive)return;EM.alive=false;EM.lost=true;EM.tgt=null;EM.firing=false;const gy=th(EM.x,EM.z);
   emMats(true);boom(EM.x,gy+2,EM.z,1.4);msg('2ND GUN KNOCKED OUT',3);sBeep(300,.3)}
-function emBlast(x,y,z,s){if(!EM.on||!EM.alive)return;const R=22*s,d=Math.hypot(x-EM.x,y-th(EM.x,EM.z)-1.5,z-EM.z);
+function emBlast(x,y,z,s){sbBlast(x,y,z,s);if(!EM.on||!EM.alive)return;const R=22*s,d=Math.hypot(x-EM.x,y-th(EM.x,EM.z)-1.5,z-EM.z);
   if(d<R){EM.hp-=70*s*(1-d/R);if(EM.hp<=0){EM.hp=0;emKill()}}}
-function emWaveEnd(){if(EM.on&&EM.alive)EM.hp=Math.min(100,EM.hp+30);
+function emWaveEnd(){sbWaveEnd();if(EM.on&&EM.alive)EM.hp=Math.min(100,EM.hp+30);
   if(EM.lost){EM.lost=false;EM.on=false;emMats(false);emShow();setTimeout(()=>{if(state==='play')msg(`REPLACEMENT 2ND GUN READY   ${isTouch?'2ND GUN':'N'} TO PLACE`,3.5)},3800)}}
 
 /* the AI gunner: picks the most urgent target in range, solves the lead like the fire-control computer, lays the
@@ -2342,7 +2359,7 @@ function emUpdate(dt){
   EM.tT-=dt;
   if(EM.tT<=0){EM.tT=.3;let best=null,bs=1e9;const R=EMR[EM.gk];
     for(const e of enemies){if(e.dead||e.breakup)continue;const dx=e.pos.x-bx,dy=e.pos.y-by,dz=e.pos.z-bz,d=Math.hypot(dx,dy,dz);if(d>R||dy<6)continue;
-      let sc=d;if(e.st==='terminal')sc-=1400;if(e.type!=='d')sc-=300;if(e===EM.tgt)sc-=300;if(sc<bs){bs=sc;best=e}}
+      const sc=ordScore(e,d,e===EM.tgt);if(sc<bs){bs=sc;best=e}}
     if(best!==EM.tgt){EM.tgt=best;EM.burst=0}}
   if(EM.tgt&&(EM.tgt.dead||EM.tgt.breakup))EM.tgt=null;
   const T=EM.tgt;let ty=EM.yaw+.12*dt,tp=.12;
@@ -2355,7 +2372,7 @@ function emUpdate(dt){
   const err=Math.hypot(wrap(ty-EM.yaw)*Math.cos(EM.pitch),tp-EM.pitch);
   EM.rest-=dt;
   const stb=S.at==='STB',tol=stb?Math.max(.003,G.sbR*.4/Math.max(EM.rng||1,60)):Math.max(.007,G.spread*5);
-  const want=!!T&&EM.setup<=0&&err<tol&&EM.reload<=0&&!EM.over&&EM.ammo>0&&EM.rest<=0;
+  const want=!!T&&!ORD.hold&&EM.setup<=0&&err<tol&&EM.reload<=0&&!EM.over&&EM.ammo>0&&EM.rest<=0;
   if(want){EM.burst+=dt;if(EM.burst>(G.id==='gat'?1.6:G.id==='gun57'?99:1.1)){EM.burst=0;EM.rest=rnd(.25,.6)}}
   EM.spin=G.spinUp?clamp(EM.spin+(want?dt/G.spinUp:-dt/1.4),0,1):want?1:0;
   const rate=fireRate(G,stb)*(G.spinUp?EM.spin:1);EM.firing=want&&rate>G.rate*.15;
@@ -2364,13 +2381,84 @@ function emUpdate(dt){
   EM.heat=Math.max(0,EM.heat-dt*(EM.firing?.02:.18));if(EM.heat>=1)EM.over=true;if(EM.over&&EM.heat<.3)EM.over=false;
   M.tur.rotation.y=EM.yaw-EM.hd;M.gun.rotation.x=EM.pitch;emBarEng.value=.05+EM.heat*.9}
 
-function emLine(){if(!EM.on)return emKey==='none'||state!=='play'?'':`2ND ${GUNS[EM.gk].lab}  NOT PLACED`;
+function emLine(){const sl=sbLine();return(emLine0()+(sl?'\n'+sl:'')).replace(/^\n/,'')}
+function emLine0(){if(!EM.on)return emKey==='none'||state!=='play'?'':`2ND ${GUNS[EM.gk].lab}  NOT PLACED`;
   if(!EM.alive)return`2ND ${GUNS[EM.gk].lab}  LOST`;
   const st=EM.setup>0?'EMPL '+Math.ceil(EM.setup):EM.reload>0?'RLD':EM.over?'CEASE':EM.firing?'FIRE':EM.tgt?'TRK':'SRCH';
-  return`2ND ${GUNS[EM.gk].lab}  ${st}  ${p2(EM.hp,3)}`}
+  return`2ND ${GUNS[EM.gk].lab}  ${st}  ${p2(EM.hp,3)}  ${ORD.hold?'HOLD':ORDN[ORD.pri]}`}
 function emRadar(map,C,R){if(!EM.on)return;let[u,v]=map(EM.x,EM.z);const dx=u-C,dy=v-C,d=Math.hypot(dx,dy);if(d>R-6){u=C+dx/d*(R-6);v=C+dy/d*(R-6)}
   rdc.strokeStyle=EM.alive?G1:G2;rdc.lineWidth=2;rdc.strokeRect(u-6,v-6,12,12);rdc.fillStyle=EM.alive?G1:G2;rdc.font='bold 13px "B612 Mono",monospace';rdc.textAlign='center';rdc.textBaseline='middle';rdc.fillText('2',u,v+1);
   if(EM.alive&&EM.tgt&&!EM.tgt.dead){const[a,b]=map(EM.tgt.pos.x,EM.tgt.pos.z);if(Math.hypot(a-C,b-C)<R){rdc.setLineDash([4,4]);rdc.strokeStyle=G2;rdc.beginPath();rdc.moveTo(u,v);rdc.lineTo(a,b);rdc.stroke();rdc.setLineDash([])}}}
+/* ================= third emplacement: AI-crewed SAM site ================= */
+/* Four ready missiles, one reloaded every 7 s. It engages inside 4.2 km, picks targets by the standing orders, never puts
+   more than two missiles on one target, and leaves a target alone once it is going down. Place with J (SAM SITE on touch). */
+const SB={on:false,alive:false,lost:false,x:0,z:0,hp:100,setup:0,ready:4,rt:0,cool:0,tgt:null,tT:0,smT:0,yaw:0,el:.5};
+const SBC={max:4,reload:7,range:4200,minD:250,minH:25};
+let sbM=null;
+function sbModel(){if(sbM)return sbM;
+  const g=new THREE.Group(),tur=new THREE.Group(),rack=new THREE.Group();
+  const hull=dmesh(merge([ebox(3,1,6.4,0,1.15,0),ebox(.6,.9,6.8,-1.55,.55,0,.15),ebox(.6,.9,6.8,1.55,.55,0,.15),ebox(2.4,.5,2,0,1.9,-2.2,.7)]),emEO,emIR);
+  const tm=dmesh(merge([ebox(2.2,.9,2.2,0,.45,0),ebox(4,.4,1.2,0,1.05,-.4)]),emEO,emIR);
+  const cans=[];for(const x of[-1.5,-.5,.5,1.5])cans.push(ecyl(.32,4.2,x,0,0,.2));
+  const cm=dmesh(merge(cans),emEO,emIR);
+  rack.position.set(0,1.1,.3);rack.add(cm);tur.position.y=1.75;tur.add(tm,rack);g.add(hull,tur);g.visible=false;scene.add(g);
+  return sbM={g,tur,rack,parts:[hull,tm,cm]}}
+function sbMats(dead){if(sbM)sbM.parts.forEach(m=>dead?setMats(burnEO,burnIR,m):setMats(emEO,emIR,m))}
+function sbShow(){if(sbM)sbM.g.visible=false;if(!SB.on)return null;const M=sbModel();M.g.visible=true;return M}
+function sbReset(){Object.assign(SB,{on:false,alive:false,lost:false,hp:100,setup:0,ready:SBC.max,rt:0,cool:0,tgt:null});sbMats(false);sbShow()}
+function sbPlace(){
+  if(state!=='play')return;
+  if(SB.lost){msg('SAM SITE LOST   replacement after this wave',2);sBeep(400,.1);return}
+  const cp=camera.position;camera.getWorldDirection(tB);let hx=0,hz=0,hit=false;
+  const rMin=emFree?4:15,rMax=emFree?8000:1600,rStep=emFree?4:2.5;
+  for(let r=rMin;r<=rMax;r+=rStep){const x=cp.x+tB.x*r,y=cp.y+tB.y*r,z=cp.z+tB.z*r;if(y<=groundAt(x,z)){hx=x;hz=z;hit=true;break}}
+  if(!hit){msg('NO GROUND UNDER CROSSHAIR   aim lower'+(emFree?'':', 1.6 km max'),2);sBeep(400,.1);return}
+  const slope=Math.abs(th(hx+4,hz)-th(hx-4,hz))+Math.abs(th(hx,hz+4)-th(hx,hz-4));
+  if(!emFree&&(bldAt(hx,hz)||inLake(hx,hz)||slope>5||Math.hypot(hx-P.x,hz-P.z)<25||EM.on&&Math.hypot(hx-EM.x,hz-EM.z)<15)){msg('CANNOT EMPLACE THERE',1.6);sBeep(400,.1);return}
+  const moving=SB.on&&SB.alive;if(!moving)Object.assign(SB,{hp:100,ready:SBC.max,rt:0});
+  Object.assign(SB,{on:true,alive:true,x:hx,z:hz,setup:moving?8:5,tgt:null,cool:0,yaw:Math.atan2(-(hx-P.x),-(hz-P.z)),el:.5});
+  sbMats(false);tA.set(hx,th(hx,hz),hz);rec('em',tA,{});
+  msg(`SAM SITE ${moving?'RELOCATING':'EMPLACING'}   ${Math.round(Math.hypot(hx-P.x,hz-P.z))} M`,2.5);sBeep(900,.08);if(AC_&&!muted)clunk(AC_.currentTime,.5)}
+function sbKill(){if(!SB.alive)return;SB.alive=false;SB.lost=true;SB.tgt=null;const gy=th(SB.x,SB.z);sbMats(true);boom(SB.x,gy+2,SB.z,1.4);msg('SAM SITE KNOCKED OUT',3);sBeep(300,.3)}
+function sbBlast(x,y,z,s){if(!SB.on||!SB.alive)return;const R=22*s,d=Math.hypot(x-SB.x,y-th(SB.x,SB.z)-1.5,z-SB.z);
+  if(d<R){SB.hp-=70*s*(1-d/R);if(SB.hp<=0){SB.hp=0;sbKill()}}}
+function sbWaveEnd(){if(SB.on&&SB.alive){SB.hp=Math.min(100,SB.hp+30);SB.ready=SBC.max;SB.rt=0}
+  if(SB.lost){SB.lost=false;SB.on=false;sbMats(false);sbShow();setTimeout(()=>{if(state==='play')msg(`REPLACEMENT SAM SITE READY   ${isTouch?'SAM SITE':'J'} TO PLACE`,3.5)},4800)}}
+function sbLaunch(T){
+  const M=sbModel(),gy=th(SB.x,SB.z),cy=Math.cos(SB.el),k=SB.ready%4,sd=(k-1.5)*1;
+  const rx=Math.cos(SB.yaw)*sd,rz=-Math.sin(SB.yaw)*sd,ox=SB.x+rx+(-Math.sin(SB.yaw)*cy)*3,oy=gy+3.2+Math.sin(SB.el)*3,oz=SB.z+rz+(-Math.cos(SB.yaw)*cy)*3;
+  SB.ready--;if(SB.rt<=0)SB.rt=SBC.reload;SB.cool=1.6;
+  tB.set(-Math.sin(SB.yaw)*cy+rnd(-.03,.03),Math.sin(SB.el)+rnd(-.02,.03),-Math.cos(SB.yaw)*cy+rnd(-.03,.03)).normalize();tA.set(ox,oy,oz);
+  rec('sam',tA,{id:recId(T)});
+  MS.push({p:tA.clone(),v:tB.clone().multiplyScalar(38),e:T,t:0,lp:T.pos.clone(),lost:0,dead:false,ph:rnd(0,6.28),f1:rnd(1.6,2.4),f2:rnd(3.1,4.2),wn:V(),sd:0});
+  sEmShot(ox,oy,oz,'gun57');GLO.add(ox,oy,oz,0,0,0,.05,5,7,9,6,3,3,1.5,.4,1,0,0,2);
+  for(let i=0;i<6;i++)SMK.add(ox,oy,oz,rnd(-6,6)+WIND.v.x,rnd(0,4),rnd(-6,6)+WIND.v.z,rnd(2,4),1,6,.3,.29,.28,.42,.41,.4,.6,1.2,.5,.5)}
+function sbUpdate(dt){
+  if(!SB.on)return;const M=sbShow(),gy=th(SB.x,SB.z);M.g.position.set(SB.x,gy,SB.z);
+  if(!SB.alive){SB.smT-=dt;if(SB.smT<=0){SB.smT=.14;SMK.add(SB.x+rnd(-1,1),gy+2.2,SB.z+rnd(-1,1),rnd(-1,1)+WIND.v.x*.5,rnd(3,6),rnd(-1,1)+WIND.v.z*.5,rnd(3,5),6,30,.05,.045,.045,.14,.13,.14,.6,.15,.5,.55)}return}
+  if(SB.setup>0){SB.setup-=dt;if(SB.setup<=0)msg('SAM SITE READY',1.8)}
+  if(SB.rt>0&&SB.ready<SBC.max){SB.rt-=dt;if(SB.rt<=0){SB.ready++;if(SB.ready<SBC.max)SB.rt=SBC.reload}}
+  if(SB.cool>0)SB.cool-=dt;
+  SB.tT-=dt;
+  if(SB.tT<=0){SB.tT=.35;let best=null,bs=1e9;
+    for(const e of enemies){if(e.dead||e.breakup)continue;const dx=e.pos.x-SB.x,dy=e.pos.y-gy-3,dz=e.pos.z-SB.z,d=Math.hypot(dx,dy,dz);if(d>SBC.range||d<SBC.minD||dy<SBC.minH)continue;
+      let n=0;for(const m of MS)if(!m.dead&&m.e===e)n++;if(n>=2)continue;
+      const sc=ordScore(e,d,e===SB.tgt);if(sc<bs){bs=sc;best=e}}
+    SB.tgt=best}
+  const T=SB.tgt;let ty=SB.yaw,tp=SB.el;
+  if(T&&!T.dead&&!T.breakup){const dx=T.pos.x-SB.x,dz=T.pos.z-SB.z,dh=Math.hypot(dx,dz);ty=Math.atan2(-dx,-dz);tp=clamp(Math.atan2(T.pos.y-gy-3,dh)+.15,.25,1.3)}
+  else if(T){SB.tgt=null}
+  const k=1-Math.exp(-dt/.25);SB.yaw=wrap(SB.yaw+wrap(ty-SB.yaw)*k);SB.el+=(tp-SB.el)*k;
+  M.tur.rotation.y=SB.yaw;M.rack.rotation.x=SB.el-.0;
+  if(T&&!ORD.hold&&SB.setup<=0&&SB.ready>0&&SB.cool<=0&&Math.abs(wrap(ty-SB.yaw))<.12)sbLaunch(T)}
+function sbLine(){if(!SB.on)return state==='play'?'SAM SITE  NOT PLACED':'';
+  if(!SB.alive)return'SAM SITE  LOST';
+  const st=SB.setup>0?'EMPL '+Math.ceil(SB.setup):ORD.hold?'HOLD':SB.tgt?'ENGAGE':SB.ready<=0?'RLD':'SRCH';
+  return`SAM SITE  ${st}  ${SB.ready}/${SBC.max}  ${p2(SB.hp,3)}`}
+function sbRadar(map,C,R){if(!SB.on)return;let[u,v]=map(SB.x,SB.z);const dx=u-C,dy=v-C,d=Math.hypot(dx,dy);if(d>R-6){u=C+dx/d*(R-6);v=C+dy/d*(R-6)}
+  rdc.strokeStyle=SB.alive?G1:G2;rdc.lineWidth=2;rdc.beginPath();rdc.moveTo(u,v-7);rdc.lineTo(u+7,v+6);rdc.lineTo(u-7,v+6);rdc.closePath();rdc.stroke();
+  rdc.fillStyle=SB.alive?G1:G2;rdc.font='bold 11px "B612 Mono",monospace';rdc.textAlign='center';rdc.textBaseline='middle';rdc.fillText('S',u,v+1);
+  if(SB.alive&&SB.tgt&&!SB.tgt.dead){const[a,b]=map(SB.tgt.pos.x,SB.tgt.pos.z);if(Math.hypot(a-C,b-C)<R){rdc.setLineDash([4,4]);rdc.strokeStyle=G2;rdc.beginPath();rdc.moveTo(u,v);rdc.lineTo(a,b);rdc.stroke();rdc.setLineDash([])}}}
 /* ================= secondary armament: short-range missile ================= */
 /* Arcade weapon on twin rails either side of the turret. Switch with Z (or WPN). In SAM mode the trigger launches one
    missile at the tracked target (a TRK lock is needed). It boosts hard, then homes on the target's predicted position
@@ -2476,7 +2564,7 @@ function update0(dt){
         }else if(d2<e.r*e.r){const h=segHit(e,x0,y0,z0,dx,dy,dz,t);if(h){directHit(e,h,dx,dy,dz);hit=true;break}}}}
     else{const dx=x-camera.position.x,dy=y-camera.position.y,dz=z-camera.position.z;if(dx*dx+dy*dy+dz*dz<30){hull-=3;glitch=Math.max(glitch,.7);hit=true;hw='P';sHit(x,y,z,1.2)}}
     if(hit){if(bo[i]===0)stHit();killBullet(i,hw);i--}}
-  GUN=G0;SRC='other';emUpdate(dt);
+  GUN=G0;SRC='other';emUpdate(dt);sbUpdate(dt);
   /* aircraft and drones */
   const cp=camera.position;updGroups(dt);
   for(let i=enemies.length-1;i>=0;i--){const e=enemies[i];
@@ -2647,10 +2735,10 @@ let lastTxt={};const setT=(id,t)=>{if(lastTxt[id]!==t){lastTxt[id]=t;$(id).textC
 function proj(p){tD.copy(p).project(camera);if(tD.z>1)return null;const dz=finU.uDZ.value;return[(tD.x*dz+1)/2*BX.w,(1-tD.y*dz)/2*BX.h]}
 const tbs=[];for(let i=0;i<18;i++){const d=document.createElement('div');d.className='tb';d.innerHTML='<span></span>';$('tbs').appendChild(d);tbs.push(d)}
 const DETR={b:9000,f:8000};let sweep=0,sweepP=0;
-let tbK='';function tbState(){if(!isTouch)return;const em=EM.on&&EM.alive,k=[rtIx[gunKey+'STD'],rtIx[gunKey+'STB'],!!S.trk,S.wpn,SAM.ready,S.at,gunKey,EM.gk,MODES[S.sm].lab,emKey,EM.on,EM.alive,EM.lost,EM.setup>0].join();if(k===tbK)return;tbK=k;
+let tbK='';function tbState(){if(!isTouch)return;const em=EM.on&&EM.alive,k=[SB.on,SB.alive,SB.lost,ORD.pri,ORD.hold,rtIx[gunKey+'STD'],rtIx[gunKey+'STB'],!!S.trk,S.wpn,SAM.ready,S.at,gunKey,EM.gk,MODES[S.sm].lab,emKey,EM.on,EM.alive,EM.lost,EM.setup>0].join();if(k===tbK)return;tbK=k;
   $('tRate').textContent=rpm(GUN,S.at==='STB');$('bRate').disabled=false;$('bTrk').setAttribute('aria-pressed',!!S.trk);$('bWpn').setAttribute('aria-pressed',S.wpn==='sam');$('tWpn').textContent=S.wpn==='sam'?'SAM '+SAM.ready:'GUN';$('bTrk').textContent=S.trk?'DROP TRACK':'TRACK';const rv=gunKey==='rev'||EM.on&&EM.gk==='rev';$('tAmmo').textContent=S.at==='STB'?(rv?'STB '+SBR[sbr][1]:'STARBURST'):'STD';$('bAmmo').setAttribute('aria-pressed',S.at==='STB');
   $('tMode').textContent=MODES[S.sm].lab;document.body.classList.toggle('no2',emKey==='none'&&!EM.on);
-  $('tEmP').textContent=EM.lost?'LOST':em?'MOVE':'PLACE';$('bEmP').disabled=EM.lost;$('bEmS').disabled=!em||EM.setup>0}
+  $('tEmP').textContent=EM.lost?'LOST':em?'MOVE':'PLACE';$('tSb').textContent=SB.lost?'LOST':SB.on?'MOVE':'PLACE';$('bSb').disabled=SB.lost;$('tOrd').textContent=ORDN[ORD.pri];$('bHold').setAttribute('aria-pressed',ORD.hold);$('tHold').textContent=ORD.hold?'ON':'OFF';$('bEmP').disabled=EM.lost;$('bEmS').disabled=!em||EM.setup>0}
 function hud(dt){tbState();
   const Z=ZOOMS[S.z],hf=S.hfC*180/Math.PI/S.dzC,hfr=hf*Math.PI/180,az=deg(-S.yaw),el=S.pitch*180/Math.PI,T=S.trk,cp=camera.position;
   const ir=U.ir.value,mode=MODES[S.sm].lab.replace(' ','  ')+`  G ${UG[S.ug][1]}  B ${UB[S.ub][1]}`;
@@ -2701,7 +2789,7 @@ function hud(dt){tbState();
     const s=e.type==='d'?(e.kind==='hel'||e.kind==='car'?7.5:e.kind==='owa'||e.kind==='dcy'||e.C.mun?6:4.5):7;
     if(T&&T.e===e){rdc.beginPath();rdc.moveTo(e.rp.u,e.rp.v-10);rdc.lineTo(e.rp.u+10,e.rp.v);rdc.lineTo(e.rp.u,e.rp.v+10);rdc.lineTo(e.rp.u-10,e.rp.v);rdc.closePath();rdc.stroke()}
     rdc.fillRect(e.rp.u-s/2,e.rp.v-s/2,s,s);if(e.kind==='cm'&&e.prof&&e.prof!=='std'){rdc.font='bold 11px "B612 Mono",monospace';rdc.textAlign='left';rdc.textBaseline='middle';rdc.fillText(e.prof[0].toUpperCase(),e.rp.u+7,e.rp.v-7)}rdc.globalAlpha=1}
-  emRadar(map,C,R);
+  emRadar(map,C,R);sbRadar(map,C,R);
   /* early-warning strobes: a bearing line from the edge for every inbound cruise missile and glide bomb */
   for(const w of WARN){const b=w.brg*Math.PI/180,[u,v]=map(cp.x+Math.sin(b)*1e5,cp.z-Math.cos(b)*1e5),a=Math.atan2(u-C,C-v),on=Math.floor(timeAll*3)%2===0;
     rdc.strokeStyle=on?G1:G2;rdc.lineWidth=3;rdc.setLineDash([7,5]);rdc.beginPath();rdc.moveTo(C+Math.sin(a)*R*.45,C-Math.cos(a)*R*.45);rdc.lineTo(C+Math.sin(a)*R,C-Math.cos(a)*R);rdc.stroke();rdc.setLineDash([]);

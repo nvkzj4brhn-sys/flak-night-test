@@ -644,10 +644,29 @@ for(let i=0;i<46;i++){const hw=i<26;cars.push(hw?{hw,ax:0,c:40+(i%2?3.5:-3.5),d:
 
 /* ================= tracers ================= */
 const BMAX=1400,GR=9.81;let BS=980;
+/* warhead fragments: drawn as motion-blurred streaks with the tracers; burning chunks fall trailing smoke */
+const FMAX=900,fp=new Float32Array(FMAX*3),fv=new Float32Array(FMAX*3),ft=new Float32Array(FMAX),fL=new Float32Array(FMAX);let fn=0;const EMB=[];
+function addFrag(x,y,z,vx,vy,vz,L){if(fn>=FMAX)return;const o=fn*3;fp[o]=x;fp[o+1]=y;fp[o+2]=z;fv[o]=vx;fv[o+1]=vy;fv[o+2]=vz;ft[fn]=0;fL[fn]=L;fn++}
+function updFrags(dt){
+  const dg=Math.exp(-dt*1.6);
+  for(let i=0;i<fn;i++){ft[i]+=dt;const o=i*3;if(ft[i]>=fL[i]||fp[o+1]<th(fp[o],fp[o+2])){fn--;const q=fn*3;for(let k=0;k<3;k++){fp[o+k]=fp[q+k];fv[o+k]=fv[q+k]}ft[i]=ft[fn];fL[i]=fL[fn];i--;continue}
+    fv[o]*=dg;fv[o+1]=fv[o+1]*dg-GR*dt;fv[o+2]*=dg;fp[o]+=fv[o]*dt;fp[o+1]+=fv[o+1]*dt;fp[o+2]+=fv[o+2]*dt}
+  for(let i=EMB.length-1;i>=0;i--){const e=EMB[i];e.t+=dt;const d=Math.exp(-dt*.5);e.vx*=d;e.vz*=d;e.vy=e.vy*d-GR*dt;e.x+=e.vx*dt;e.y+=e.vy*dt;e.z+=e.vz*dt;
+    if(e.t>e.L||e.y<groundAt(e.x,e.z)){EMB.splice(i,1);continue}
+    const k=1-e.t/e.L;e.c-=dt;if(e.c<=0){e.c=.03;SMK.add(e.x,e.y,e.z,rnd(-.6,.6)+WIND.v.x*.3,rnd(.3,1),rnd(-.6,.6)+WIND.v.z*.3,rnd(1.6,3),1.6*e.s,rnd(7,11)*e.s,.1,.095,.09,.3,.29,.28,.7*k+.2,.9,1.2,.5*k)}
+    GLO.dot(e.x,e.y,e.z,6*k+1,3*k+.6,1.1*k+.2,2.2*e.s,1,2.5*k)}
+}
+function drawFrags(a,c,n){const cp=camera.position;
+  for(let i=0;i<fn&&n<BMAX+FMAX;i++){const o=i*3,x=fp[o],y=fp[o+1],z=fp[o+2];let vx=fv[o],vy=fv[o+1],vz=fv[o+2];const sp=Math.hypot(vx,vy,vz)||1;vx/=sp;vy/=sp;vz/=sp;
+    let ux=-vz,uz=vx,ul=Math.hypot(ux,uz);if(ul<1e-4){ux=1;uz=0;ul=1}ux/=ul;uz/=ul;const yx=vy*uz,yy=vz*ux-vx*uz,yz=-vy*ux;
+    const dd=Math.hypot(x-cp.x,y-cp.y,z-cp.z),w=Math.max(.08,dd*camera.fov*1.9e-5*(1200/rtH)),L=Math.max(.6,sp*.045),k=n*16,f=Math.pow(1-ft[i]/fL[i],1.4);
+    a[k]=ux*w;a[k+1]=0;a[k+2]=uz*w;a[k+3]=0;a[k+4]=yx*w;a[k+5]=yy*w;a[k+6]=yz*w;a[k+7]=0;a[k+8]=vx*L;a[k+9]=vy*L;a[k+10]=vz*L;a[k+11]=0;a[k+12]=x;a[k+13]=y;a[k+14]=z;a[k+15]=1;
+    const q=n*3;c[q]=6.5*f;c[q+1]=5.4*f*f+.4*f;c[q+2]=3.8*f*f*f+.2*f;n++}
+  return n}
 const trGeo=new THREE.BoxGeometry(1,1,1);trGeo.translate(0,0,-.5);
 const tracers=new THREE.InstancedMesh(trGeo,new THREE.ShaderMaterial({uniforms:{uIR:U.ir},transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
   vertexShader:'varying vec3 vC;void main(){vC=instanceColor;gl_Position=projectionMatrix*viewMatrix*modelMatrix*instanceMatrix*vec4(position,1.);}',
-  fragmentShader:'uniform float uIR;varying vec3 vC;void main(){gl_FragColor=vec4(uIR>.5?vec3(1.6):vC,1.);}'}),BMAX);
+  fragmentShader:'uniform float uIR;varying vec3 vC;void main(){gl_FragColor=vec4(uIR>.5?vec3(1.6*min(1.,max(vC.r,max(vC.g,vC.b))/3.)):vC,1.);}'}),BMAX+FMAX);
 tracers.frustumCulled=false;tracers.renderOrder=4;tracers.setColorAt(0,new THREE.Color());scene.add(tracers);
 const bp=new Float32Array(BMAX*3),bv=new Float32Array(BMAX*3),bl=new Float32Array(BMAX),bo=new Uint8Array(BMAX),btr=new Uint8Array(BMAX),bfz=new Float32Array(BMAX);let bn=0;
 const bgun=[];
@@ -1486,7 +1505,7 @@ function spawnFighter(q){
   enemies.push(Object.assign(makePlane('f'),{type:'f',code:'FTR',pos,vel,spd:q.spd,r:9,dead:false,bank:0,roll:0,spin:0,st:'run',stT:0,fireT:0,brk:V(),smT:0,exT:0,thr:1,nm:0}));
 }
 function reset(){
-  while(enemies.length)removeEnemy(0);groups.length=0;for(const d of debris){scene.remove(d.m);dual.delete(d.m)}debris.length=0;for(const b of bombs){scene.remove(b.m);dual.delete(b.m)}bombs.length=0;bn=0;PSYS.forEach(p=>p.clear());fires.length=0;
+  while(enemies.length)removeEnemy(0);groups.length=0;for(const d of debris){scene.remove(d.m);dual.delete(d.m)}debris.length=0;for(const b of bombs){scene.remove(b.m);dual.delete(b.m)}bombs.length=0;bn=0;PSYS.forEach(p=>p.clear());fn=0;EMB.length=0;fires.length=0;
   for(const b of B){b.alive=true;b.fall=0;b.m.scale.y=1;b.m.position.x=b.x;setMats(facEO[b.s][b.v],facIR[b.s][b.v],b.m)}
   renderer.shadowMap.needsUpdate=true;
   if(gunKey!==gunPick)selectGun(gunPick);P.x=0;P.z=1250;emReset();
@@ -1867,21 +1886,21 @@ function samLaunch(){
   if(fbL){const f=FBK[fbL];S.kv+=.06*f;S.kyv+=side*.03*f;glitch=Math.max(glitch,f);cutP=.4*(.5+f*.5)}
   sSamLaunch(side);S.kv+=.008;S.veil=Math.min(.6,S.veil+.05)}
 /* a direct hit destroys the target; a proximity burst only damages it, so it takes two near misses */
-/* SAM warhead: a blown-out white-hot fireball with a thin shell of fragments racing outward around it */
+/* SAM warhead, in stages: a white flash, a fireball that boils out and rolls to dark smoke, a shell of hot
+   fragments racing outward as motion-blurred streaks, burning chunks falling on smoke trails, and a dark
+   warhead cloud that hangs and drifts on the wind */
 function samBoom(x,y,z){
-  const s=.55;sExpl(x,y,z,s);emBlast(x,y,z,s);
-  const d=Math.max(40,camera.position.distanceTo(tA.set(x,y,z)));S.veil=Math.min(.6,S.veil+clamp(s*55/d,0,.35));
-  boomL.position.set(x,y+5,z);boomL.intensity=Math.max(boomL.intensity,18*s);
-  /* core: overlapping white-hot puffs that swell fast and cool slowly */
-  GLO.add(x,y,z,0,0,0,.18,44,56,12,12,12,6,5,3,1,0,0,5);
-  GLO.add(x,y,z,0,0,0,.95,36,64,6,5.6,5,3,2,1,1,0,0,4.5);
-  GLO.add(x,y,z,0,0,0,.6,40,52,6,6,6,3,3,2,1,0,0,5);
-  for(let i=0;i<7;i++){tA.set(rnd(-1,1),rnd(-1,1),rnd(-1,1)).normalize().multiplyScalar(rnd(3,10));GLO.add(x+tA.x,y+tA.y,z+tA.z,tA.x*.6,tA.y*.6,tA.z*.6,rnd(.5,.9),rnd(20,28),rnd(34,48),5,4.6,4,2.2,1.4,.7,.95,2,0,4)}
-  /* fragment shell: even over a sphere, so seen from the side it piles up into a bright ring around the ball */
-  const fz=Math.max(2,d*.0034);
-  for(let i=0;i<170;i++){tA.set(rnd(-1,1),rnd(-1,1),rnd(-1,1));if(tA.lengthSq()<.0001)continue;tA.normalize().multiplyScalar(rnd(88,104));
-    GLO.add(x,y,z,tA.x,tA.y,tA.z,rnd(.7,1.2),fz*rnd(.9,1.6),fz*.6,5,5,4.6,2,1.6,1,1,.5,-4,3.5)}
-  for(let i=0;i<14;i++){tA.set(rnd(-1,1),rnd(-.3,1),rnd(-1,1)).normalize().multiplyScalar(rnd(2,8));SMK.add(x,y,z,tA.x,tA.y,tA.z,rnd(2.5,4.5),9,34,.12,.11,.11,.2,.19,.19,.7,1,2,.5)}
+  const s=.6;sExpl(x,y,z,s);emBlast(x,y,z,s);
+  const d=Math.max(40,camera.position.distanceTo(tA.set(x,y,z)));S.veil=Math.min(.6,S.veil+clamp(s*70/d,0,.4));
+  boomL.position.set(x,y+3,z);boomL.intensity=Math.max(boomL.intensity,24*s);
+  GLO.add(x,y,z,0,0,0,.08,64,80,16,15,13,8,6,4,1,0,0,6);
+  GLO.add(x,y,z,0,0,0,.4,26,52,8,7,5.5,3,1.6,.6,1,0,0,5);
+  for(let i=0;i<36;i++){tA.set(rnd(-1,1),rnd(-1,1),rnd(-1,1)).normalize().multiplyScalar(rnd(12,40));
+    FIRE.add(x+tA.x*.1,y+tA.y*.1,z+tA.z*.1,tA.x,tA.y,tA.z,rnd(.55,1.15),rnd(6,10),rnd(18,30),9,7,4.5,1.3,.32,.06,1,3.4,3,3.4)}
+  for(let i=0;i<220;i++){tA.set(rnd(-1,1),rnd(-1,1),rnd(-1,1));const l=tA.length();if(l>1||l<.05){i--;continue}tA.multiplyScalar(rnd(170,245)/l);addFrag(x,y,z,tA.x,tA.y,tA.z,rnd(.45,.95))}
+  for(let i=0;i<7;i++){tA.set(rnd(-1,1),rnd(-.2,1),rnd(-1,1)).normalize().multiplyScalar(rnd(22,55));EMB.push({x,y,z,vx:tA.x,vy:tA.y,vz:tA.z,t:0,L:rnd(2.5,5),c:0,s:rnd(.7,1.3)})}
+  for(let i=0;i<22;i++){tA.set(rnd(-1,1),rnd(-1,1),rnd(-1,1)).normalize().multiplyScalar(rnd(2,8));
+    SMK.add(x+tA.x*2,y+tA.y*2,z+tA.z*2,tA.x+WIND.v.x*.4,tA.y+.5,tA.z+WIND.v.z*.4,rnd(6,11),12,rnd(38,58),.08,.075,.07,.3,.29,.28,.85,1,1.1,.6)}
 }
 function samBurst(m,e,dmin){m.dead=true;const p=m.p;samBoom(p.x,p.y,p.z);
   if(!e||e.dead||e.breakup)return;
@@ -2017,7 +2036,7 @@ function world(dt){
     for(const s of[-.8,.8]){GLO.dot(x+fx*2.2+sx*s,y,z+fz*2.2+sz*s,2.2,2.1,1.9,.9,P0.street?1:.25,.45);GLO.dot(x-fx*2.2+sx*s,y,z-fz*2.2+sz*s,1.4,.08,.05,.7,1,.5)}}
   for(const b of B)if(b.beacon&&b.alive&&Math.sin(timeAll*2.4+b.x)>.4)GLO.dot(b.x,b.beacon,b.z,3,.15,.08,2.2,1,.4);
   updDebris(dt);boomL.intensity=Math.max(0,boomL.intensity-dt*30);
-  PSYS.forEach(p=>p.update(dt));
+  PSYS.forEach(p=>p.update(dt));updFrags(dt);
 }
 
 /* ================= sensor ================= */
@@ -2100,7 +2119,7 @@ function drawTracers(){
     const dd=Math.hypot(x-cp.x,y-cp.y,z-cp.z),w=Math.max(.06,dd*camera.fov*1.6e-5*(1200/rtH)),L=bo[i]?10:Math.min(14,3+dd*.02),k=n*16;
     a[k]=ux*w;a[k+1]=0;a[k+2]=uz*w;a[k+3]=0;a[k+4]=yx*w;a[k+5]=yy*w;a[k+6]=yz*w;a[k+7]=0;a[k+8]=vx*L;a[k+9]=vy*L;a[k+10]=vz*L;a[k+11]=0;a[k+12]=x;a[k+13]=y;a[k+14]=z;a[k+15]=1;
     const q=n*3;if(bo[i]){c[q]=6;c[q+1]=1.4;c[q+2]=.9}else{c[q]=5;c[q+1]=3;c[q+2]=1.1}n++}
-  tracers.count=n;tracers.instanceMatrix.needsUpdate=true;tracers.instanceColor.needsUpdate=true;
+  n=drawFrags(a,c,n);tracers.count=n;tracers.instanceMatrix.needsUpdate=true;tracers.instanceColor.needsUpdate=true;
 }
 
 /* ================= symbology ================= */

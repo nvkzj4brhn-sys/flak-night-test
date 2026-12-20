@@ -174,6 +174,9 @@ body.playing #dbtn{display:flex}
     <div class="tod g3" id="vfxSel"></div>
     <p class="ol">Kill cam · gun-camera replay of every kill in view, picture in picture</p>
     <div class="tod g3" id="kcSel"></div>
+    <p class="ol">Your position · east/west <b id="psXV">0</b> m, north/south <b id="psZV">1250</b> m (city lies near 0, 0)</p>
+    <input type="range" id="psX" min="-1500" max="1500" step="50" value="0" aria-label="Start position east-west">
+    <input type="range" id="psZ" min="-1500" max="1800" step="50" value="1250" aria-label="Start position north-south">
     <p class="ol">Second emplacement, AI crewed · N places it at the crosshair (Y / FREE: anywhere you look, no limits), C switches</p>
     <div class="tod g5x" id="emSel"></div>
     <details id="wopt"><summary>Wave options</summary>
@@ -1744,7 +1747,7 @@ function reset(){
   while(enemies.length)removeEnemy(0);groups.length=0;for(const d of debris){scene.remove(d.m);dual.delete(d.m)}debris.length=0;for(const b of bombs){scene.remove(b.m);dual.delete(b.m)}bombs.length=0;bn=0;PSYS.forEach(p=>p.clear());fn=0;EMB.length=0;SBF.clear();SBS.clear();SWL.length=0;fires.length=0;
   for(const b of B){b.alive=true;b.fall=0;b.m.scale.y=1;b.m.position.x=b.x;setMats(facEO[b.s][b.v],facIR[b.s][b.v],b.m)}
   renderer.shadowMap.needsUpdate=true;
-  if(gunKey!==gunPick)selectGun(gunPick);P.x=0;P.z=1250;emReset();
+  if(gunKey!==gunPick)selectGun(gunPick);{let x=SP0.x,z=SP0.z;if(bldAt(x,z)){out:for(let r=20;r<=400;r+=20)for(let a=0;a<12;a++){const px=SP0.x+Math.cos(a/12*6.283)*r,pz=SP0.z+Math.sin(a/12*6.283)*r;if(!bldAt(px,pz)){x=px;z=pz;break out}}}P.x=x;P.z=z}emReset();
   recReset();stReset();kcReset();WARN.length=0;dead=0;score=0;hull=100;wave=0;queue=[];inter=3;nextWave=WOPT.start[WO.start];
   SAM.ready=SAMC.max;SAM.rt=0;MS.length=0;
   Object.assign(S,{wpn:'gun',fPrev:false,yaw:0,pitch:.06,ty:0,tp:.06,vy:0,vp:0,trk:null,heat:0,over:false,z:0,ammo:AMMO,reload:0});
@@ -2818,6 +2821,10 @@ $('tvBtn').onclick=()=>tvOpen();
 $('dbf').addEventListener('click',e=>{const b=e.target.closest('.kl');if(b)tvOpen(Math.max(0,+b.dataset.t-4),+b.dataset.id)});
 $('kcSel').innerHTML=KCMODES.map((l,i)=>`<button data-i="${i}" aria-pressed="${i===kcM}">${l}</button>`).join('');
 $('kcSel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;kcM=+b.dataset.i;try{localStorage.setItem('flaknight-kc',kcM)}catch(x){}$('kcSel').querySelectorAll('button').forEach(q=>q.setAttribute('aria-pressed',+q.dataset.i===kcM))});
+/* chosen start position of the player's gun */
+const SP0={x:0,z:1250};try{const v=JSON.parse(localStorage.getItem('flaknight-pos'));if(v&&isFinite(v.x)&&isFinite(v.z)){SP0.x=v.x;SP0.z=v.z}}catch(e){}
+for(const k of['X','Z']){const el=$('ps'+k),a=k.toLowerCase();el.value=SP0[a];$('ps'+k+'V').textContent=SP0[a];
+  el.addEventListener('input',()=>{SP0[a]=+el.value;$('ps'+k+'V').textContent=el.value;try{localStorage.setItem('flaknight-pos',JSON.stringify(SP0))}catch(x){}})}
 /* ================= loop ================= */
 layout();setTOD(todKey);applyMode();
 $('load').textContent='';

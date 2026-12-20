@@ -181,8 +181,9 @@ body.playing #dbtn{display:flex}
     <p class="ol">Kill cam · gun-camera replay of every kill in view, picture in picture</p>
     <div class="tod g3" id="kcSel"></div>
     <p class="ol">Your position · tap or drag on the map to place your gun · <b id="psV"></b></p>
+    <div id="psModes" class="tod g3" style="max-width:340px;margin:2px 0 4px"><button type="button" data-m="0" aria-pressed="true">Relief</button><button type="button" data-m="1" aria-pressed="false">Viewshed</button><button type="button" data-m="2" aria-pressed="false">Dead ground</button></div>
     <canvas id="psMap" width="300" height="300" aria-label="Terrain map, tap to choose start position" style="width:100%;max-width:340px;aspect-ratio:1;display:block;border:1px solid rgba(120,255,100,.5);touch-action:none;cursor:crosshair"></canvas>
-    <p class="ol" style="font-size:11px">12 × 12 km · shading shows relief, lines every 10 m of height · grey square = city, dots = villages · north is up · gold star = best overview</p>
+    <p class="ol" style="font-size:11px">12 × 12 km · shading shows relief, lines every 10 m of height · grey square = city, dots = villages · north is up · gold star = best overview · <b>Viewshed</b>: green spots see much of the low airspace, red spots little · <b>Dead ground</b>: dark areas are hidden from your position (a 30 m missile can hide there)</p>
     <button id="psBest" type="button" style="display:block;margin:4px 0;padding:8px 12px;background:rgba(0,0,0,.4);border:1px solid rgba(255,210,80,.7);color:#ffd250;border-radius:4px;font:inherit;cursor:pointer">★ Use recommended position</button>
     <p class="ol" style="font-size:11px" id="psBestV">Calculating best overview…</p>
     <p class="ol">Second emplacement, AI crewed · N places it at the crosshair (Y / FREE: anywhere you look, no limits), C switches</p>
@@ -1118,6 +1119,7 @@ function munTgt(e){const T=e.tgt,cp=camera.position;if(T.player)return tD.set(cp
 /* cruise missile: hugs the terrain on a dog-leg route, then either flies straight into the target or pops up and dives */
 /* flight profiles: std 24-40 m, valley (lowest, routed through the low ground), high (cruises at 250-450 m, easy to see),
    weave (low with repeated pop-ups to 150-220 m, which also gives the gunner a window each time it climbs) */
+const cmTag=e=>e.kind==='cm'?'CM'+(e.prof&&e.prof!=='std'?'-'+e.prof[0].toUpperCase():''):'GB';
 function cmAlt(e,dt){const f=e.prof;if(f==='valley')return 16;if(f==='high')return e.hiAlt;
   if(f==='weave'){e.wt=(e.wt||0)+dt;return 26+e.wAmp*(.5-.5*Math.cos(6.2832*e.wt/e.wPer))}return e.D.alt}
 function bCM(e,dt){
@@ -1405,7 +1407,7 @@ function spawnCM(q){
     let pa={x:sx,z:sz};for(const w of route){let bx=w.x,bz=w.z,bm=1e9;for(let k=-4;k<=4;k++){const cx=w.x+px*k*450,cz=w.z+pz*k*450;let m=0;for(let i=1;i<=12;i++){const f=i/12;m+=th(pa.x+(cx-pa.x)*f,pa.z+(cz-pa.z)*f)}if(m<bm){bm=m;bx=cx;bz=cz}}w.x=bx;w.z=bz;pa=w}
     e.psi=Math.atan2(route[0].x-sx,route[0].z-sz);e.vel.set(Math.sin(e.psi),0,Math.cos(e.psi))}
   e.pos.y=th(sx,sz)+(e.prof==='high'?e.hiAlt:e.D.alt)+20;e.V=e.D.v;e.cmd.v=e.D.v;e.vel.setLength(e.V);e.pop=e.prof==='std'||e.prof==='valley'?Math.random()<.5:false;e.popAlt=rnd(260,420);
-  warnAdd(e,'CRUISE MISSILE'+(e.prof==='std'?'':' · '+e.prof.toUpperCase()))}
+  e.code=cmTag(e);warnAdd(e,'CRUISE MISSILE'+(e.prof==='std'?'':' · '+e.prof.toUpperCase()))}
 /* glide bomb: tossed from a launch aircraft out of reach, high and fast; it arrives steep and silent */
 function spawnGB(q){
   const b=pickBuilding(),pl=Math.random()<.2,T=pl?plT():{x:b?b.x:0,z:b?b.z:0,b},tp=T.player?camera.position:T;
@@ -2496,7 +2498,7 @@ function hud(dt){tbState();
   const ir=U.ir.value,mode=MODES[S.sm].lab.replace(' ','  ')+`  G ${UG[S.ug][1]}  B ${UB[S.ub][1]}`;
   setT('tl',`${mode}${ir&&S.nuc>0?'   NUC':''}\n${Z[0]}  ${hf.toFixed(hf<1?2:1)}°${Z[2]>1?'  DZ ×'+Z[2]:''}${S.zs>.05?'  ZOOM':''}  ${WX[wxKey].lab}\nFOC ${S.focus>7500?'INF':p2(S.focus,4)}  WND ${p2(WIND.v.length(),2)}\n${S.wpn==='sam'?`SAM  ${SAM.ready}/${SAMC.max}${MS.length?'  '+MS.length+' AWAY':''}   `:''}GUN ${GUN.lab}  ${Math.round(fireRate(GUN,S.at==='STB')*60)} RPM${GUN.spinUp&&S.spin>0?'  SPIN '+p2(S.spin*100,3):''}\nAMMO ${S.at==='STB'?'STARBURST':'STANDARD'}${S.feed>0?'  FEED':''}`);
   const hr=P0.hour+clockS/3600,H=Math.floor(hr)%24,M=Math.floor(hr*60)%60,Sx=Math.floor(clockS)%60,d=new Date();
-  setT('tr',`${p2(d.getDate())}${MON[d.getMonth()]}${String(d.getFullYear()).slice(2)} ${p2(H)}:${p2(M)}:${p2(Sx)}\nWV ${p2(wave)}${LEN()?'/'+p2(WOPT.start[WO.start]+LEN()-1):''}  PTS ${p2(score,5)}${WARN.slice(0,3).map(w=>`\n${w.e.kind==='cm'?'CM':'GB'} WARN  ${p2(w.brg,3)}°  ${p2(w.eta,2)}S`).join('')}`);
+  setT('tr',`${p2(d.getDate())}${MON[d.getMonth()]}${String(d.getFullYear()).slice(2)} ${p2(H)}:${p2(M)}:${p2(Sx)}\nWV ${p2(wave)}${LEN()?'/'+p2(WOPT.start[WO.start]+LEN()-1):''}  PTS ${p2(score,5)}${WARN.slice(0,3).map(w=>`\n${cmTag(w.e)} WARN  ${p2(w.brg,3)}°  ${p2(w.eta,2)}S`).join('')}`);
   const st=!T?'SRCH':T.st,te=T&&T.e&&T.st!=='LOST'?T.e:null;
   setT('bl',`${st}${te?'  '+te.code:''}\n${te&&T.st==='TRK'?'SPD '+p2(te.vel.length(),3)+'  ALT '+p2(te.pos.y-th(te.pos.x,te.pos.z),4):'AZ '+az.toFixed(1).padStart(5,'0')+'  EL '+(el>=0?'+':'-')+Math.abs(el).toFixed(1).padStart(4,'0')}`);
   const lk=S.trk&&S.trk.st==='TRK',g=S.wpn==='sam'?(SAM.ready?`SAM  ${SAM.ready}/${SAMC.max}  ${lk?'LOCK':'NO TRK'}`:'SAM  RELOAD'):S.reload>0?'GUN  RELOAD':S.over?'GUN  CEASE':(inp.fireK||inp.fireM||inp.fireB)?'GUN  FIRE':'GUN  RDY';
@@ -2540,12 +2542,12 @@ function hud(dt){tbState();
     rdc.beginPath();rdc.moveTo(e.rp.u,e.rp.v);rdc.lineTo(e.rp.vu,e.rp.vv);rdc.stroke();
     const s=e.type==='d'?(e.kind==='hel'||e.kind==='car'?7.5:e.kind==='owa'||e.kind==='dcy'||e.C.mun?6:4.5):7;
     if(T&&T.e===e){rdc.beginPath();rdc.moveTo(e.rp.u,e.rp.v-10);rdc.lineTo(e.rp.u+10,e.rp.v);rdc.lineTo(e.rp.u,e.rp.v+10);rdc.lineTo(e.rp.u-10,e.rp.v);rdc.closePath();rdc.stroke()}
-    rdc.fillRect(e.rp.u-s/2,e.rp.v-s/2,s,s);rdc.globalAlpha=1}
+    rdc.fillRect(e.rp.u-s/2,e.rp.v-s/2,s,s);if(e.kind==='cm'&&e.prof&&e.prof!=='std'){rdc.font='bold 11px "B612 Mono",monospace';rdc.textAlign='left';rdc.textBaseline='middle';rdc.fillText(e.prof[0].toUpperCase(),e.rp.u+7,e.rp.v-7)}rdc.globalAlpha=1}
   emRadar(map,C,R);
   /* early-warning strobes: a bearing line from the edge for every inbound cruise missile and glide bomb */
   for(const w of WARN){const b=w.brg*Math.PI/180,[u,v]=map(cp.x+Math.sin(b)*1e5,cp.z-Math.cos(b)*1e5),a=Math.atan2(u-C,C-v),on=Math.floor(timeAll*3)%2===0;
     rdc.strokeStyle=on?G1:G2;rdc.lineWidth=3;rdc.setLineDash([7,5]);rdc.beginPath();rdc.moveTo(C+Math.sin(a)*R*.45,C-Math.cos(a)*R*.45);rdc.lineTo(C+Math.sin(a)*R,C-Math.cos(a)*R);rdc.stroke();rdc.setLineDash([]);
-    rdc.fillStyle=G1;rdc.font='bold 15px "B612 Mono",monospace';rdc.textAlign='center';rdc.fillText(w.e.kind==='cm'?'CM':'GB',C+Math.sin(a)*R*.33,C-Math.cos(a)*R*.33)}
+    rdc.fillStyle=G1;rdc.font='bold 15px "B612 Mono",monospace';rdc.textAlign='center';rdc.fillText(cmTag(w.e),C+Math.sin(a)*R*.33,C-Math.cos(a)*R*.33)}
   rdc.fillStyle=G1;rdc.beginPath();rdc.moveTo(C,C-9);rdc.lineTo(C-6,C+6);rdc.lineTo(C+6,C+6);rdc.fill();
   rdc.font='16px "B612 Mono",monospace';rdc.textAlign='left';rdc.fillStyle=G2;rdc.fillText('8KM',C+R*.72,C+R*.95);rdc.textAlign='right';rdc.fillText(p2(az,3),C-R*.72,C+R*.95);
 }
@@ -2877,19 +2879,38 @@ const SP0={x:0,z:1250};try{const v=JSON.parse(localStorage.getItem('flaknight-po
      that is what the raids attack. */
   let best=null;
   const hAt=(x,z)=>{const i=clamp(Math.floor((x+R)/(2*R)*N),0,N-1),j=clamp(Math.floor((z+R)/(2*R)*N),0,N-1);return hs[j*N+i]};
+  const HS=120,HN=51,heat=new Float32Array(HN*HN);
   function findBest(){const st=2*R/N,RAYS=24,MAXD=3500;let bs=-1;
-    for(let z=-3000;z<=3000;z+=120)for(let x=-3000;x<=3000;x+=120){
-      if(Math.abs(x)<CITY+60&&Math.abs(z)<CITY+60||bldAt(x,z))continue;
-      const h0=hAt(x,z),sl=Math.abs(hAt(x+st,z)-hAt(x-st,z))+Math.abs(hAt(x,z+st)-hAt(x,z-st));if(sl>14)continue;
+    for(let gj=0;gj<HN;gj++)for(let gi=0;gi<HN;gi++){const x=-3000+gi*HS,z=-3000+gj*HS,h0=hAt(x,z);
       let vis=0,tot=0;
       for(let k=0;k<RAYS;k++){const a=k/RAYS*6.2832,dx=Math.sin(a),dz=Math.cos(a);let mx=-1e9;
         for(let d=st;d<=MAXD;d+=st){const g=hAt(x+dx*d,z+dz*d),ang=(g-h0-4)/d;tot+=1;if((g+30-h0-4)/d>=mx)vis+=1;if(ang>mx)mx=ang}}
+      heat[gj*HN+gi]=vis/tot;
+      if(Math.abs(x)<CITY+60&&Math.abs(z)<CITY+60||bldAt(x,z))continue;
+      const sl=Math.abs(hAt(x+st,z)-hAt(x-st,z))+Math.abs(hAt(x,z+st)-hAt(x,z-st));if(sl>14)continue;
       const score=vis/tot*(1-.45*Math.min(1,Math.hypot(x,z)/3000));
       if(score>bs){bs=score;best={x,z,score:vis/tot,h:h0}}}
-    if(best){$('psBestV').textContent=`Best overview: E ${best.x} · N ${-best.z} · ${Math.round(best.h)} m high · ${Math.round(best.score*100)}% of the low airspace within 3.5 km in view`;draw()}}
+    if(best){$('psBestV').textContent=`Best overview: E ${best.x} · N ${-best.z} · ${Math.round(best.h)} m high · ${Math.round(best.score*100)}% of the low airspace within 3.5 km in view`}
+    ready=true;draw()}
+  let mode=0,ready=false;
+  const ov=document.createElement('canvas');
+  function overlay(){
+    if(mode===1&&ready){let lo=1,hi=0;for(const v of heat){if(v<lo)lo=v;if(v>hi)hi=v}
+      ov.width=ov.height=HN;const c=ov.getContext('2d'),im=c.createImageData(HN,HN);
+      for(let q=0;q<HN*HN;q++){const t=clamp((heat[q]-lo)/Math.max(.01,hi-lo),0,1),o=q*4;im.data[o]=255*(1-t)*1.0+30*t;im.data[o+1]=60+170*t;im.data[o+2]=40;im.data[o+3]=150}
+      c.putImageData(im,0,0);cx.imageSmoothingEnabled=true;const w=HS/(2*R)*cv.width;cx.drawImage(ov,px(-3000)-w/2,py(-3000)-w/2,HN*w,HN*w)}
+    else if(mode===2){ /* dead ground: which ground cells can a 30 m high target not be seen over, from the selected position */
+      const M=100,st=2*R/M,ox=SP0.x,oz=SP0.z,h0=th(ox,oz)+3.7;ov.width=ov.height=M;const c=ov.getContext('2d'),im=c.createImageData(M,M);
+      for(let j=0;j<M;j++)for(let i=0;i<M;i++){const x=-R+(i+.5)*st,z=-R+(j+.5)*st,d=Math.hypot(x-ox,z-oz),o=(j*M+i)*4;
+        if(d>3500||d<50){im.data[o+3]=0;continue}
+        const n=Math.ceil(d/60);let mx=-1e9;for(let q=1;q<n;q++){const f=q/n,ang=(hAt(ox+(x-ox)*f,oz+(z-oz)*f)-h0)/(d*f);if(ang>mx)mx=ang}
+        const hid=(hAt(x,z)+30-h0)/d<mx;im.data[o]=20;im.data[o+1]=0;im.data[o+2]=50;im.data[o+3]=hid?165:0}
+      c.putImageData(im,0,0);cx.imageSmoothingEnabled=true;cx.drawImage(ov,0,0,cv.width,cv.height);
+      cx.strokeStyle='rgba(255,255,255,.5)';cx.setLineDash([4,4]);cx.beginPath();cx.arc(px(ox),py(oz),3500/(2*R)*cv.width,0,6.283);cx.stroke();cx.setLineDash([])}}
+  $('psModes').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;mode=+b.dataset.m;$('psModes').querySelectorAll('button').forEach(q=>q.setAttribute('aria-pressed',q===b));draw()});
   $('psBest').onclick=()=>{if(!best)return;SP0.x=best.x;SP0.z=best.z;try{localStorage.setItem('flaknight-pos',JSON.stringify(SP0))}catch(x){}draw()};
   const px=x=>(x+R)/(2*R)*cv.width,py=z=>(z+R)/(2*R)*cv.height;
-  function draw(){cx.imageSmoothingEnabled=true;cx.drawImage(base,0,0,cv.width,cv.height);
+  function draw(){cx.imageSmoothingEnabled=true;cx.drawImage(base,0,0,cv.width,cv.height);overlay();
     cx.fillStyle='rgba(90,90,95,.75)';cx.fillRect(px(-CITY),py(-CITY),px(CITY)-px(-CITY),py(CITY)-py(-CITY));
     cx.fillStyle='#4a2a1a';for(const[vx,vz]of villages){cx.beginPath();cx.arc(px(vx),py(vz),3,0,6.283);cx.fill()}
     if(best){const bx=px(best.x),by=py(best.z);cx.fillStyle='#ffd250';cx.strokeStyle='#000';cx.lineWidth=1;cx.beginPath();for(let q=0;q<10;q++){const rr=q%2?3.5:8,an=q/10*6.2832-1.5708;cx.lineTo(bx+Math.cos(an)*rr,by+Math.sin(an)*rr)}cx.closePath();cx.fill();cx.stroke()}

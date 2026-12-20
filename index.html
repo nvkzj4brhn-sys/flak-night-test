@@ -169,7 +169,7 @@ body.playing #dbtn{display:flex}
 <div id="panel">
   <div id="card">
     <h1 id="ttl">Flak night</h1>
-    <p id="ver" style="margin:-6px 0 10px;font-size:11px;opacity:.6;letter-spacing:.1em">VERSION 1.5.1</p>
+    <p id="ver" style="margin:-6px 0 10px;font-size:11px;opacity:.6;letter-spacing:.1em">VERSION 1.5.2</p>
     <p class="sub" id="sub">You are the gunner of an air-defence vehicle. Shoot down drones, swarms, jets, cruise missiles and glide bombs before they hit what you defend. Search on radar and thermal, lock the tracker and let the fire-control computer lead. Every kill is replayed, and the whole engagement is kept for the debrief and the 3D TacView replay.</p>
     <p class="res" id="res"></p>
     <div id="dbf"></div>
@@ -2216,12 +2216,14 @@ $('rstP').onclick=restartRound;$('endP').onclick=endRound;
 function angTo(p){tA.copy(p).sub(camera.position);const yaw=Math.atan2(-tA.x,-tA.z),pitch=Math.atan2(tA.y,Math.hypot(tA.x,tA.z));return[yaw,pitch,tA.length()]}
 const wrap=a=>{while(a>Math.PI)a-=2*Math.PI;while(a<-Math.PI)a+=2*Math.PI;return a};
 function startTrack(e){S.trk={e,st:'ACQ',t:0,lp:e.pos.clone(),lv:e.vel.clone(),r:0};S.sa=0;sBeep(1600,.06)}
+/* lockable: seen by the camera, or painted by the radar within the last sweep's fade (2.4 s) */
+const lockable=e=>!e.dead&&(e.det||!!(e.rp&&timeAll-e.rp.t<2.4));
 function nearCentre(skip){const gate=hfov()*.3;let bestE=null,bd=gate;
-  for(const e of enemies){if(e.dead||e===skip||!e.det)continue;const[y,p,r]=angTo(e.pos);if(r>8000)continue;const d=Math.hypot(wrap(y-S.yaw),p-S.pitch);if(d<bd){bd=d;bestE=e}}return bestE}
+  for(const e of enemies){if(e===skip||!lockable(e))continue;const[y,p,r]=angTo(e.pos);if(r>8000)continue;const d=Math.hypot(wrap(y-S.yaw),p-S.pitch);if(d<bd){bd=d;bestE=e}}return bestE}
 function toggleTrack(){if(S.trk){dropTrack();return}const e=nearCentre();if(e)startTrack(e);else{msg('NO TARGET IN GATE',1.2);sBeep(400,.1)}}
 function cycleTrack(){const e=nearCentre(S.trk&&S.trk.e);if(e)startTrack(e)}
 function lockAt(cx,cy){const x=cx-BX.x,y=cy-BX.y;let best=null,bd=56;
-  for(const e of enemies){if(e.dead||!e.det)continue;const p=proj(e.pos);if(!p)continue;const d=Math.hypot(p[0]-x,p[1]-y);if(d<bd){bd=d;best=e}}
+  for(const e of enemies){if(!lockable(e))continue;const p=proj(e.pos);if(!p)continue;const d=Math.hypot(p[0]-x,p[1]-y);if(d<bd){bd=d;best=e}}
   if(best)startTrack(best)}
 function dropTrack(){if(S.trk){S.trk=null;sBeep(500,.06)}}
 /* tap or click a radar return to cue the tracker onto it: the gimbal slews round and acquires */
@@ -2811,11 +2813,13 @@ function hud(dt){tbState();
   setT('art',(te&&T.st==='TRK'?`${(T.r/1000).toFixed(1)}km\n${S.tof.toFixed(1)}s`:'-.-km\n-.-s')+(S.at==='STB'?`\nSTB ${S.fzMode||'---'}\nPOP ${S.fzR?p2(S.fzR,4):'----'}`:'\nSTD'));
   /* detection boxes over targets */
   const mult=ir?1:(P0.T.day>.5?.85:.4);let bi=0;
-  for(const e of enemies){e.det=false;if(e.dead)continue;const r=e.pos.distanceTo(cp),R=(e.type==='d'?e.C.det:DETR[e.type])*mult;if(r>R||e.kind==='cm'&&!e.vis)continue;e.det=true;
+  for(const e of enemies){e.det=false;if(e.dead)continue;const r=e.pos.distanceTo(cp),R=(e.type==='d'?e.C.det:DETR[e.type])*mult;
+    /* a fresh radar return also makes a target lockable, even beyond what the camera can pick out on its own */
+    const eo=!(r>R||e.kind==='cm'&&!e.vis),rf=!!(e.rp&&timeAll-e.rp.t<2.4);if(!eo&&!rf)continue;e.det=true;
     if(T&&T.e===e&&T.st!=='LOST')continue;const p=proj(e.pos);if(!p||p[0]<-20||p[1]<-20||p[0]>BX.w+20||p[1]>BX.h+20||bi>=tbs.length)continue;
     const sz=clamp(e.A.span*2.4/Math.max(r,1)/hfr*BX.w,13,110),b=tbs[bi++];
     b.style.display='block';b.style.width=sz+'px';b.style.height=sz*.8+'px';b.style.transform=`translate(${p[0]-sz/2}px,${p[1]-sz*.4}px)`;
-    b.className='tb'+(e.type==='d'&&e.threat>.5?' thr':'');b.firstChild.textContent=e.code+' '+(r/1000).toFixed(1)}
+    b.className='tb'+(e.type==='d'&&e.threat>.5?' thr':'');b.firstChild.textContent=e.code+' '+(r/1000).toFixed(1)+(eo?'':' RDR')}
   for(;bi<tbs.length;bi++)tbs[bi].style.display='none';
   /* lock gate and lead pipper */
   const gt=$('gate'),pp=$('pip');

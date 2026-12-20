@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Procurement</title>
-<meta name="claude:search" content="A turn-based defence management game in which you are the acquisition officer modernising a small nation's armed forces over ten years. You set conscription policy, build garrisons, air bases, ports, depots and test ranges, run equipment programmes from market survey through field trials, contracts and deliveries, and keep fuel, ammunition and spare parts flowing by truck and rail across a regional map. Plays like a military logistics and procurement simulator or a defence-ministry tycoon game.">
+<meta name="claude:search" content="A turn-based defence management game in which you are the acquisition officer modernising a small nation's armed forces over ten years. You set conscription policy, build garrisons, air bases, ports, depots and test ranges, run equipment programmes from market survey through field trials, contracts and deliveries, keep fuel, ammunition and spare parts flowing by truck and rail across a regional map, and sell, upgrade or retire old equipment. Three difficulty levels and an open-ended sandbox mode. Plays like a military logistics and procurement simulator or a defence-ministry tycoon game.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=Saira:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -159,6 +159,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
   <div class="brand">Procurement<small>Ministry of Defence · Directorate of Acquisition</small></div>
   <div class="stats" id="hud"></div>
   <div class="go">
+    <button id="b12" class="sm" title="Advance a year, stopping at any report">+1 year</button>
     <button id="b3" class="sm" title="Advance three months">+3 months</button>
     <button id="b1" class="pri">Next month ▸</button>
   </div>
@@ -251,23 +252,27 @@ const TQ={6:.35,9:.5,12:.62,18:.76,24:.86};
 const PAY={low:{n:'Low',c:.0026,r:.6,a:.016,k:.03},med:{n:'Standard',c:.0035,r:1,a:.01,k:.06},high:{n:'High',c:.0048,r:1.5,a:.006,k:.1}};
 const MODEL={volunteer:{n:'All-volunteer force',rate:0,ap:.05,vr:1.4},selective:{n:'Selective service',rate:.2,ap:-.06,vr:1},universal:{n:'Universal conscription',rate:.65,ap:-.2,vr:.9}};
 const COHORT=45000/12;
+const DIFF={easy:{n:'Recruit',budget:3600,slope:.22,ap:65,d:'Bigger budget, slower Kastrovan build-up.'},std:{n:'Standard',budget:3000,slope:.3,ap:60,d:'The intended balance.'},hard:{n:'Veteran',budget:2600,slope:.38,ap:55,d:'Tight money, fast-arming neighbour.'}};
+const DOCS={balanced:{n:'Balanced',m:{}},territorial:{n:'Territorial defence',m:{mbt:1.4,ifv:1.4,art:1.4,trk:1.3,ftr:.6,frg:.4}},air:{n:'Air power',m:{ftr:1.4,heli:1.3,uav:1.4,sam:1.3,rad:1.3,mbt:.7,ifv:.7,art:.8}},maritime:{n:'Maritime',m:{frg:3,uav:1.2,rad:1.2,mbt:.7,art:.7,ifv:.8}}};
+function weights(){const m=DOCS[S.doc||'balanced'].m,w={};let t=0;for(const c in CATS){w[c]=CATS[c].w*(m[c]||1);t+=w[c]}for(const c in w)w[c]*=.94/t;return w}
 const KS=['fuel','ammo','parts'],KN={fuel:'Fuel',ammo:'Ammunition',parts:'Spare parts'};
 
 /* ---------- state ---------- */
 let S,D,UI={modal:null,confirm:null};
 const KEY='procurement.v1';
-function newGame(){
- S={m:0,funds:3000,budget:3000,approval:60,threat:32,tab:'brief',sel:4,
-  pol:{model:'selective',term:12,pay:'med',exempt:20},pros:7000,cohorts:[],reserves:18000,
+function newGame(o={}){
+ const df=DIFF[o.diff||'std'];
+ S={m:0,funds:df.budget,budget:df.budget,approval:df.ap,threat:32,diff:o.diff||'std',sandbox:!!o.sandbox,tBase:32,tNoise:0,tRace:0,doc:'balanced',docYr:-1,defer:true,lastInsp:0,tab:'brief',sel:4,
+  pol:{model:'selective',term:12,pay:'med',exempt:20,cap:11000},pros:7000,cohorts:[],reserves:18000,
   log:[],models:{},fleet:[],bases:[],builds:[],programs:[],devs:[],domestic:{},
   routes:ROUTES.map(([a,b])=>({a,b,rail:false,cut:0})),stock:REG.map(()=>({fuel:0,ammo:0,parts:0})),sat:REG.map(()=>({fuel:1,ammo:1,parts:1})),
-  logi:{months:2,prio:'border'},embargo:{},fuelSpike:0,ledger:null,oneoff:{acq:0,rd:0,base:0},spentFY:0,lapsed:0,raise:false,raiseYr:-1,
+  logi:{months:2,prio:'border',pri:[]},embargo:{},fuelSpike:0,ledger:null,oneoff:{acq:0,rd:0,base:0},spentFY:0,lapsed:0,raise:false,raiseYr:-1,
   crisisAt:RI(80,100),crisis:null,hist:[],nid:1,over:false,flows:[],intro:true,queue:[],lastLogi:null,lastDraft:null,lastPros:null,yrs:[]};
  for(let i=0;i<12;i++)S.cohorts.push({n:750,left:i+1,served:11-i});
  S.routes.forEach(r=>{const k=r.a+'-'+r.b;if(k==='3-4'||k==='4-5')r.rail=true});
  const B=[['gar',4],['trn',4],['sup',4],['ws',4],['port',3],['gar',3],['gar',5],['gar',2],['air',1],['rng',7]];
  B.forEach(([t,r])=>S.bases.push({t,r}));
- const LEG=[['mbt','KR-55 Medved',30,56,.3,[[5,70],[2,70]],38],['ifv','BRV-2',32,56,.15,[[5,90],[4,90]],34],['art','SH-70 Gvozd',30,54,.25,[[2,24],[5,24]],40],
+ const LEG=[['mbt','KR-55 Medved',30,56,.3,[[5,70],[2,70]],38],['ifv','BRV-2',32,56,.15,[[3,90],[4,90]],34],['art','SH-70 Gvozd',30,54,.25,[[2,24],[5,24]],40],
   ['sam','Krug-9',25,50,4,[[4,3],[5,3]],42],['heli','LH-24 Krokus',35,52,1.4,[[1,12]],36],['ftr','F-21 Lancet',28,46,3.2,[[1,24]],40],
   ['frg','Strela-class corvette',30,52,14,[[3,2]],35],['trk','ZT-130',40,50,.04,[[4,200],[5,60]],30],['rad','P-18 Ploshchad',25,50,1.2,[[4,3]],40]];
  LEG.forEach(([c,n,p,rl,u,locs,age])=>{const id='m'+S.nid++;S.models[id]={id,n,v:'leg',bloc:'Legacy',cat:c,perf:p,rel:rl,cost:CATS[c].cost*.4,upk:u,leg:1};
@@ -276,7 +281,15 @@ function newGame(){
  REG.forEach((g,r)=>KS.forEach(k=>S.stock[r][k]=Math.min(D.cons[r][k]*2,D.store[r]/3)));
  D=derive();
  log('You take office as Director of Acquisition. The inherited force is old, thin and badly supplied.');
+ S.lastInsp=Math.round(D.fi);
  S.hist.push(snap());
+}
+function migrate(){
+ const def={diff:'std',sandbox:false,tNoise:0,tRace:0,doc:'balanced',docYr:-1,defer:true,lastInsp:0};
+ for(const k in def)if(S[k]==null)S[k]=def[k];
+ if(S.tBase==null)S.tBase=S.threat;
+ if(S.pol.cap==null)S.pol.cap=Math.max(11000,S.pros);
+ if(!S.logi.pri)S.logi.pri=[];
 }
 function log(t){S.log.unshift({m:S.m,t});if(S.log.length>300)S.log.length=300}
 const mod=f=>S.models[f.m];
@@ -286,7 +299,7 @@ function snap(){return{m:S.m,fi:Math.round(D.fi),thr:Math.round(S.threat),ap:Mat
 
 /* ---------- derived ---------- */
 function derive(){
- const d={},n=REG.length;
+ const d={};
  d.cnt=REG.map(()=>({}));S.bases.forEach(b=>d.cnt[b.r][b.t]=(d.cnt[b.r][b.t]||0)+1);
  d.trainCap=cnt('trn')*800;d.maintCap=250+cnt('ws')*200;d.rangeSlots=cnt('rng')*2;d.labs=cnt('lab');
  d.houseR=REG.map((_,r)=>S.bases.filter(b=>b.r===r).reduce((a,b)=>a+(BT[b.t].house||0),0));d.house=sum(d.houseR);
@@ -294,39 +307,46 @@ function derive(){
  d.imp=REG.map((_,r)=>(r===HUB?6000:0)+(d.cnt[r].port||0)*4000);
  d.slots=REG.map(()=>({land:0,air:0,sea:0}));S.bases.forEach(b=>{const s=SLOTS[b.t];if(s)d.slots[b.r][s[0]]+=s[1]});
  d.used=REG.map(()=>({land:0,air:0,sea:0}));
- const need={};for(const c in CATS)need[c]=0;
- d.qty={};for(const c in CATS)d.qty[c]=0;
- let load=0;d.cons=REG.map(()=>({fuel:0,ammo:0,parts:0}));
- S.fleet.forEach(f=>{const M=mod(f),C=CATS[M.cat],old=f.age>25;d.used[f.r][C.dom]+=f.q*C.slot;need[C.id]+=f.q*C.crew;d.qty[C.id]+=f.q;load+=f.q*C.maint*(old?1.5:1);
-  const cs=d.cons[f.r];cs.fuel+=f.q*C.fuel;cs.ammo+=f.q*C.ammo;cs.parts+=f.q*C.parts*(old?1.4:1)});
+ const need={},qty={};for(const c in CATS){need[c]=0;qty[c]=0}
+ S.fleet.forEach(f=>{const C=CATS[mod(f).cat];d.used[f.r][C.dom]+=f.q*C.slot;if(!f.upg)need[C.id]+=f.q*C.crew;qty[C.id]+=f.q});
+ d.need=need;d.qty=qty;
  const consc=sum(S.cohorts.map(c=>c.n)),avail=sum(S.cohorts.map(c=>c.served>=3?c.n:0));
  d.consc=consc;d.availC=avail;d.trainees=consc-avail;d.pers=S.pros+consc;
  d.houseF=d.pers>d.house?.75+.25*d.house/d.pers:1;
- REG.forEach((_,r)=>{const p=d.house?d.pers*d.houseR[r]/d.house/1000:0;d.cons[r].fuel+=15*p;d.cons[r].ammo+=4*p;d.cons[r].parts+=1*p});
  let proNeed=0,nonNeed=INF;for(const c in CATS){if(CATS[c].pro)proNeed+=need[c];else nonNeed+=need[c]}
- d.need=need;d.proNeed=proNeed;d.nonNeed=nonNeed;
+ d.proNeed=proNeed;d.nonNeed=nonNeed;
  d.proF=proNeed?Math.min(1,S.pros/proNeed):1;
  const spare=Math.max(0,S.pros-proNeed),pool=spare+avail;
  d.nonF=Math.min(1,pool/nonNeed);d.pool=pool;
  d.quality=pool?(spare+avail*TQ[S.pol.term])/pool:0;
- d.maintLoad=load;d.maintF=load<=d.maintCap?1:.5+.5*d.maintCap/load;
+ // crews and workshop time go to the best equipment first; the rest sits in storage
+ const best=S.fleet.slice().sort((a,b)=>mod(b).perf-mod(a).perf||a.age-b.age);
+ const left={};for(const c in CATS)left[c]=need[c]*(CATS[c].pro?d.proF:d.nonF);
+ best.forEach(f=>{const C=CATS[mod(f).cat];if(f.upg){f.man=0;return}const m=Math.min(f.q,left[C.id]/C.crew);f.man=f.q?Math.max(0,m/f.q):0;left[C.id]-=m*C.crew});
+ let load=0,capL=d.maintCap;
+ best.forEach(f=>{const C=CATS[mod(f).cat],l=f.upg?0:f.q*C.maint*(f.age>25?1.5:1)*(.3+.7*f.man),g=Math.min(l,capL);capL-=g;load+=l;f.mf=l?g/l:1});
+ d.maintLoad=load;
+ d.cons=REG.map(()=>({fuel:0,ammo:0,parts:0}));
+ S.fleet.forEach(f=>{const C=CATS[mod(f).cat],act=f.upg?0:.25+.75*f.man,cs=d.cons[f.r];cs.fuel+=f.q*C.fuel*act;cs.ammo+=f.q*C.ammo*act;cs.parts+=f.q*C.parts*(f.age>25?1.4:1)*act});
+ REG.forEach((_,r)=>{const p=d.house?d.pers*d.houseR[r]/d.house/1000:0;d.cons[r].fuel+=15*p;d.cons[r].ammo+=4*p;d.cons[r].parts+=1*p});
  d.supR=S.sat.map(s=>.4*s.fuel+.25*s.ammo+.35*s.parts);
  const eff={};for(const c in CATS)eff[c]=0;
  let wv=0,wr=0;
  S.fleet.forEach(f=>{const M=mod(f),C=CATS[M.cat];
-  const er=M.rel-Math.max(0,f.age-25),relF=.5+.5*clamp(er,0,100)/100;
-  const crewF=C.pro?d.proF:d.nonF,supF=.25+.75*d.supR[f.r];
+  const er=M.rel-Math.max(0,f.age-25),relF=.5+.5*clamp(er,0,100)/100,supF=.25+.75*d.supR[f.r];
   const sl=d.slots[f.r][C.dom],us=d.used[f.r][C.dom],slotF=us<=sl?1:(sl+.4*(us-sl))/us;
   const embF=S.embargo[M.bloc]>0&&!M.local?.6:1;
-  f.rd=clamp(relF*crewF*supF*d.maintF*slotF*d.houseF*embF,0,1);
+  f.rd=f.upg?0:clamp(relF*f.man*supF*(.5+.5*f.mf)*slotF*d.houseF*embF,0,1);
   eff[C.id]+=f.q*M.perf/80*f.rd*(C.pro?1:.5+.5*d.quality);
   wv+=f.q*C.cost;wr+=f.q*C.cost*f.rd});
+ const w=weights();d.w=w;
  d.eff=eff;d.cov={};let fi=0;
- for(const c in CATS){d.cov[c]=eff[c]/CATS[c].target;fi+=CATS[c].w*Math.min(1,d.cov[c])}
+ for(const c in CATS){d.cov[c]=eff[c]/CATS[c].target;fi+=w[c]*Math.min(1,d.cov[c])}
  d.infCov=d.nonF*(.4+.6*d.quality);fi+=INFW*Math.min(1,d.infCov);
- d.fi=fi*100;d.ready=wv?wr/wv:0;
+ d.terr=clamp((Math.max(0,pool-nonNeed)+S.reserves*.15)/15000,0,1);
+ d.fi=fi*100+4*d.terr;d.ready=wv?wr/wv:0;
  d.lift=sum(S.fleet.filter(f=>mod(f).cat==='trk').map(f=>f.q*f.rd*25));
- d.busy=sum(S.programs.flatMap(p=>p.cands.map(c=>c.trial>0?1:0)));
+ d.busy=S.programs.filter(p=>p.trial>0).length;
  return d;
 }
 
@@ -336,12 +356,17 @@ function personnel(){
  let dis=0;S.cohorts.forEach(c=>{c.left--;c.served++});
  S.cohorts=S.cohorts.filter(c=>{if(c.left<=0){dis+=c.n;return false}return true});
  S.reserves=S.reserves*.995+dis*.9;
- const ret=Math.round(dis*P.k);
- const draft=Math.round(COHORT*M.rate*(1-p.exempt/100)),intake=Math.min(draft,D.trainCap);
+ const capP=p.cap,room0=Math.max(0,D.house-S.pros-sum(S.cohorts.map(c=>c.n)));
+ const draft=Math.round(COHORT*M.rate*(1-p.exempt/100)),intake=Math.min(draft,D.trainCap,room0);
  if(intake>0)S.cohorts.push({n:intake,left:p.term,served:0});
- const rec=Math.round(90*P.r*M.vr*(.5+S.approval/100)*(D.trainCap>0?1:.5)),att=Math.round(S.pros*P.a);
- S.pros=Math.max(0,S.pros+rec+ret-att);
- S.lastDraft={draft,intake};S.lastPros={rec,ret,att,dis};
+ const room=room0-intake;
+ const want=Math.round(90*P.r*M.vr*(.5+S.approval/100)*(D.trainCap>0?1:.5));
+ const rec=Math.max(0,Math.min(want,capP-S.pros,room));
+ const ret=Math.max(0,Math.min(Math.round(dis*P.k),capP-S.pros-rec));
+ const att=Math.round(S.pros*P.a),cut=S.pros>capP?Math.round((S.pros-capP)*.06):0;
+ S.reserves+=cut;
+ S.pros=Math.max(0,S.pros+rec+ret-att-cut);
+ S.lastDraft={draft,intake,train:D.trainCap,room:room0};S.lastPros={rec,ret,att,dis,cut,want};
  const consc=sum(S.cohorts.map(c=>c.n));
  return S.pros*P.c+consc*.0009+S.reserves*.00004;
 }
@@ -362,7 +387,7 @@ function logistics(){
  const capL=S.routes.map(r=>(r.rail?RAILC:ROAD)*(r.cut>0?.5:1));
  let lift=D.lift;const lift0=lift;const flows=S.routes.map(()=>0);
  const adj=REG.map(()=>[]);S.routes.forEach((e,i)=>{adj[e.a].push([e.b,i]);adj[e.b].push([e.a,i])});
- const prio=r=>(S.logi.prio==='border'&&REG[r].border?10:0)+(S.logi.prio==='air'&&D.used[r].air>0?10:0);
+ const prio=r=>(S.logi.pri[r]?20:0)+(S.logi.prio==='border'&&REG[r].border?10:0)+(S.logi.prio==='air'&&D.used[r].air>0?10:0);
  const order=REG.map((_,r)=>r).sort((a,b)=>prio(b)-prio(a)||(D.supR[a]-D.supR[b]));
  const surplus=(s,k)=>st[s][k]-(isHub(s)?cons[s][k]:req(s,k));
  for(const r of order)for(const k of KS){
@@ -387,20 +412,25 @@ function logistics(){
  S.flows=flows;S.lastLogi={bought,made,cost,lift:lift0,liftUsed:lift0-lift,cap:capL,imp:tf,impUsed:Math.min(tw,tf),spoil};
  return cost;
 }
-function deliverPrograms(){
+function deliverPrograms(avail){
  let c=0;
  S.programs.forEach(p=>{
   if(p.stage==='survey'){if(--p.t<=0){p.stage='select';p.cands=genCands(p.cat);log(`Market survey complete: ${p.cands.length} bids for ${CATS[p.cat].n.toLowerCase()}.`)}}
-  p.cands.forEach(cd=>{if(cd.trial>0&&--cd.trial===0){cd.tested=true;const gap=cd.cp-cd.tp;log(`Trials of ${cd.name} finished: performance ${cd.tp} (claimed ${cd.cp}), reliability ${cd.tr} (claimed ${cd.cr}).`+(gap>10?' The vendor oversold it.':''))}});
+  if(p.trial>0&&--p.trial===0){p.cands.forEach(c=>c.tested=true);const over=p.cands.filter(c=>c.cp-c.tp>10).map(c=>c.name);
+   log(`Comparative trials of ${CATS[p.cat].n.toLowerCase()} finished: `+p.cands.map(c=>`${c.name} ${c.tp}/${c.tr}`).join(', ')+' (performance/reliability).'+(over.length?` Oversold: ${over.join(', ')}.`:''))}
+  p.cands.forEach(cd=>{if(cd.demo>0&&--cd.demo===0){cd.est={p:clamp(cd.tp+RI(-5,5),1,99),r:clamp(cd.tr+RI(-5,5),1,99)};log(`Vendor demonstration of ${cd.name}: performance about ${cd.est.p}, reliability about ${cd.est.r}.`)}});
   if(p.stage==='contract'){const k=p.k,cd=p.cands[k.ci];
    if(S.embargo[cd.bloc]>0&&!k.local)return;
    if(k.lead>0){k.lead--;return}
-   k.acc+=k.rate;let nq=Math.min(Math.floor(k.acc),k.q-k.done);if(nq<=0)return;k.acc-=nq;
+   k.acc=Math.min(k.acc+k.rate,k.rate*3+1);let nq=Math.min(Math.floor(k.acc),k.q-k.done);if(nq<=0)return;
+   const pre=Math.min(nq,k.pre||0),unit=k.cost*.9;
+   if(S.defer&&!S.sandbox&&nq>pre){const can=Math.max(0,Math.floor((avail-c)/unit));if(can<nq-pre){nq=pre+can;k.held=(k.held||0)+1;k.cost*=1.005;if(k.held===1||k.held%6===0)log(`${cd.name} deliveries held at the factory: no money to pay for them. Storage fees add 0.5% a month.`);if(nq<=0)return}else k.held=0}
+   k.acc-=nq;k.pre=(k.pre||0)-pre;
    const M=S.models[k.mid];
    const ex=S.fleet.find(f=>f.m===k.mid&&f.r===k.r);
    if(ex){ex.age=ex.age*ex.q/(ex.q+nq);ex.q+=nq}else S.fleet.push({id:S.nid++,m:k.mid,r:k.r,q:nq,age:0,rd:.8});
-   c+=nq*k.cost*.9;
-   if(k.done===0){log(`First ${cd.name} delivered to ${REG[k.r].n}.`);if(!cd.tested&&cd.cp-cd.tp>8){S.approval-=3;log(`Field reports: ${cd.name} falls well short of its brochure (${cd.tp} vs ${cd.cp} claimed). Parliament asks why it was never trialled.`)}cd.tested=true}
+   c+=(nq-pre)*unit;
+   if(k.done===0){log(`First ${cd.name} delivered to ${REG[k.r].n}.`);if(!cd.tested&&!cd.est&&cd.cp-cd.tp>8){S.approval-=3;log(`Field reports: ${cd.name} falls well short of its brochure (${cd.tp} vs ${cd.cp} claimed). Parliament asks why it was never trialled.`)}cd.tested=true}
    k.done+=nq;
    if(k.done>=k.q){p.stage='done';log(`${cd.name} contract complete: ${k.q} delivered.`)}}});
  return c;
@@ -433,19 +463,19 @@ function genCand(cat,v){
 const EVENTS=[
  {w:3,ok:()=>live().some(p=>p.cands[p.k.ci].v!=='dom'),go(){const p=pick(live().filter(p=>p.cands[p.k.ci].v!=='dom')),f=R(.08,.22);p.k.cost*=1+f;return`Cost overrun: ${p.cands[p.k.ci].name} unit price rises ${Math.round(f*100)}% to ${fm(p.k.cost)}.`}},
  {w:3,ok:()=>live().length>0,go(){const p=pick(live()),n=RI(2,5);p.k.lead+=n;return`Production problems at ${VBY[p.cands[p.k.ci].v].n}: ${p.cands[p.k.ci].name} deliveries slip ${n} months.`}},
- {w:1.3,ok:()=>S.m>=18,go(){const blocs=[...new Set(S.fleet.map(f=>mod(f).bloc).filter(b=>VEND.some(v=>v.bloc===b)))];const b=blocs.length?pick(blocs):pick(VEND).bloc;S.embargo[b]=12;
+ {w:1.3,ok:()=>S.m>=18&&S.m-(S.lastEmb??-99)>=24,go(){S.lastEmb=S.m;const blocs=[...new Set(S.fleet.map(f=>mod(f).bloc).filter(b=>VEND.some(v=>v.bloc===b)))];const b=blocs.length?pick(blocs):pick(VEND).bloc;S.embargo[b]=12;
   push('Export embargo',`<p>The <b>${esc(b)}</b> bloc has suspended defence exports to Varnia for 12 months after a diplomatic row.</p><p>Spare parts for imported ${esc(b)} equipment are cut back (readiness ×0.6) and deliveries from ${esc(b)} vendors pause. Licence-built and domestic equipment is unaffected.</p>`);return`Embargo: ${b} vendors suspend exports for 12 months.`}},
  {w:2,go(){S.fuelSpike=6;return'Oil price shock: fuel costs 60% more for six months.'}},
  {w:2,go(){const i=RI(0,S.routes.length-1);S.routes[i].cut=3;return`Floods wash out the ${rname(i)} line. Capacity halved for three months.`}},
- {w:1.5,ok:()=>S.programs.some(p=>p.k&&p.k.untested),go(){S.approval-=7;return'Procurement scandal: the press asks why a major contract was signed without trials. Approval falls.'}},
+ {w:1.5,ok:()=>S.programs.some(p=>p.stage==='contract'&&p.k.untested),go(){S.approval-=7;return'Procurement scandal: the press asks why a major contract was signed without trials. Approval falls.'}},
  {w:1.4,go(){const v=Math.round(S.budget*.05);S.funds+=v;return`Parliament passes a supplemental appropriation of ${fm(v)}.`}},
  {w:2.5,ok:()=>S.pol.model==='universal'||S.pol.term>=18,go(){S.approval-=5;return'Student protests against long conscription terms spread to the capital.'}},
  {w:2,ok:()=>S.fleet.some(f=>mod(f).leg&&['ftr','heli'].includes(mod(f).cat)&&f.q>1),go(){const f=pick(S.fleet.filter(f=>mod(f).leg&&['ftr','heli'].includes(mod(f).cat)&&f.q>1));f.q--;S.approval-=3;return`A ${mod(f).n} crashes on a training sortie over ${REG[f.r].n}. Questions are asked about the ageing fleet.`}},
  {w:1,ok:()=>S.stock.some(x=>x.ammo>100),go(){const r=pick(REG.map((_,i)=>i).filter(i=>S.stock[i].ammo>100)),l=Math.round(S.stock[r].ammo*.6);S.stock[r].ammo-=l;return`Fire at the ${REG[r].n} ammunition store destroys ${fn(l)} t.`}},
- {w:2.2,go(){const n=RI(3,6);S.threat+=n;return`Kastrovan forces hold snap exercises near the border. Threat +${n}.`}},
- {w:1,go(){S.threat-=3;return'Talks with Kastrova ease tension slightly. Threat −3.'}},
+ {w:2.2,go(){const n=RI(3,6);S.tNoise+=n;return`Kastrovan forces hold snap exercises near the border. Threat +${n} for a while.`}},
+ {w:1.4,go(){S.tNoise-=4;return'Talks with Kastrova ease tension for now. Threat −4 for a while.'}},
  {w:1.4,go(){S.pros+=300;return'A popular recruiting campaign brings in 300 extra professional soldiers.'}},
- {w:2,ok:()=>S.programs.some(p=>p.cands.some(c=>c.trial>0)),go(){const c=pick(S.programs.flatMap(p=>p.cands.filter(c=>c.trial>0)));c.trial+=3;return`A test article of the ${c.name} fails on the range. Trials extended three months.`}},
+ {w:2,ok:()=>S.programs.some(p=>p.trial>0),go(){const p=pick(S.programs.filter(p=>p.trial>0));p.trial+=2;return`A test article breaks down during ${CATS[p.cat].n.toLowerCase()} trials. Trials extended two months.`}},
 ];
 const live=()=>S.programs.filter(p=>p.stage==='contract');
 function event(){
@@ -464,18 +494,26 @@ function tick(){
  D=derive();
  const pc=personnel();D=derive();
  const sc=logistics();
- const ac=deliverPrograms(),rc=devPrograms();
+ const run0=pc+sc+monthly.base+sum(S.bases.map(b=>BT[b.t].upk))+sum(S.fleet.map(f=>f.q*mod(f).upk/12))+sum(S.devs.map(d=>d.mc));
+ const ac=deliverPrograms(S.funds-run0*(12-S.m%12)),rc=devPrograms();
+ S.fleet.forEach(f=>{if(f.upg&&--f.upg===0){const M=mod(f),id='m'+S.nid++;
+  S.models[id]={...M,id,n:M.n.replace(/ \(upgraded\)$/,'')+' (upgraded)',perf:Math.min(M.perf+22,82),rel:Math.min(M.rel+20,88),upk:M.upk*.7,leg:0,upgraded:1};
+  f.m=id;f.age=Math.max(0,f.age-20);log(`${f.q} ${S.models[id].n} return from mid-life upgrade in ${REG[f.r].n}.`)}});
  const bu=sum(S.bases.map(b=>BT[b.t].upk)),fu=sum(S.fleet.map(f=>f.q*mod(f).upk/12));
  S.fleet.forEach(f=>f.age+=1/12);
- S.fleet=S.fleet.filter(f=>{if(f.q<=0)return false;if(mod(f).leg&&f.age>=50){log(`${f.q} worn-out ${mod(f).n} in ${REG[f.r].n} are struck off at 50 years.`);return false}return true});
+ S.fleet=S.fleet.filter(f=>{if(f.q<=0)return false;if(mod(f).leg&&f.age>=50&&!f.upg){log(`${f.q} worn-out ${mod(f).n} in ${REG[f.r].n} are struck off at 50 years.`);return false}return true});
  for(const b in S.embargo)if(S.embargo[b]>0&&--S.embargo[b]===0)log(`The ${b} embargo is lifted.`);
  if(S.fuelSpike>0)S.fuelSpike--;S.routes.forEach(r=>{if(r.cut>0)r.cut--});
  if(Math.random()<.33)event();
- S.threat+=.24;
  D=derive();
+ // Kastrova re-arms on a fixed plan, answers your build-up, and its sabre-rattling fades
+ S.tBase+=DIFF[S.diff].slope;S.tNoise*=.95;
+ const core=S.tBase+S.tRace;
+ S.tRace=D.fi>core?Math.min(15,S.tRace+(D.fi-core)*.012):S.tRace*.99;
+ S.threat=S.tBase+S.tNoise+S.tRace;
  // approval
  const P=S.pol;let da=(55-S.approval)*.03+MODEL[P.model].ap*(P.model==='volunteer'?1:P.term/12);
- if(D.houseF<1)da-=(1-D.houseF)*8;
+ if(D.houseF<1)da-=(1-D.houseF)*4;
  da+=Math.min(.3,live().filter(p=>p.k.local).length*.1)+(S.devs.length?.05:0);
  L.pers=pc;L.base+=monthly.base+bu;L.fleet=fu;L.sup=sc;L.acq+=ac;L.rd+=rc;
  const spend=pc+monthly.base+bu+fu+sc+ac+rc;
@@ -484,20 +522,25 @@ function tick(){
  S.approval=clamp(S.approval+da,0,100);
  S.ledger=L;S.oneoff={acq:0,rd:0,base:0};
  const mm=S.m%12;
- if(mm===8){const gap=S.threat-D.fi;let t;if(gap<=0){S.approval+=5;t=`<p>The annual readiness inspection rates the force at <b>${Math.round(D.fi)}</b> against an assessed threat of <b>${Math.round(S.threat)}</b>.</p><p>The defence committee is satisfied. Approval +5.</p>`}else{const p=Math.min(7,gap/4);S.approval-=p;t=`<p>The annual readiness inspection rates the force at <b>${Math.round(D.fi)}</b> against an assessed threat of <b>${Math.round(S.threat)}</b>.</p><p>The committee calls the gap unacceptable. Approval −${Math.round(p)}.</p>`}
+ if(mm===8){const gap=S.threat-D.fi,gain=Math.round(D.fi)-S.lastInsp;let t=`<p>The annual readiness inspection rates the force at <b>${Math.round(D.fi)}</b> against an assessed threat of <b>${Math.round(S.threat)}</b>. That is ${gain>=0?'+':''}${gain} since last year.</p>`;
+  if(gap<=0){S.approval+=5;t+=`<p>The defence committee is satisfied. Approval +5.</p>`}
+  else if(gain>=4){const p=Math.min(3,gap/8);S.approval-=p;t+=`<p>Still short, but the committee notes real progress. Approval −${Math.round(p)}.</p>`}
+  else{const p=Math.min(7,gap/4);S.approval-=p;t+=`<p>The committee calls the gap unacceptable and sees no improvement. Approval −${Math.round(p)}.</p>`}
+  S.lastInsp=Math.round(D.fi);
   push('Readiness inspection',t,gap<=0?'PASSED':'FAILED');log(`Readiness inspection: force ${Math.round(D.fi)} vs threat ${Math.round(S.threat)}.`)}
  if(mm===11)yearEnd();
  S.m++;
  if(S.m===S.crisisAt)crisis();
  S.approval=clamp(S.approval,0,100);
  S.hist.push(snap());
- if(S.approval<10&&!S.over){S.over='fired';push('Relieved of duty',`<p>With approval at ${Math.round(S.approval)}%, the Minister has accepted your resignation.</p>${finalHtml()}`,'DISMISSED')}
+ if(S.sandbox){}
+ else if(S.approval<10&&!S.over){S.over='fired';push('Relieved of duty',`<p>With approval at ${Math.round(S.approval)}%, the Minister has accepted your resignation.</p>${finalHtml()}`,'DISMISSED')}
  else if(S.m>=120&&!S.over){S.over='done';push('End of term',`<p>Ten years have passed. Your replacement inherits the force you built.</p>${finalHtml()}`,'FINAL REPORT')}
 }
 function yearEnd(){
  const yr=2027+Math.floor(S.m/12);
  let lapse=0,carry=0;
- if(S.funds>0){carry=Math.min(S.funds,S.budget*.05);lapse=S.funds-carry}else carry=S.funds;
+ if(S.funds>0){carry=Math.min(S.funds,S.budget*.1);lapse=S.funds-carry}else carry=S.funds;
  S.lapsed+=lapse;
  const nb=Math.round(S.budget*1.025*(.9+S.approval/500)*(S.raise?1.08:1));
  S.yrs.push({yr,budget:S.budget,spent:S.spentFY,lapse});
@@ -511,20 +554,20 @@ function crisis(){
  const border=REG.map((g,r)=>g.border?D.supR[r]:null).filter(x=>x!==null),bs=sum(border)/border.length;
  const res=Math.min(8,S.reserves/3000),det=D.fi*(.7+.3*bs)+res;
  let o,t;
- if(det>=S.threat){o='deterred';S.approval+=15;S.threat-=10;t='The Kastrovan divisions turn back. Your forces held the line without a shot fired.'}
+ if(det>=S.threat){o='deterred';S.approval+=15;S.tBase-=6;S.threat-=6;t='The Kastrovan divisions turn back. Your forces held the line without a shot fired.'}
  else if(det>=S.threat-10){o='standoff';S.approval-=6;t='A tense three-week standoff ends with a face-saving deal. Kastrova keeps a forward base on the border.'}
- else{o='humiliated';S.approval-=25;S.threat+=5;t='Kastrovan troops seize border posts in Drava. Varnia can do nothing but protest.'}
+ else{o='humiliated';S.approval-=25;S.tBase+=5;S.threat+=5;t='Kastrovan troops seize border posts in Drava. Varnia can do nothing but protest.'}
  S.crisis={o,det:Math.round(det),thr:Math.round(S.threat)};
  push('Border crisis',`<p>Kastrova has massed three divisions on the Drava border and demands concessions.</p><p>Deterrence score <b>${Math.round(det)}</b> (force ${Math.round(D.fi)}, border supply ${pct(bs)}, reserves +${res.toFixed(1)}) against a threat of <b>${Math.round(S.threat)}</b>.</p><p><b>${t}</b></p>`,o.toUpperCase());
  log('Border crisis: '+t);
 }
 function score(){
  const cb={deterred:15,standoff:0,humiliated:-20}[S.crisis?.o]||0;
- return Math.round(D.fi*.55+D.ready*20+S.approval*.2+cb-S.lapsed/300+(S.over==='fired'?-20:0));
+ return Math.round(D.fi*.55+D.ready*20+S.approval*.2+cb+(S.over==='fired'?-20:0));
 }
 function finalHtml(){
  const s=score(),g=s>=75?'A':s>=62?'B':s>=48?'C':s>=35?'D':'F';
- return`<div class="kv"><div><span>Force index</span><b>${Math.round(D.fi)}</b></div><div><span>Threat</span><b>${Math.round(S.threat)}</b></div><div><span>Readiness</span><b>${pct(D.ready)}</b></div><div><span>Approval</span><b>${Math.round(S.approval)}%</b></div><div><span>Crisis</span><b>${S.crisis?S.crisis.o:'—'}</b></div><div><span>Funds lapsed</span><b>${fm(S.lapsed)}</b></div></div><p style="font:40px 'Black Ops One'">Grade ${g} <span class="mut" style="font-size:20px">score ${s}</span></p><div class="btns"><button class="pri" data-act="newgame">Start a new term</button></div>`;
+ return`<div class="kv"><div><span>Force index</span><b>${Math.round(D.fi)}</b></div><div><span>Threat</span><b>${Math.round(S.threat)}</b></div><div><span>Readiness</span><b>${pct(D.ready)}</b></div><div><span>Approval</span><b>${Math.round(S.approval)}%</b></div><div><span>Crisis</span><b>${S.crisis?S.crisis.o:'—'}</b></div><div><span>Funds lapsed</span><b>${fm(S.lapsed)}</b></div></div><p style="font:40px 'Black Ops One'">Grade ${g} <span class="mut" style="font-size:20px">score ${s}</span></p><div class="btns"><button class="pri" data-act="newgame">Start a new term</button>${S.sandbox?'':'<button data-act="tosandbox">Keep playing in sandbox</button>'}</div>`;
 }
 
 /* ---------- actions ---------- */
@@ -537,30 +580,48 @@ const A={
  unbuild:d=>{const i=+d.i,b=S.builds[i];S.builds.splice(i,1);log(`Construction cancelled (${b.t==='rail'?'rail link':BT[b.t].n}). Money already spent is lost.`)},
  rail:d=>{const i=+d.i;S.builds.push({t:'rail',route:i,left:RAIL.t});log(`Work starts on a rail link ${rname(i)}.`)},
  prog:d=>{const cat=d.c;S.programs.unshift({id:S.nid++,cat,stage:'survey',t:1,cands:[]});S.tab='prog';log(`Requirement issued for ${CATS[cat].n.toLowerCase()}. Market survey under way.`)},
- trial:d=>{const p=S.programs.find(p=>p.id==d.p),c=p.cands[+d.c],cost=trialCost(p.cat);spend(cost,'rd');c.trial=RI(4,6);log(`Field trials of ${c.name} begin (${fm(cost)}).`)},
- contract:d=>{const p=S.programs.find(p=>p.id==d.p);const C=CATS[p.cat];const have=sum(S.fleet.filter(f=>mod(f).cat===p.cat&&!mod(f).leg).map(f=>f.q));
-  UI.modal={type:'contract',p:p.id,c:+d.c,q:Math.max(1,Math.round(C.target-have)),r:defRegion(C.dom),local:false}},
+ ptrial:d=>{const p=S.programs.find(p=>p.id==d.p),cost=compCost(p);spend(cost,'rd');p.trial=5;log(`Comparative trials of ${p.cands.filter(c=>!c.tested).length} ${CATS[p.cat].n.toLowerCase()} bids begin (${fm(cost)}).`)},
+ demo:d=>{const p=S.programs.find(p=>p.id==d.p),c=p.cands[+d.c],cost=trialCost(p.cat)*.6;spend(cost,'rd');c.demo=2;log(`${VBY[c.v].n} stages a demonstration of the ${c.name} (${fm(cost)}).`)},
+ contract:d=>{const p=S.programs.find(p=>p.id==d.p);const C=CATS[p.cat];const have=sum(S.fleet.filter(f=>mod(f).cat===p.cat&&!mod(f).leg).map(f=>f.q))+sum(live().filter(x=>x.cat===p.cat).map(x=>x.k.q-x.k.done));
+  UI.modal={type:'contract',p:p.id,c:+d.c,q:clamp(Math.round(C.target-have),1,Math.ceil(C.target*1.5)),r:defRegion(C.dom,C),local:false}},
+ more:d=>{const o=S.programs.find(p=>p.id==d.p),cd=o.cands[o.k.ci];
+  const np={id:S.nid++,cat:o.cat,stage:'select',t:0,cands:[{...cd,cost:+(o.k.cost/(o.k.local?1.15:1)*1.03).toFixed(2),lead:Math.max(2,Math.ceil(cd.lead/2)),tested:true,demo:0}],follow:1};
+  S.programs.unshift(np);log(`Follow-on order for ${cd.name} being prepared. The production line is warm, so deliveries start sooner.`);A.contract({p:np.id,c:0})},
+ prepay:d=>{const p=S.programs.find(p=>p.id==d.p),k=p.k,unit=k.cost*.9*.96,left=k.q-k.done-(k.pre||0),n=Math.min(left,Math.floor(Math.max(0,S.funds)/unit));if(n<1)return;
+  spend(n*unit,'acq');k.pre=(k.pre||0)+n;log(`Advance payment of ${fm(n*unit)} obligates ${n} more ${p.cands[k.ci].name} (4% discount).`)},
+ manage:d=>{const f=S.fleet.find(f=>f.id==d.f);UI.modal={type:'manage',f:f.id,q:f.q}},
+ dosell:()=>{const f=S.fleet.find(f=>f.id==UI.modal.f),q=Math.min(UI.modal.q,f.q),v=q*saleValue(f);S.funds+=v;S.oneoff.acq-=v;S.spentFY-=v;f.q-=q;if(f.q<=0)S.fleet=S.fleet.filter(x=>x!==f);log(`${q} ${mod(f).n} sold abroad for ${fm(v)}.`);UI.modal=null},
+ doscrap:()=>{const f=S.fleet.find(f=>f.id==UI.modal.f),q=Math.min(UI.modal.q,f.q);f.q-=q;if(f.q<=0)S.fleet=S.fleet.filter(x=>x!==f);log(`${q} ${mod(f).n} retired and scrapped in ${REG[f.r].n}.`);UI.modal=null},
+ doupg:()=>{const f=S.fleet.find(f=>f.id==UI.modal.f),q=Math.min(UI.modal.q,f.q),cost=q*upgCost(f);spend(cost,'acq');
+  let g=f;if(q<f.q){f.q-=q;g={...f,id:S.nid++,q};S.fleet.push(g)}g.upg=8;log(`Mid-life upgrade of ${q} ${mod(f).n} starts (${fm(cost)}, 8 months out of service).`);UI.modal=null},
+ demol:d=>{UI.modal={type:'demol',t:d.t,r:+d.r}},
+ dodemol:()=>{const u=UI.modal,i=S.bases.findIndex(b=>b.t===u.t&&b.r===u.r);if(i>=0){S.bases.splice(i,1);log(`${BT[u.t].n} in ${REG[u.r].n} closed and demolished.`)}UI.modal=null},
+ tosandbox:()=>{S.over=false;S.sandbox=true;S.queue=[];S.approval=Math.max(S.approval,30);log('Sandbox mode: no dismissal and no end date. Play on as long as you like.')},
  sign:()=>sign(),
  cancel:d=>{const p=S.programs.find(p=>p.id==d.p);if(p.stage==='contract'){const k=p.k,pen=(k.q-k.done)*k.cost*.1;spend(pen,'acq');S.approval-=3;log(`${p.cands[k.ci].name} contract terminated. Cancellation fee ${fm(pen)}.`)}else log(`${CATS[p.cat].n} programme closed.`);S.programs=S.programs.filter(x=>x!==p)},
  archive:d=>{S.programs=S.programs.filter(x=>x.id!=d.p)},
  dev:d=>{const C=CATS[d.c],tot=clamp(C.cost*30,60,900),mo=RI(24,32);S.devs.push({cat:d.c,left:mo,total:mo,mc:tot/mo});log(`Domestic development of ${C.n.toLowerCase()} starts: ~${fm(tot)} over ${mo} months.`)},
- retire:d=>{const f=S.fleet.find(f=>f.id==d.f);UI.modal={type:'retire',f:f.id}},
- doretire:d=>{const f=S.fleet.find(f=>f.id==d.f);if(f){S.fleet=S.fleet.filter(x=>x!==f);log(`${f.q} ${mod(f).n} retired from ${REG[f.r].n}.`)}UI.modal=null},
  raise:()=>{S.raise=true;S.raiseYr=Math.floor(S.m/12);S.approval-=5;log('You lobby Parliament for an 8% increase next fiscal year. Some MPs are not pleased.')},
  newgame:()=>{UI.modal={type:'confirmNew'}},
  donew:()=>{newGame();UI.modal=null;save()},
+ startgame:d=>{newGame({diff:d.d,sandbox:$('#sbx')?.checked});S.intro=false},
  help:()=>{UI.modal={type:'help'}},
 };
 function trialCost(cat){return clamp(CATS[cat].cost*2,4,45)}
+function compCost(p){return trialCost(p.cat)*(.4+.3*p.cands.filter(c=>!c.tested).length)}
+function saleValue(f){const M=mod(f);return M.leg&&!M.upgraded?M.cost*.08:M.cost*Math.max(.1,.6-.035*f.age)}
+function upgCost(f){return CATS[mod(f).cat].cost*.35}
 function defRegion(dom){
- let best=-1,bv=-1e9;REG.forEach((_,r)=>{const s=D.slots[r][dom]-D.used[r][dom];if(dom==='sea'&&!D.slots[r].sea)return;if(s>bv){bv=s;best=r}});
- return best<0?(dom==='sea'?REG.findIndex(g=>g.coast):HUB):best;
+ let best=-1,bv=-1e9;REG.forEach((_,r)=>{const sl=D.slots[r][dom];if(!sl)return;const s=sl-D.used[r][dom];if(s>bv){bv=s;best=r}});
+ return best<0?(dom==='sea'?Math.max(0,REG.findIndex(g=>g.coast)):HUB):best;
 }
 function sign(){
  const u=UI.modal,p=S.programs.find(p=>p.id==u.p),cd=p.cands[u.c],C=CATS[p.cat];
- const unit=cd.cost*(u.local?1.15:1),id='m'+S.nid++;
+ const unit=cd.cost*(u.local?1.15:1);
+ if(!S.sandbox&&u.q*unit*.1>S.funds){u.err='Not enough funds left this year for the 10% due on signing. Order fewer, or wait for the new fiscal year.';return}
+ const id='m'+S.nid++;
  S.models[id]={id,n:cd.name,v:cd.v,bloc:cd.bloc,cat:p.cat,perf:cd.tp,rel:cd.tr,cost:unit,upk:cd.upk*(u.local?.85:1),local:u.local||cd.v==='dom'};
- p.k={ci:u.c,q:u.q,done:0,r:u.r,lead:cd.lead+(u.local?4:0),rate:cd.rate*(u.local?.75:1),cost:unit,local:u.local,acc:0,mid:id,untested:!cd.tested};
+ p.k={ci:u.c,q:u.q,done:0,r:u.r,lead:cd.lead+(u.local?4:0),rate:cd.rate*(u.local?.75:1),cost:unit,local:u.local,acc:0,mid:id,untested:!cd.tested&&!cd.est,pre:0};
  p.stage='contract';
  spend(u.q*unit*.1,'acq');
  log(`Contract signed: ${u.q} × ${cd.name} from ${VBY[cd.v].n} at ${fm(unit)} each${u.local?', licence-built in Varnia':''}.`);
@@ -585,18 +646,23 @@ function alerts(){
  S._proj=proj;
  if(S.funds<0)a.push([1,`Funds are overdrawn by ${fm(-S.funds)}. Approval falls every month you stay in the red.`]);
  else if(proj<-S.budget*.03)a.push([1,`Projected overspend of ${fm(-proj)} by 31 December at the current rate.`]);
- if(proj>S.budget*.06&&S.m>2)a.push([proj>S.budget*.15?1:0,`About ${fm(proj-S.budget*.05)} will lapse on 31 December unless you commit it: sign contracts, build, or trial.`]);
+ if(proj>S.budget*.11&&S.m>2)a.push([proj>S.budget*.2?1:0,`About ${fm(proj-S.budget*.1)} will lapse on 31 December unless you commit it: sign contracts, prepay existing ones, build, or run trials.`]);
  REG.forEach((g,r)=>{if(D.supR[r]<.75&&sum(KS.map(k=>D.cons[r][k]))>20)a.push([D.supR[r]<.5?1:0,`${g.n} received only ${pct(D.supR[r])} of its supplies last month.`])});
- REG.forEach((g,r)=>{const t=sum(KS.map(k=>D.cons[r][k]))*(S.logi.months+1);if(t>D.store[r]*1.05&&t>200)a.push([0,`${g.n} can store only ${fn(D.store[r])} t of its ${fn(t)} t stockpile target. Build a supply depot there.`])});
- if(D.proF<.95)a.push([1,`Only ${pct(D.proF)} of the professional crews needed for aircraft, ships, air defence and radar.`]);
- if(D.nonF<.95)a.push([0,`Ground units are ${pct(D.nonF)} manned. Raise conscript intake or professional recruiting.`]);
+ const short=REG.filter((g,r)=>{const t=sum(KS.map(k=>D.cons[r][k]))*(S.logi.months+1);return t>D.store[r]*1.05&&t>200}).map(g=>g.n);
+ if(short.length)a.push([0,`Storage too small for the stockpile target in ${short.join(', ')}. Supply depots fix this; until then those regions live hand to mouth.`]);
+ if(D.proF<.95)a.push([1,`Only ${pct(D.proF)} of the professional crews needed for aircraft, ships, air defence and radar. The rest sit in storage. Raise the authorised strength or pay.`]);
+ if(D.nonF<.95)a.push([0,`Ground units are ${pct(D.nonF)} manned: about ${fn(D.nonNeed-D.pool)} more soldiers needed. Draft more (service model, term, exemptions, training depots) or raise the authorised professional strength.`]);
  if(D.houseF<1)a.push([1,`${fn(D.pers-D.house)} troops have no barracks. Build garrisons or training depots.`]);
- if(S.lastDraft&&S.lastDraft.draft>S.lastDraft.intake)a.push([0,`Training depots turned away ${fn(S.lastDraft.draft-S.lastDraft.intake)} conscripts this month.`]);
- if(D.maintF<.95)a.push([0,`Workshops are overloaded (${fn(D.maintLoad)} load vs ${fn(D.maintCap)} capacity).`]);
- REG.forEach((g,r)=>['land','air','sea'].forEach(dm=>{const u=D.used[r][dm],s=D.slots[r][dm];if(u>s+.5)a.push([0,`${g.n}: ${Math.round(u)} ${dm} slots used, only ${s} available.`])}));
+ const L=S.lastDraft;if(L&&L.draft>L.intake)a.push([0,L.intake>=L.train?`Training depots turned away ${fn(L.draft-L.intake)} conscripts this month.`:`No barracks room: ${fn(L.draft-L.intake)} conscripts were sent home. Build garrisons or training depots.`]);
+ if(S.lastPros&&S.lastPros.want>S.lastPros.rec&&S.pros<S.pol.cap&&D.proF<1)a.push([0,'Professional recruiting is held back by a lack of barracks.']);
+ if(D.maintLoad>D.maintCap*1.05)a.push([0,`Workshops are overloaded (${fn(D.maintLoad)} load vs ${fn(D.maintCap)} capacity). The newest equipment is serviced first; the oldest suffers.`]);
+ const dying=S.fleet.filter(f=>mod(f).leg&&!f.upg&&f.age>=48.5);if(dying.length)a.push([0,`${dying.map(f=>f.q+' '+mod(f).n).join(', ')} reach 50 years soon and will be struck off. Replace, upgrade or sell them.`]);
+ const held=live().filter(p=>p.k.held);if(held.length)a.push([1,`Deliveries held at the factory for lack of funds: ${held.map(p=>p.cands[p.k.ci].name).join(', ')}.`]);
+ const over=[];REG.forEach((g,r)=>['land','air','sea'].forEach(dm=>{const u=D.used[r][dm],s=D.slots[r][dm];if(u>s+.5)over.push(`${g.n} ${dm} ${Math.round(u)}/${s}`)}));
+ if(over.length)a.push([0,`Over base capacity: ${over.join(', ')}. Equipment parked in the open loses readiness. Build bases or move units.`]);
  if(S.lastLogi&&S.lastLogi.imp&&S.lastLogi.impUsed>=S.lastLogi.imp*.99)a.push([1,'Import terminals are at capacity. Build a naval port to bring in more supplies.']);
  if(S.lastLogi&&S.lastLogi.lift>0&&S.lastLogi.liftUsed>S.lastLogi.lift*.97)a.push([0,'Truck fleet fully used. Buy trucks or lay rail to move more.']);
- if(D.rangeSlots-D.busy>0&&S.programs.some(p=>p.stage==='select'&&p.cands.some(c=>!c.tested&&!c.trial)))a.push([0,'A test range slot is idle while untested bids wait.']);
+ if(D.rangeSlots-D.busy>0&&S.programs.some(p=>p.stage==='select'&&!p.trial&&p.cands.some(c=>!c.tested)))a.push([0,'A test range slot is idle while untested bids wait.']);
  for(const b in S.embargo)if(S.embargo[b]>0)a.push([1,`${b} embargo: ${S.embargo[b]} months left.`]);
  if(S.m>=S.crisisAt-12&&!S.crisis)a.push([1,'Intelligence warns that Kastrova is preparing a major show of force within the year.']);
  return a.sort((x,y)=>y[0]-x[0]);
@@ -609,8 +675,8 @@ function render(){
 }
 function renderHud(){
  const st=(l,v,cls)=>`<div class="st ${cls||''}"><b>${v}</b><span>${l}</span></div>`;
- $('#hud').innerHTML=st('Date',dstr(S.m))+st('FY funds left',fm(S.funds),S.funds<0?'alert':'')+st('Force index',Math.round(D.fi),D.fi<S.threat?'alert':'')+st('Threat',Math.round(S.threat))+st('Readiness',pct(D.ready),D.ready<.5?'alert':'')+st('Approval',Math.round(S.approval)+'%',S.approval<25?'alert':'')+st('Personnel',fn(D.pers));
- $('#b1').disabled=$('#b3').disabled=!!S.over;
+ $('#hud').innerHTML=st('Date',dstr(S.m))+st('FY funds left',fm(S.funds),S.funds<0?'alert':'')+st('Force index',Math.round(D.fi),D.fi<S.threat?'alert':'')+st('Threat',Math.round(S.threat))+st('Readiness',pct(D.ready),D.ready<.5?'alert':'')+st('Approval',Math.round(S.approval)+'%',S.approval<25?'alert':'')+st('Personnel',fn(D.pers))+(S.sandbox?st('Mode','Sandbox'):S.diff!=='std'?st('Mode',DIFF[S.diff].n):'');
+ $('#b1').disabled=$('#b3').disabled=$('#b12').disabled=!!S.over;
 }
 let mapBuilt=false;
 const P2=pts=>pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ');
@@ -688,7 +754,7 @@ function renderCard(){
  const units=S.fleet.filter(f=>f.r===r);
  const byCat={};units.forEach(f=>{const c=mod(f).cat;byCat[c]=(byCat[c]||0)+f.q});
  const used=sum(KS.map(k=>S.stock[r][k]));
- $('#rcard').innerHTML=`<div class="row"><h3 style="margin:0;flex:1">${g.cap?'★ ':''}${esc(g.n)} <span class="mut small">${[g.cap?'capital, import hub':'',g.coast?'coastal':'',g.border?'border with Kastrova':''].filter(Boolean).join(' · ')}</span></h3><button class="sm" data-act="tab" data-v="bases">Build here</button></div>
+ $('#rcard').innerHTML=`<div class="row"><h3 style="margin:0;flex:1">${g.cap?'★ ':''}${esc(g.n)} <span class="mut small">${[g.cap?'capital, import hub':'',g.coast?'coastal':'',g.border?'border with Kastrova':''].filter(Boolean).join(' · ')}</span></h3><label class="small"><input type="checkbox" data-chg="rpri" ${S.logi.pri[r]?'checked':''}> Supply first</label><button class="sm" data-act="tab" data-v="bases">Build here</button></div>
  <div class="row" style="margin-top:8px">${KS.map(k=>`<div class="gauge">${KN[k]} ${bar(S.sat[r][k])} <span class="mut">${fn(S.stock[r][k])} t</span></div>`).join('')}<span class="mut small">Storage ${fn(used)} / ${fn(D.store[r])} t</span></div>
  <div class="row" style="margin-top:8px">${Object.keys(byCat).map(c=>`<span title="${esc(CATS[c].n)}">${ico('i-'+c)} ${byCat[c]}</span>`).join('')||'<span class="mut small">No equipment stationed.</span>'}
  <span class="mut small">Slots: land ${Math.round(D.used[r].land)}/${D.slots[r].land} · air ${Math.round(D.used[r].air)}/${D.slots[r].air} · sea ${D.used[r].sea}/${D.slots[r].sea}</span></div>`;
@@ -697,15 +763,15 @@ function renderPipe(){
  const rows=[];
  S.builds.forEach(b=>{const T=b.t==='rail'?RAIL:BT[b.t];rows.push(`<div class="pr">${ico(b.t==='rail'?'b-clk':'b-'+b.t,'bico')}<span>${b.t==='rail'?'Rail '+esc(rname(b.route)):esc(T.n)+' · '+esc(REG[b.r].n)}</span><span class="mut">${b.left} mo</span>${bar(1-b.left/T.t,'')}</div>`)});
  S.programs.forEach(p=>{const C=CATS[p.cat];
-  if(p.stage==='contract'){const k=p.k;rows.push(`<div class="pr">${ico('i-'+p.cat)}<span>${esc(p.cands[k.ci].name)}</span><span class="mut">${k.lead>0?'starts in '+k.lead+' mo':k.done+'/'+k.q}</span>${bar(k.done/k.q,'')}</div>`)}
-  p.cands.forEach(c=>{if(c.trial>0)rows.push(`<div class="pr">${ico('b-rng','bico')}<span>Trials: ${esc(c.name)}</span><span class="mut">${c.trial} mo</span></div>`)});
-  if(p.stage==='select'&&!p.cands.some(c=>c.trial>0))rows.push(`<div class="pr">${ico('i-'+p.cat)}<span>${esc(C.s)}: bids awaiting a decision</span><button class="sm" data-act="tab" data-v="prog">Review</button></div>`)});
+  if(p.stage==='contract'){const k=p.k;rows.push(`<div class="pr">${ico('i-'+p.cat)}<span>${esc(p.cands[k.ci].name)}${k.held?' <b class="bad">held</b>':''}</span><span class="mut">${k.lead>0?'starts in '+k.lead+' mo':k.done+'/'+k.q}</span>${bar(k.done/k.q,'')}</div>`)}
+  if(p.trial>0)rows.push(`<div class="pr">${ico('b-rng','bico')}<span>Trials: ${esc(C.s.toLowerCase())}</span><span class="mut">${p.trial} mo</span></div>`);
+  if(p.stage==='select'&&!p.trial)rows.push(`<div class="pr">${ico('i-'+p.cat)}<span>${esc(C.s)}: bids awaiting a decision</span><button class="sm" data-act="tab" data-v="prog">Review</button></div>`)});
  S.devs.forEach(d=>rows.push(`<div class="pr">${ico('b-lab','bico')}<span>Developing ${esc(CATS[d.cat].s.toLowerCase())}</span><span class="mut">${d.left} mo</span>${bar(1-d.left/d.total,'')}</div>`));
  $('#pipe').innerHTML=`<h3 style="margin:0 0 4px">In the pipeline</h3>`+(rows.join('')||'<p class="small mut">Nothing under way. Issue a requirement or start construction.</p>');
 }
 const TABS=[['brief','Brief'],['prog','Programmes'],['man','Manpower'],['bases','Bases'],['logi','Logistics'],['force','Forces'],['money','Budget'],['log','Log']];
 function renderTabs(){
- const dot={prog:S.programs.some(p=>p.stage==='select'&&!p.cands.some(c=>c.trial>0))};
+ const dot={prog:S.programs.some(p=>p.stage==='select'&&!p.trial)};
  $('#tabs').innerHTML=TABS.map(([k,n])=>`<button class="${S.tab===k?'on':''}" data-act="tab" data-v="${k}">${n}${dot[k]?'<span class="dot"></span>':''}</button>`).join('')+`<button data-act="help">How to play</button>`;
 }
 function renderPanel(){$('#panel').innerHTML=(PANELS[S.tab]||PANELS.brief)()}
@@ -721,12 +787,16 @@ const PANELS={
  brief(){
   const al=alerts();
   const caps=Object.values(CATS).map(C=>{const cv=D.cov[C.id],q=D.qty[C.id];const rd=q?sum(S.fleet.filter(f=>mod(f).cat===C.id).map(f=>f.q*f.rd))/q:0;
-   return`<div class="cap" data-act="prog" data-c="${C.id}" title="Open a programme for ${esc(C.n.toLowerCase())}">${ico('i-'+C.id)}<span class="nm">${C.n}</span><span class="small mut">${fn(q)} in service · ${pct(rd)} ready · ${pct(Math.min(cv,9.99))} of goal</span>${bar(cv)}</div>`}).join('');
+   return`<div class="cap" data-act="prog" data-c="${C.id}" title="Open a programme for ${esc(C.n.toLowerCase())}">${ico('i-'+C.id)}<span class="nm">${C.n} <span class="mut small">· weight ${Math.round(D.w[C.id]*100)}</span></span><span class="small mut">${fn(q)} in service · ${pct(rd)} ready · ${pct(Math.min(cv,9.99))} of goal</span>${bar(cv)}</div>`}).join('');
+  const yr=Math.floor(S.m/12);
   return`<div class="headline"><div><div class="num" style="color:${D.fi>=S.threat?'var(--ok)':'var(--acc)'}">${Math.round(D.fi)}</div><span class="mut small">force index</span></div><div><div class="num">${Math.round(S.threat)}</div><span class="mut small">Kastrovan threat</span></div><div style="flex:1;min-width:200px" class="small">${D.fi>=S.threat?'The force currently outmatches the assessed threat. Keep it that way as Kastrova re-arms.':'The force cannot yet deter Kastrova. Close the gap before the September inspection.'}</div></div>
   ${spark()}
   <h3>Staff advice</h3>${al.length?`<ul class="alerts">${al.slice(0,7).map(([h,t])=>`<li class="${h?'hi':''}">${esc(t)}</li>`).join('')}</ul>`:'<p class="mut">No urgent issues.</p>'}
-  <h3>Capability against white-paper goals</h3><p class="small mut">Goal = target fleet of modern equipment at full readiness. Click a line to open a programme.</p>
-  ${caps}<div class="cap" style="cursor:default">${ico('i-inf')}<span class="nm">Infantry battalions</span><span class="small mut">${fn(INF)} soldiers needed · training quality ${pct(D.quality)}</span>${bar(D.infCov)}</div>
+  <h3>Capability against white-paper goals</h3>
+  <div class="btns" style="align-items:center"><label for="doc" class="small"><b>Doctrine</b></label><select id="doc" data-chg="doc" ${S.docYr===yr?'disabled':''}>${Object.entries(DOCS).map(([k,v])=>`<option value="${k}" ${S.doc===k?'selected':''}>${v.n}</option>`).join('')}</select><span class="small mut">${S.docYr===yr?'Changed this year.':'Shifts what counts most toward the force index. Once a year.'}</span></div>
+  <p class="small mut">Goal = target fleet of modern equipment at full readiness. Weight = share of the force index. Click a line to open a programme.</p>
+  ${caps}<div class="cap" style="cursor:default">${ico('i-inf')}<span class="nm">Infantry battalions <span class="mut small">· weight 6</span></span><span class="small mut">${fn(INF)} soldiers needed · training quality ${pct(D.quality)}</span>${bar(D.infCov)}</div>
+  <div class="cap" style="cursor:default">${ico('i-inf')}<span class="nm">Territorial defence <span class="mut small">· up to +4</span></span><span class="small mut">surplus trained conscripts and reserves</span>${bar(D.terr,'')}</div>
   <h3>Latest dispatches</h3><div class="log">${S.log.slice(0,6).map(l=>`<p><b>${dstr(l.m)}</b>${esc(l.t)}</p>`).join('')}</div>`;
  },
  prog(){
@@ -737,7 +807,7 @@ const PANELS={
    ${S.devs.map(d=>`<div class="card"><div class="top">${ico('i-'+d.cat)}<span class="t">${CATS[d.cat].n}</span><span class="chip">${d.left} months left</span></div>${bar(1-d.left/d.total,'')}<p class="small mut">${fm(d.mc)} a month</p></div>`).join('')}
    ${S.devs.length<D.labs?`<div class="btns"><select id="devcat" aria-label="Category to develop">${Object.values(CATS).filter(C=>!S.devs.some(d=>d.cat===C.id)).map(C=>`<option value="${C.id}">${C.n} (~${fm(clamp(C.cost*30,60,900))})</option>`).join('')}</select><button data-act="devgo">Start development</button></div>`:''}`
    :`<p class="small mut">Build an R&amp;D centre to develop domestic designs that cannot be embargoed.</p>`;
-  return`<h2>Acquisition programmes</h2><p class="small">Each programme runs: requirement → market survey → field trials → contract → deliveries. Vendors' brochure figures are optimistic; trials reveal the truth. Test range slots free: <b>${free}</b> of ${D.rangeSlots}.</p>
+  return`<h2>Acquisition programmes</h2><p class="small">Each programme runs: requirement → market survey → trials → contract → deliveries. Vendors' brochure figures are optimistic. Comparative trials on your range test every bid at once; vendor demonstrations need no range but are less precise. Test range slots free: <b>${free}</b> of ${D.rangeSlots}.</p>
   <div class="btns"><select id="newcat" aria-label="Capability to procure">${opts}</select><button class="pri" data-act="newprog">Issue requirement</button></div>${cards}${devs}`;
  },
  man(){
@@ -752,12 +822,13 @@ const PANELS={
    <div class="field"><label for="term">Conscript term</label>${sel('term',[6,9,12,18,24].map(t=>[t,t+' months (quality '+pct(TQ[t])+')']),p.term)}</div>
    <div class="field"><label for="pay">Professional pay</label>${sel('pay',Object.entries(PAY).map(([k,v])=>[k,v.n+' – $'+fn(v.c*1e6*12/1000)+'k a year']),p.pay)}</div>
    <div class="field"><label for="exempt">Exemptions: <span id="exv">${p.exempt}%</span></label><input type="range" id="exempt" data-chg="exempt" min="0" max="60" step="5" value="${p.exempt}"></div>
+   <div class="field"><label for="pcap">Authorised professional strength: <span id="pcv">${fn(p.cap)}</span></label><input type="range" id="pcap" data-chg="pcap" min="2000" max="40000" step="500" value="${p.cap}"><span class="small mut">Specialists needed: ${fn(D.proNeed)}. Ground units and infantry need ${fn(D.nonNeed)} more, filled by trained conscripts (${fn(D.availC)} now) and any professionals beyond the specialists. Recruiting stops at the cap; above it, 6% a month move to the reserve.</span></div>
   </div>
   <p class="small mut">${p.model==='volunteer'?'No draft. Professionals only, recruited faster thanks to a national campaign.':`Each month ${fn(COHORT)} citizens turn 18; ${pct(M.rate)} are called up, minus exemptions.`} Approval effect: <b class="${da<0?'bad':'good'}">${da>0?'+':''}${(da*12).toFixed(1)} a year</b>.</p>
   <h3>Personnel</h3>
   <div class="kv"><div><span>Professionals</span><b>${fn(S.pros)}</b></div><div><span>Conscripts serving</span><b>${fn(D.consc)}</b></div><div><span>…of which in basic training</span><b>${fn(D.trainees)}</b></div><div><span>Trained reserves</span><b>${fn(S.reserves)}</b></div><div><span>Monthly cost</span><b>${fm(cost)}</b></div><div><span>Training quality</span><b>${pct(D.quality)}</b></div></div>
   <h3>Flows last month</h3>
-  <div class="kv"><div><span>Draft called</span><b>${fn(draft)}</b></div><div><span>Training capacity</span><b class="${draft>D.trainCap?'bad':''}">${fn(D.trainCap)}</b></div><div><span>Volunteers joined</span><b>${fn(S.lastPros?.rec||0)}</b></div><div><span>Conscripts re-enlisted</span><b>${fn(S.lastPros?.ret||0)}</b></div><div><span>Professionals left</span><b>${fn(S.lastPros?.att||0)}</b></div><div><span>Discharged to reserve</span><b>${fn(S.lastPros?.dis||0)}</b></div></div>
+  <div class="kv"><div><span>Draft called</span><b>${fn(draft)}</b></div><div><span>Training capacity</span><b class="${draft>D.trainCap?'bad':''}">${fn(D.trainCap)}</b></div><div><span>Barracks room</span><b>${fn(Math.max(0,D.house-D.pers))}</b></div><div><span>Volunteers joined</span><b>${fn(S.lastPros?.rec||0)}</b></div><div><span>Conscripts re-enlisted</span><b>${fn(S.lastPros?.ret||0)}</b></div><div><span>Professionals left</span><b>${fn(S.lastPros?.att||0)}</b></div><div><span>Discharged to reserve</span><b>${fn(S.lastPros?.dis||0)}</b></div></div>
   <h3>Crewing</h3>
   <div class="ledger"><span>Specialist crews</span>${bar(D.proF)}<b>${pct(D.proF)}</b><span class="small mut" style="grid-column:1/4">Aircraft, drones, ships, air defence and radar need professionals: ${fn(D.proNeed)} required, ${fn(S.pros)} available.</span>
   <span>Ground units</span>${bar(D.nonF)}<b>${pct(D.nonF)}</b><span class="small mut" style="grid-column:1/4">Vehicles, trucks and ${fn(INF)} infantry: ${fn(D.nonNeed)} needed, ${fn(D.pool)} available (spare professionals plus trained conscripts).</span>
@@ -768,7 +839,7 @@ const PANELS={
   const regSel=`<select data-chg="sel" aria-label="Region">${REG.map((x,i)=>`<option value="${i}" ${i===r?'selected':''}>${x.n}</option>`).join('')}</select>`;
   const list=Object.entries(BT).map(([k,T])=>{const bad=T.coast&&!g.coast,full=nb>=MAXB;return`<div class="build">${ico('b-'+k,'bico')}<b>${T.n} <span class="mut small">${fm(T.cost)} · ${T.t} mo · ${fm(T.upk)}/mo upkeep</span></b><span class="d">${T.d}${bad?' — coastal regions only':''}</span><button class="sm" data-act="build" data-t="${k}" data-r="${r}" ${bad||full?'disabled':''}>Build</button></div>`}).join('');
   const q=S.builds.map((b,i)=>{const T=b.t==='rail'?RAIL:BT[b.t];return`<tr><td>${b.t==='rail'?'Rail '+esc(rname(b.route)):esc(T.n)+' · '+esc(REG[b.r].n)}</td><td class="n">${b.left} mo</td><td class="n">${fm(T.cost/T.t)}/mo</td><td><button class="sm" data-act="unbuild" data-i="${i}">Cancel</button></td></tr>`}).join('');
-  const here=S.bases.filter(b=>b.r===r).map(b=>`<span class="chip">${ico('b-'+b.t,'bico')} ${BT[b.t].n}</span>`).join(' ');
+  const here=S.bases.filter(b=>b.r===r).map(b=>`<span class="chip">${ico('b-'+b.t,'bico')} ${BT[b.t].n} <button class="sm" style="min-height:26px;padding:0 6px;margin-left:4px" data-act="demol" data-t="${b.t}" data-r="${r}" aria-label="Demolish ${BT[b.t].n}">✕</button></span>`).join(' ');
   return`<h2>Bases &amp; infrastructure</h2><div class="btns" style="align-items:center"><span>Region</span>${regSel}<span class="mut small">${nb}/${MAXB} sites used. Click the map to switch.</span></div>
   <p>${here||'<span class="mut">No bases here yet.</span>'}</p>${list}
   <h3>Under construction</h3>${q?`<div class="scroll"><table><tr><th>Project</th><th class="n">Left</th><th class="n">Cost</th><th></th></tr>${q}</table></div>`:'<p class="mut">Nothing under construction.</p>'}`;
@@ -789,8 +860,8 @@ const PANELS={
  },
  force(){
   const rows=S.fleet.slice().sort((a,b)=>Object.keys(CATS).indexOf(mod(a).cat)-Object.keys(CATS).indexOf(mod(b).cat)||b.q-a.q).map(f=>{const M=mod(f),C=CATS[M.cat];
-   return`<tr><td>${ico('i-'+M.cat)}</td><td><b>${esc(M.n)}</b><br><span class="small mut">${esc(VBY[M.v].n)}${M.local&&M.v!=='dom'?' · licence-built':''}</span></td><td><select data-chg="move" data-f="${f.id}" aria-label="Station">${REG.map((g,i)=>`<option value="${i}" ${i===f.r?'selected':''}>${g.n}</option>`).join('')}</select></td><td class="n">${f.q}</td><td class="n">${Math.round(f.age)} yr</td><td class="n">${M.perf}</td><td><div class="gauge">${bar(f.rd)} ${pct(f.rd)}</div></td><td class="n">${fm(f.q*M.upk)}</td><td><button class="sm" data-act="retire" data-f="${f.id}">Retire</button></td></tr>`}).join('');
-  return`<h2>Order of battle</h2><p class="small">Readiness combines reliability and age, crews, supplies, maintenance, barracks and base slots. Retiring worn-out equipment frees crews, workshop time and upkeep. Moving a unit is free but it must fit the destination's slots.</p>
+   return`<tr><td>${ico('i-'+M.cat)}</td><td><b>${esc(M.n)}</b><br><span class="small mut">${esc(VBY[M.v].n)}${M.local&&M.v!=='dom'?' · licence-built':''}</span></td><td><select data-chg="move" data-f="${f.id}" aria-label="Station">${REG.map((g,i)=>`<option value="${i}" ${i===f.r?'selected':''}>${g.n}</option>`).join('')}</select></td><td class="n">${f.q}</td><td class="n">${Math.round(f.age)} yr</td><td class="n">${M.perf}</td><td>${f.upg?`<span class="chip">upgrading ${f.upg} mo</span>`:`<div class="gauge">${bar(f.rd)} ${pct(f.rd)}</div><span class="small mut">${f.man<.99?pct(f.man)+' crewed':''}</span>`}</td><td class="n">${fm(f.q*M.upk)}</td><td><button class="sm" data-act="manage" data-f="${f.id}" ${f.upg?'disabled':''}>Manage</button></td></tr>`}).join('');
+  return`<h2>Order of battle</h2><p class="small">Readiness combines reliability and age, crews, supplies, maintenance, barracks and base slots. Crews and workshops serve the best equipment first; anything uncrewed sits in storage. Manage a fleet to sell it abroad, scrap it, or give it a mid-life upgrade.</p>
   <p class="small mut">Maintenance load ${fn(D.maintLoad)} / capacity ${fn(D.maintCap)} · overall readiness ${pct(D.ready)}</p>
   <div class="scroll"><table><tr><th></th><th>Type</th><th>Station</th><th class="n">Qty</th><th class="n">Age</th><th class="n">Perf.</th><th>Ready</th><th class="n">Upkeep/yr</th><th></th></tr>${rows}</table></div>`;
  },
@@ -800,7 +871,9 @@ const PANELS={
   alerts();const yr=Math.floor(S.m/12);
   return`<h2>Budget</h2>
   <div class="kv"><div><span>FY${String(2027+yr).slice(2)} appropriation</span><b>${fm(S.budget)}</b></div><div><span>Spent so far</span><b>${fm(S.spentFY)}</b></div><div><span>Remaining</span><b class="${S.funds<0?'bad':''}">${fm(S.funds)}</b></div><div><span>Projected at 31 Dec</span><b class="${S._proj<0?'bad':S._proj>S.budget*.05?'wn':'good'}">${fm(S._proj)}</b></div><div><span>Total lapsed</span><b>${fm(S.lapsed)}</b></div></div>
-  <p class="small">Up to 5% of the appropriation carries over; anything more left on 31 December returns to the Treasury. Overspending is deducted from next year and hurts approval.</p>
+  <p class="small">Up to 10% of the appropriation carries over; anything more left on 31 December returns to the Treasury. Prepaying contracts obligates money early. Overspending is deducted from next year and hurts approval.</p>
+  <p><label><input type="checkbox" data-chg="defer" ${S.defer?'checked':''}> Hold deliveries at the factory when funds run out (0.5% a month storage fee) instead of going into the red</label></p>
+  ${S.sandbox?`<div class="field"><label for="sbud">Sandbox: set this year's appropriation <b id="sbv">${fm(S.budget)}</b></label><input type="range" id="sbud" data-chg="sbud" min="500" max="12000" step="100" value="${S.budget}"></div>`:''}
   <h3>Last month: ${fm(tot)}</h3>
   ${L?`<div class="ledger">${Object.entries(L).map(([k,v])=>`<span>${names[k]}</span>${bar(v/mx,'')}<b>${fm(v)}</b>`).join('')}</div>`:'<p class="mut">Advance a month to see spending.</p>'}
   <h3>Lobby Parliament</h3><p class="small">Ask for an 8% increase in next year's appropriation. Costs 5 approval now. Next year's budget also rises with approval.</p>
@@ -814,17 +887,19 @@ function progCard(p){
  const stage={survey:'Market survey',select:'Evaluation',contract:'Under contract',done:'Complete'}[p.stage];
  let body='';
  if(p.stage==='survey')body=`<p class="small mut">Bids due next month.</p>`;
- if(p.stage==='select'){const free=D.rangeSlots-D.busy,tc=trialCost(p.cat);
-  body=`<div class="cands">${p.cands.map((c,i)=>{const V=VBY[c.v];const pf=c.tested?`<b>${c.tp}</b> ✓`:`${c.cp}?`,rl=c.tested?`<b>${c.tr}</b> ✓`:`${c.cr}?`;
+ if(p.stage==='select'){const free=D.rangeSlots-D.busy,tc=trialCost(p.cat),unt=p.cands.filter(c=>!c.tested).length;
+  body=(unt?`<div class="btns" style="align-items:center">${p.trial>0?`<span class="chip">Comparative trials: ${p.trial} mo left</span>`:`<button class="sm" data-act="ptrial" data-p="${p.id}" ${free<=0?'disabled title="No free test range slot"':''}>Comparative trials of ${unt} bid${unt>1?'s':''} · ${fm(compCost(p))} · 5 mo</button>`}<span class="small mut">Uses one test range slot (${free} free).</span></div>`:'')+
+  `<div class="cands">${p.cands.map((c,i)=>{const V=VBY[c.v];const pf=c.tested?`<b>${c.tp}</b> ✓`:c.est?`~${c.est.p}`:`${c.cp}?`,rl=c.tested?`<b>${c.tr}</b> ✓`:c.est?`~${c.est.r}`:`${c.cr}?`;
    return`<div class="cand"><div class="nm">${esc(c.name)} <span class="chip">${esc(V.n)}</span> <span class="chip ${S.embargo[c.bloc]>0?'acc':''}">${esc(c.bloc)}</span></div>
    <div class="kv"><div><span>Performance</span>${pf}</div><div><span>Reliability</span>${rl}</div><div><span>Unit cost</span><b>${fm(c.cost)}</b></div><div><span>Upkeep/yr</span><b>${fm(c.upk)}</b></div><div><span>First delivery</span><b>${c.lead} mo</b></div><div><span>Rate</span><b>${c.rate>=1?c.rate.toFixed(1)+'/mo':(c.rate*12).toFixed(1)+'/yr'}</b></div></div>
-   <div class="btns">${c.tested?'<span class="chip ol">Trials complete</span>':c.trial>0?`<span class="chip">On the range: ${c.trial} mo left</span>`:`<button class="sm" data-act="trial" data-p="${p.id}" data-c="${i}" ${free<=0?'disabled title="No free test range slot"':''}>Field trial ${fm(tc)}</button>`}
+   <div class="btns">${c.tested?'<span class="chip ol">Verified</span>':c.demo>0?`<span class="chip">Demonstration: ${c.demo} mo</span>`:c.est||p.trial>0?'':`<button class="sm" data-act="demo" data-p="${p.id}" data-c="${i}" title="No range needed; results within about ±5">Vendor demo ${fm(tc*.6)}</button>`}
    <button class="sm pri" data-act="contract" data-p="${p.id}" data-c="${i}">Contract…</button></div></div>`}).join('')}</div>
-   <p class="small mut">Figures marked ? are the vendor's claims. Unverified buys risk scandal and under-performing kit.</p>`}
+   <p class="small mut">? = vendor's claim. ~ = seen at a vendor demonstration (±5). ✓ = verified on your range. Unverified buys risk scandal and under-performing kit.</p>`}
  if(p.stage==='contract'){const k=p.k,cd=p.cands[k.ci],emb=S.embargo[cd.bloc]>0&&!k.local;
   body=`<p><b>${esc(cd.name)}</b> × ${k.q} for ${esc(REG[k.r].n)} · ${fm(k.cost)} each${k.local?' · licence-built':''}</p>${bar(k.done/k.q,'')}
-  <p class="small mut">${k.done} of ${k.q} delivered · ${emb?'<b class="bad">paused by embargo</b>':k.lead>0?`first delivery in ${k.lead} months`:`${k.rate>=1?k.rate.toFixed(1)+' a month':'one every '+Math.round(1/k.rate)+' months'}`} · ${fm((k.q-k.done)*k.cost*.9)} still to pay</p>`}
- if(p.stage==='done'){const k=p.k;body=`<p class="small">${k.q} × ${esc(p.cands[k.ci].name)} in service.</p>`}
+  <p class="small mut">${k.done} of ${k.q} delivered · ${emb?'<b class="bad">paused by embargo</b>':k.held?'<b class="bad">held: no funds</b>':k.lead>0?`first delivery in ${k.lead} months`:`${k.rate>=1?k.rate.toFixed(1)+' a month':'one every '+Math.round(1/k.rate)+' months'}`} · ${fm(Math.max(0,k.q-k.done-(k.pre||0))*k.cost*.9)} still to pay${k.pre?` · ${k.pre} prepaid`:''}</p>
+  <div class="btns">${k.q-k.done-(k.pre||0)>0?`<button class="sm" data-act="prepay" data-p="${p.id}" ${S.funds<k.cost*.9?'disabled':''} title="Pay for undelivered units now at a 4% discount. Useful before funds lapse.">Prepay what funds allow</button>`:''}<button class="sm" data-act="more" data-p="${p.id}">Order more</button></div>`}
+ if(p.stage==='done'){const k=p.k;body=`<p class="small">${k.q} × ${esc(p.cands[k.ci].name)} in service.</p><div class="btns"><button class="sm" data-act="more" data-p="${p.id}">Order more</button></div>`}
  const btn=p.stage==='done'?`<button class="sm" data-act="archive" data-p="${p.id}">Archive</button>`:`<button class="sm" data-act="cancel" data-p="${p.id}">${p.stage==='contract'?'Terminate':'Close'}</button>`;
  return`<div class="card"><div class="top">${ico('i-'+p.cat)}<span class="t">${C.n}</span><span class="chip ${p.stage==='contract'?'ol':''}">${stage}</span>${btn}</div>${body}</div>`;
 }
@@ -832,10 +907,14 @@ function renderModal(){
  const m=$('#modal'),b=$('#mbox');let h='';
  const q=S.queue[0];
  if(UI.modal?.type==='contract')h=contractHtml();
- else if(UI.modal?.type==='retire'){const f=S.fleet.find(f=>f.id==UI.modal.f);h=`<h2>Retire ${esc(mod(f).n)}?</h2><p>${f.q} units in ${esc(REG[f.r].n)} leave service. Saves ${fm(f.q*mod(f).upk)} a year in upkeep and frees ${fn(f.q*CATS[mod(f).cat].crew)} crew.</p><div class="btns"><button class="pri" data-act="doretire" data-f="${f.id}">Retire</button><button data-act="close">Keep</button></div>`}
+ else if(UI.modal?.type==='manage')h=manageHtml();
+ else if(UI.modal?.type==='demol'){const u=UI.modal;h=`<h2>Demolish ${esc(BT[u.t].n.toLowerCase())}?</h2><p>The ${esc(BT[u.t].n.toLowerCase())} in ${esc(REG[u.r].n)} closes for good. Saves ${fm(BT[u.t].upk*12)} a year. Its slots, beds and storage disappear with it; nothing is refunded.</p><div class="btns"><button class="pri" data-act="dodemol">Demolish</button><button data-act="close">Keep it</button></div>`}
  else if(UI.modal?.type==='confirmNew')h=`<h2>Start a new term?</h2><p>Your current game will be lost.</p><div class="btns"><button class="pri" data-act="donew">New game</button><button data-act="close">Cancel</button></div>`;
  else if(UI.modal?.type==='help')h=HELP;
- else if(S.intro)h=`<span class="stamp">APPOINTMENT</span><h2>Director of Acquisition</h2><p>The Republic of Varnia's armed forces were built forty years ago and never replaced. Tanks leak oil, fighters are grounded more than they fly, and the trucks that keep everything supplied are falling apart.</p><p>Across the eastern border, the <b>Kastrovan Federation</b> is re-arming. You have ten years and an annual budget of about ${fm(S.budget)} to build a force that can deter it.</p><p>You decide how soldiers are conscripted and paid, where bases go, which weapons are trialled and bought, and how fuel, ammunition and spare parts reach the front.</p><div class="btns"><button class="pri" data-act="startgame">Take office</button><button data-act="help">How to play</button></div>`;
+ else if(S.intro)h=`<span class="stamp">APPOINTMENT</span><h2>Director of Acquisition</h2><p>The Republic of Varnia's armed forces were built forty years ago and never replaced. Tanks leak oil, fighters are grounded more than they fly, and the trucks that keep everything supplied are falling apart.</p><p>Across the eastern border, the <b>Kastrovan Federation</b> is re-arming. You have ten years to build a force that can deter it.</p><p>You decide how soldiers are conscripted and paid, where bases go, which weapons are trialled and bought, and how fuel, ammunition and spare parts reach the front.</p>
+ <p><label><input type="checkbox" id="sbx"> Sandbox: never dismissed, no end date, and you can set the budget yourself</label></p>
+ <div class="btns">${Object.entries(DIFF).map(([k,v])=>`<button class="${k==='std'?'pri':''}" data-act="startgame" data-d="${k}" title="${esc(v.d)}">${v.n} · ${fm(v.budget)}/yr</button>`).join('')}<button data-act="help">How to play</button></div>
+ <p class="small mut">${Object.values(DIFF).map(v=>`<b>${v.n}</b>: ${v.d}`).join(' ')}</p>`;
  else if(q)h=`${q.stamp?`<span class="stamp">${esc(q.stamp)}</span>`:''}<h2>${esc(q.t)}</h2>${q.b}${S.over&&S.queue.length===1?'':'<div class="btns"><button class="pri" data-act="close">Continue</button></div>'}`;
  m.hidden=!h;b.innerHTML=h;
 }
@@ -850,24 +929,43 @@ function contractHtml(){
  <div id="csum">${contractSum()}</div>
  <div class="btns"><button class="pri" data-act="sign" ${regs?'':'disabled'}>Sign contract</button><button data-act="close">Cancel</button></div>`;
 }
+function manageHtml(){
+ const u=UI.modal,f=S.fleet.find(f=>f.id==u.f);if(!f)return'';const M=mod(f),C=CATS[M.cat],q=Math.min(u.q,f.q);
+ const canUp=!M.upgraded&&f.age>=8&&M.perf<82;
+ return`<h2>${esc(M.n)}</h2><p class="small">${f.q} in ${esc(REG[f.r].n)} · ${Math.round(f.age)} years old · performance ${M.perf} · reliability ${M.rel}</p>
+ <div class="field"><label for="mq">Units: <b id="mqv">${q}</b> of ${f.q}</label><input type="range" id="mq" data-chg="mq" min="1" max="${f.q}" value="${q}"></div>
+ <div id="msum">${manageSum()}</div>
+ <div class="btns"><button class="pri" data-act="dosell">Sell abroad</button><button data-act="doscrap">Scrap</button>${canUp?`<button data-act="doupg" ${!S.sandbox&&q*upgCost(f)>S.funds?'disabled':''}>Mid-life upgrade</button>`:''}<button data-act="close">Cancel</button></div>
+ ${canUp?'':`<p class="small mut">${M.upgraded?'Already upgraded once.':f.age<8?'Too new for a mid-life upgrade.':'Already near the best an upgrade can reach.'}</p>`}`;
+}
+function manageSum(){const u=UI.modal,f=S.fleet.find(f=>f.id==u.f),M=mod(f),C=CATS[M.cat],q=Math.min(u.q,f.q);
+ return`<div class="kv"><div><span>Sale price</span><b>${fm(q*saleValue(f))}</b></div><div><span>Upkeep saved/yr</span><b>${fm(q*M.upk)}</b></div><div><span>Crew freed</span><b>${fn(q*C.crew)}</b></div><div><span>Upgrade cost</span><b>${fm(q*upgCost(f))}</b></div><div><span>After upgrade</span><b>perf ${Math.min(M.perf+22,82)} · rel ${Math.min(M.rel+20,88)}</b></div></div>
+ <p class="small mut">An upgrade takes 8 months out of service, takes 20 years off the age, cuts upkeep by 30% and stops legacy kit being struck off at 50.</p>`}
 function contractSum(){
  const u=UI.modal,p=S.programs.find(p=>p.id==u.p),cd=p.cands[u.c],C=CATS[p.cat],unit=cd.cost*(u.local?1.15:1),rate=cd.rate*(u.local?.75:1),lead=cd.lead+(u.local?4:0);
  const months=lead+Math.ceil(u.q/rate),tot=u.q*unit;
- return`<div class="kv"><div><span>Unit price</span><b>${fm(unit)}</b></div><div><span>Total</span><b>${fm(tot)}</b></div><div><span>Due on signing</span><b class="${tot*.1>S.funds?'bad':''}">${fm(tot*.1)}</b></div><div><span>Upkeep/yr</span><b>${fm(u.q*cd.upk*(u.local?.85:1))}</b></div><div><span>Last delivery</span><b>${dstr(S.m+months)}</b></div><div><span>Crew needed</span><b>${fn(u.q*C.crew)}${C.pro?' pros':''}</b></div></div>
+ const fy=11-S.m%12,first=Math.max(0,Math.min(u.q,rate*Math.max(0,fy+1-lead)))*unit*.9,per=Math.min(u.q,rate*12)*unit*.9;
+ const free=D.slots[u.r][C.dom]-D.used[u.r][C.dom],need=u.q*C.slot,warn=[];
+ if(need>free+.5)warn.push(`${REG[u.r].n} has room for ${Math.max(0,Math.floor(free/C.slot))}; the rest will be parked in the open.`);
+ const crewHave=C.pro?Math.max(0,S.pros-D.proNeed):Math.max(0,D.pool-D.nonNeed);
+ if(u.q*C.crew>crewHave)warn.push(`Needs ${fn(u.q*C.crew)} ${C.pro?'professional ':''}crew; about ${fn(crewHave)} are spare today. Raise ${C.pro?'the authorised strength':'conscription'} before delivery.`);
+ if(S._proj-tot*.1-first<0)warn.push(`At the current rate this year ends ${fm(S._proj-tot*.1-first)} in the red.`);
+ return`${u.err?`<p class="bad"><b>${esc(u.err)}</b></p>`:''}${warn.map(w=>`<p class="wn small">⚠ ${esc(w)}</p>`).join('')}<div class="kv"><div><span>Payments this FY</span><b>${fm(tot*.1+first)}</b></div><div><span>Then up to</span><b>${fm(per)}/yr</b></div><div><span>Unit price</span><b>${fm(unit)}</b></div><div><span>Total</span><b>${fm(tot)}</b></div><div><span>Due on signing</span><b class="${tot*.1>S.funds?'bad':''}">${fm(tot*.1)}</b></div><div><span>Upkeep/yr</span><b>${fm(u.q*cd.upk*(u.local?.85:1))}</b></div><div><span>Last delivery</span><b>${dstr(S.m+months)}</b></div><div><span>Crew needed</span><b>${fn(u.q*C.crew)}${C.pro?' pros':''}</b></div></div>
  <p class="small mut">Remaining 90% is paid on delivery. FY funds left: ${fm(S.funds)}.</p>`;
 }
 const HELP=`<h2>How to play</h2>
-<p>Each turn is one month; the game runs from January 2027 to December 2036. Press <b>Next month</b> (or Space) to advance.</p>
-<h3>Goal</h3><p>Raise the <b>force index</b> above the Kastrovan <b>threat</b>, which climbs every month. The annual September inspection and a border crisis some time in years 7–9 test you. If approval drops under 10% you are dismissed.</p>
-<h3>Programmes</h3><p>Issue a requirement, wait a month for bids, run field trials on a test range to learn true performance and reliability, then sign a contract. Pay 10% up front and the rest as units arrive. Volkhov Arms is cheap and fast but oversells; Brandt-Mercer is expensive and excellent; licence production protects against embargoes.</p>
-<h3>Manpower</h3><p>Fighters, drones, ships, air defence and radar need professional crews. Ground vehicles and infantry can use conscripts, who are better trained on longer terms but longer terms cost approval. Training depots cap the draft; barracks cap everything.</p>
-<h3>Bases</h3><p>Garrisons, air bases and ports give the slots equipment needs. Workshops keep it maintained, supply depots store stock, test ranges run trials, R&amp;D centres develop domestic designs, ammunition plants cut supply costs.</p>
-<h3>Logistics</h3><p>Fuel, ammunition and parts are bought into Velgrad and naval ports, then trucked or railed to every region each month. Truck capacity comes from your truck fleet. Rail links move freight without using trucks. Regions that run short lose readiness, shown in red on the map.</p>
-<h3>Budget</h3><p>Money not committed by 31 December mostly lapses. Overspending angers Parliament.</p>
+<p>Each turn is one month; the game runs from January 2027 to December 2036 (forever in sandbox). Press <b>Next month</b> (or Space) to advance.</p>
+<h3>Goal</h3><p>Raise the <b>force index</b> above the Kastrovan <b>threat</b>. Kastrova re-arms on a steady plan, briefly spikes when it rattles sabres, and slowly arms harder if you outbuild it. The September inspection rewards progress as well as results; a border crisis some time in years 7–9 is the real test. Under 10% approval you are dismissed (not in sandbox).</p>
+<h3>Programmes</h3><p>Issue a requirement, wait a month for bids, then verify them: comparative trials on your range test every bid at once, vendor demonstrations need no range but are only accurate to about ±5. Sign a contract: 10% up front, the rest as units arrive. You can prepay to use up money before it lapses, and order more of anything you already buy. Volkhov Arms is cheap and fast but oversells; Brandt-Mercer is expensive and excellent; licence production protects against embargoes.</p>
+<h3>Doctrine</h3><p>Pick balanced, territorial, air power or maritime once a year to change how much each capability counts.</p>
+<h3>Manpower</h3><p>Fighters, drones, ships, air defence and radar need professional crews; set the authorised strength so you only pay for the people you need. Ground vehicles and infantry can use conscripts, who train better on longer terms but cost approval. Draft and recruiting stop when barracks are full. Surplus conscripts and reserves add territorial defence. Crews go to your best equipment first.</p>
+<h3>Fleet</h3><p>Sell old or surplus kit abroad, scrap it, or give it a mid-life upgrade instead of replacing it.</p>
+<h3>Bases</h3><p>Garrisons, air bases and ports give the slots equipment needs (✕ demolishes one). Workshops keep it maintained, supply depots store stock, test ranges run trials, R&amp;D centres develop domestic designs, ammunition plants cut supply costs.</p>
+<h3>Logistics</h3><p>Fuel, ammunition and parts are bought into Velgrad and naval ports, then trucked or railed to every region each month. Truck capacity comes from your truck fleet. Rail links move freight without using trucks. Regions that run short lose readiness, shown in red on the map. Tick “Supply first” on a region to put it at the front of the queue.</p>
+<h3>Budget</h3><p>Up to 10% carries over; the rest of anything unspent on 31 December lapses. If you run out, deliveries wait at the factory rather than plunging you into debt (you can turn that off).</p>
 <div class="btns"><button class="pri" data-act="close">Got it</button></div>`;
 
 /* ---------- events ---------- */
-A.startgame=()=>{S.intro=false};
 A.newprog=()=>A.prog({c:$('#newcat').value});
 A.devgo=()=>A.dev({c:$('#devcat').value});
 A.close=()=>{if(UI.modal)UI.modal=null;else if(S.queue.length)S.queue.shift()};
@@ -875,16 +973,22 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
  if(b.dataset.act==='adv'||b.dataset.act==='adv3'){f(b.dataset);return}
  f(b.dataset);save();render();
  if(b.closest('.tabs'))$('#panel').scrollIntoView({block:'nearest'});});
-$('#b1').onclick=()=>advance(1);$('#b3').onclick=()=>advance(3);
-document.addEventListener('input',e=>{const t=e.target,c=t.dataset.chg;if(!c||(/^c[qrl]$/.test(c)&&UI.modal?.type!=='contract'))return;
+$('#b1').onclick=()=>advance(1);$('#b3').onclick=()=>advance(3);$('#b12').onclick=()=>advance(12);
+document.addEventListener('input',e=>{const t=e.target,c=t.dataset.chg;if(!c||(/^c[qrl]$/.test(c)&&UI.modal?.type!=='contract')||(c==='mq'&&UI.modal?.type!=='manage'))return;
+ if(c==='mq'){UI.modal.q=+t.value;$('#mqv').textContent=t.value;$('#msum').innerHTML=manageSum();const u=$('[data-act=doupg]');if(u){const f=S.fleet.find(f=>f.id==UI.modal.f);u.disabled=!S.sandbox&&UI.modal.q*upgCost(f)>S.funds}return}
+ if(c==='pcap'){S.pol.cap=+t.value;$('#pcv').textContent=fn(+t.value);save();return}
+ if(c==='sbud'){const v=+t.value;S.funds+=v-S.budget;S.budget=v;$('#sbv').textContent=fm(v);save();renderHud();return}
  if(c==='exempt'){S.pol.exempt=+t.value;$('#exv').textContent=t.value+'%';save();return}
  if(c==='months'){S.logi.months=+t.value;$('#mov').textContent=t.value+' months';save();return}
- if(c==='cq'){UI.modal.q=+t.value;$('#cqv').textContent=t.value;$('#csum').innerHTML=contractSum();return}});
+ if(c==='cq'){UI.modal.q=+t.value;UI.modal.err='';$('#cqv').textContent=t.value;$('#csum').innerHTML=contractSum();return}});
 document.addEventListener('change',e=>{const t=e.target,c=t.dataset.chg;if(!c||(/^c[qrl]$/.test(c)&&UI.modal?.type!=='contract'))return;
  if(c==='model')S.pol.model=t.value;else if(c==='term')S.pol.term=+t.value;else if(c==='pay')S.pol.pay=t.value;else if(c==='exempt'){}
  else if(c==='months'){}else if(c==='prio')S.logi.prio=t.value;else if(c==='sel')S.sel=+t.value;
  else if(c==='move'){const f=S.fleet.find(f=>f.id==t.dataset.f),r=+t.value;const ex=S.fleet.find(x=>x!==f&&x.m===f.m&&x.r===r);if(ex){ex.age=(ex.age*ex.q+f.age*f.q)/(ex.q+f.q);ex.q+=f.q;S.fleet=S.fleet.filter(x=>x!==f)}else f.r=r;log(`${mod(f).n} moved to ${REG[r].n}.`)}
- else if(c==='cr'){UI.modal.r=+t.value;return}else if(c==='cl'){UI.modal.local=t.checked;$('#csum').innerHTML=contractSum();return}else if(c==='cq')return;
+ else if(c==='cr'){UI.modal.r=+t.value;$('#csum').innerHTML=contractSum();return}
+ else if(c==='mq'||c==='pcap'||c==='sbud'){render();return}
+ else if(c==='rpri')S.logi.pri[S.sel]=t.checked;else if(c==='defer')S.defer=t.checked;
+ else if(c==='doc'){S.doc=t.value;S.docYr=Math.floor(S.m/12);log(`New defence doctrine adopted: ${DOCS[t.value].n}.`)}else if(c==='cl'){UI.modal.local=t.checked;$('#csum').innerHTML=contractSum();return}else if(c==='cq')return;
  save();render()});
 document.addEventListener('keydown',e=>{if(e.target.matches('input,select,textarea'))return;
  if(e.key==='Escape'&&!$('#modal').hidden&&!S.over){if(!S.intro){A.close();render()}}
@@ -893,12 +997,12 @@ document.addEventListener('keydown',e=>{if(e.target.matches('input,select,textar
 /* ---------- boot ---------- */
 function start(data){
  S=(data&&data.fleet&&data.routes)?data:load();
- if(!S)newGame();
+ if(!S)newGame();else migrate();
  D=derive();render();
 }
 window.claude?.hot?.snapshot?.(()=>S);
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??null);
-window.__G={get S(){return S},tick,derive,newGame,render};
+window.__G={get S(){return S},get D(){return D},A,UI,tick,derive,newGame,render,alerts};
 }
 </script>
 </body>

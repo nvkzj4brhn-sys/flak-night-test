@@ -180,10 +180,12 @@ body.playing #dbtn{display:flex}
     <div class="tod g3" id="vfxSel"></div>
     <p class="ol">Kill cam · gun-camera replay of every kill in view, picture in picture</p>
     <div class="tod g3" id="kcSel"></div>
+    <p class="ol">Map · the page reloads when you switch</p>
+    <div class="tod" id="mapSel"><button data-k="city" aria-pressed="false">CITY</button><button data-k="dam" aria-pressed="false">DAM VALLEY · PROTECT THE DAM</button></div>
     <p class="ol">Your position · tap or drag on the map to place your gun · <b id="psV"></b></p>
     <div id="psModes" class="tod g3" style="max-width:340px;margin:2px 0 4px"><button type="button" data-m="0" aria-pressed="true">Relief</button><button type="button" data-m="1" aria-pressed="false">Viewshed</button><button type="button" data-m="2" aria-pressed="false">Dead ground</button></div>
     <canvas id="psMap" width="300" height="300" aria-label="Terrain map, tap to choose start position" style="width:100%;max-width:340px;aspect-ratio:1;display:block;border:1px solid rgba(120,255,100,.5);touch-action:none;cursor:crosshair"></canvas>
-    <p class="ol" style="font-size:11px">12 × 12 km · shading shows relief, lines every 10 m of height · grey square = city, dots = villages · north is up · gold star = best overview · <b>Viewshed</b>: green spots see much of the low airspace, red spots little · <b>Dead ground</b>: dark areas are hidden from your position (a 30 m missile can hide there)</p>
+    <p class="ol" style="font-size:11px" id="psLeg">12 × 12 km · shading shows relief, lines every 10 m of height · grey square = city, dots = villages · north is up · gold star = best overview · <b>Viewshed</b>: green spots see much of the low airspace, red spots little · <b>Dead ground</b>: dark areas are hidden from your position (a 30 m missile can hide there)</p>
     <button id="psBest" type="button" style="display:block;margin:4px 0;padding:8px 12px;background:rgba(0,0,0,.4);border:1px solid rgba(255,210,80,.7);color:#ffd250;border-radius:4px;font:inherit;cursor:pointer">★ Use recommended position</button>
     <p class="ol" style="font-size:11px" id="psBestV">Calculating best overview…</p>
     <p class="ol">Second emplacement, AI crewed · N places it at the crosshair (Y / FREE: anywhere you look, no limits), C switches</p>
@@ -226,8 +228,26 @@ function fbm(x,y,o=4){let s=0,a=.5,n=0;for(let i=0;i<o;i++){s+=a*vn(x,y);n+=a;x=
 const V=()=>new THREE.Vector3();
 const tA=V(),tB=V(),tC=V(),tD=V(),UP=new THREE.Vector3(0,1,0),ZAX=new THREE.Vector3(0,0,1);
 const lin=h=>new THREE.Color(h).convertSRGBToLinear();
+/* ---- map selection: the page is rebuilt for the chosen map (hash first, then the remembered choice) ---- */
+const MAPID=(()=>{let m='city';try{const h=location.hash.replace('#','');if(h==='dam'||h==='city')return h;const v=localStorage.getItem('flaknight-map');if(v==='dam')m='dam'}catch(e){}return m})();
+const DAM=MAPID==='dam';
+/* ---- Dam map: a winding canyon running south from the dam (origin); the reservoir lies behind it to the north.
+   Dam crest 113 m, water 105 m, river floor 40 m falling gently downstream, plateau about 230-280 m. ---- */
+const DMN={wl:105,crest:113,zL:2700,half:162};
+function dcx(z){const a=sm(0,900,Math.abs(z));return a*(420*Math.sin(z/670)+160*(Math.sin(z/300+1.3)-Math.sin(1.3)))}
+function dInfo(x,z){const c=dcx(z),d=Math.abs(x-c);let fl,w,ww;
+  if(z>=0){fl=40*(1-Math.min(1,z/8000));w=62+22*fbm(z*.004,3,2);ww=150+60*fbm(z*.003+5,1,2)}
+  else{const u=Math.min(1,-z/DMN.zL);fl=40+75*Math.pow(u,1.35);const k=sm(0,500,-z);w=85+270*k*(1-.75*sm(1500,2700,-z));ww=150+90*k}
+  return{c,d,fl,w,ww}}
+function damTh(x,z){const{d,fl,w,ww}=dInfo(x,z);
+  const pl=205+70*fbm(x*.0013+4,z*.0013+1,4)+10*fbm(x*.01,z*.01,3)+25*sm(2400,4000,Math.hypot(x,z))*fbm(x*.0006,z*.0006,2);
+  const t=sm(0,1,(d-w)/ww);let h=fl+t*(pl-fl);
+  h+=10*(fbm(x*.025,z*.025,3)-.5)*Math.sqrt(t*(1-t))*2.2+(1-t)*1.2*(fbm(x*.05,z*.05,2)-.5);
+  return h}
+const inLake=(x,z)=>DAM&&z<-6&&z>-DMN.zL&&damTh(x,z)<DMN.wl-.5;
 const CITY=480;
 function th(x,z){
+  if(DAM)return damTh(x,z);
   const dx=Math.max(0,Math.abs(x)-CITY),dz=Math.max(0,Math.abs(z)-CITY),d=Math.hypot(dx,dz);
   if(d<=0)return 0;
   let h=sm(0,140,d)*(2.5+5*vn(x*.009,z*.009))+210*Math.pow(fbm(x*.00075+5,z*.00075+3),1.8)*sm(300,1800,d);
@@ -417,14 +437,29 @@ const pmrem=new THREE.PMREMGenerator(renderer);let envTex=null;
 
 /* ================= terrain ================= */
 $('load').textContent='Building terrain…';
-const villages=[[-1500,1500],[1650,1300],[-1900,-900],[1300,-1800],[200,-2300],[-600,2600],[2600,200]];
+const villages=DAM?[]:[[-1500,1500],[1650,1300],[-1900,-900],[1300,-1800],[200,-2300],[-600,2600],[2600,200]];
 const TS=14000,TN=isTouch?190:300;
 {
-  const g=new THREE.PlaneGeometry(TS,TS,TN,TN);g.rotateX(-Math.PI/2);
+  let g;
+  if(DAM){ /* dense grid over the valley, coarse outside, so the canyon floor is resolved */
+    const dn=isTouch?22:15,ax=[],az=[];
+    for(let x=-TS/2;x<-1700;x+=420)ax.push(x);for(let x=-1700;x<=1700;x+=dn)ax.push(x);for(let x=1700+420;x<=TS/2;x+=420)ax.push(x);
+    for(let z=-TS/2;z<-3300;z+=420)az.push(z);for(let z=-3300;z<=7300;z+=dn)az.push(z);for(let z=7300+420;z<=TS/2;z+=420)az.push(z);
+    g=new THREE.PlaneGeometry(1,1,ax.length-1,az.length-1);g.rotateX(-Math.PI/2);
+    const q=g.attributes.position,uv=g.attributes.uv,W=ax.length;
+    for(let i=0;i<q.count;i++){const ix=i%W,iz=(i/W)|0,x=ax[ix],z=az[iz];q.setX(i,x);q.setZ(i,z);uv.setXY(i,x/TS+.5,.5-z/TS)}
+  }else{g=new THREE.PlaneGeometry(TS,TS,TN,TN);g.rotateX(-Math.PI/2)}
   const p=g.attributes.position,n=p.count,col=new Float32Array(n*3),ht=new Float32Array(n),fm=new Float32Array(n);
   const forest=lin('#2f3822'),scrub=lin('#55543f'),garden=lin('#556b34'),slope=lin('#6b6a45');
+  const rock=lin('#77705f'),rock2=lin('#55503f'),shore=lin('#6a6650'),turf=lin('#4f5d33'),gravel=lin('#7b7867');
   for(let i=0;i<n;i++){const x=p.getX(i),z=p.getZ(i);
-    const inC=Math.abs(x)<CITY+2&&Math.abs(z)<CITY+2;p.setY(i,inC?-.6:th(x,z));
+    const inC=!DAM&&Math.abs(x)<CITY+2&&Math.abs(z)<CITY+2;const hh=inC?-.6:th(x,z);p.setY(i,hh);
+    if(DAM){ /* rock on the steep valley sides, gravel along the river, turf and forest on the plateau */
+      const sl=(Math.abs(th(x+7,z)-th(x-7,z))+Math.abs(th(x,z+7)-th(x,z-7)))/14,f=fbm(x*.0032,z*.0032,3),inf=dInfo(x,z);
+      let c=turf.clone();const kr=sm(.35,.85,sl);c.lerp(rock,kr);c.lerp(rock2,kr*.5*fbm(x*.03,z*.03,2));
+      const kf=sm(.56,.64,f)*(1-kr);c.lerp(forest,kf*.8);
+      const kg=1-sm(0,50,inf.d-inf.w);c.lerp(inf.d<inf.w+20||(z<0&&hh<DMN.wl+6)?gravel:shore,kg*.8);
+      const b=.85+.3*vn(x*.02,z*.02);col[i*3]=c.r*b;col[i*3+1]=c.g*b;col[i*3+2]=c.b*b;ht[i]=.35+.2*kr;fm[i]=0;continue}
     let c=slope.clone(),s=.4,m=1;const f=fbm(x*.0032,z*.0032,3);
     if(f>.56){const k=sm(.56,.64,f);c.lerp(forest,k);m=1-k;s=.12}
     const vd=Math.min(...villages.map(([a,b])=>Math.hypot(x-a,z-b)));if(vd<240){const k=1-sm(150,240,vd);c.lerp(garden,k);m=Math.min(m,1-k);s=.3}
@@ -445,7 +480,8 @@ const TS=14000,TN=isTouch?190:300;
   m.receiveShadow=true;scene.add(m);
 }
 /* city streets */
-{
+var streetMat={emissiveIntensity:0};
+if(!DAM){
   const S=512,px=S/80,[c,x]=C2(S,S),[ec,e]=C2(S,S);
   x.fillStyle='#2d2d30';x.fillRect(0,0,S,S);speck(x,S,S,14000,['#3a3a3e','#232326','#45454a'],.7);
   x.fillStyle='#6b6862';x.fillRect(10*px,10*px,60*px,60*px);speck(x,S,S,0,[],0);
@@ -464,7 +500,7 @@ const TS=14000,TN=isTouch?190:300;
   m.rotation.x=-Math.PI/2;m.position.y=.05;m.receiveShadow=true;scene.add(m);var streetMat=eo;
 }
 /* highway */
-{
+if(!DAM){
   const L=6200,g=new THREE.PlaneGeometry(18,L,1,260);g.rotateX(-Math.PI/2);g.translate(40,0,CITY+L/2);
   const p=g.attributes.position;for(let i=0;i<p.count;i++)p.setY(i,th(p.getX(i),p.getZ(i))+.25);g.computeVertexNormals();
   const uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setY(i,uv.getY(i)*L/18);
@@ -563,7 +599,7 @@ function addBuilding(x,z,w,d,h){
   const k=Math.round(x/80)+','+Math.round(z/80);if(!grid.has(k))grid.set(k,[]);grid.get(k).push(b);
 }
 /* post-war East European city: long prefab slab blocks around courtyards, low old tenements, one Stalin-era tower */
-for(let i=-5;i<=5;i++)for(let j=-5;j<=5;j++){
+if(!DAM)for(let i=-5;i<=5;i++)for(let j=-5;j<=5;j++){
   if(Math.abs(i)<=1&&Math.abs(j)<=1&&!(i===0&&j===0))continue;
   const cx=i*80,cz=j*80,core=Math.max(0,1-Math.hypot(cx,cz)/520);
   const H=()=>{const q=Math.random();let st=q<.34?5:q<.8?9:q<.95?12:16;if(core<.25&&st>9)st=9;return st*3.1+rnd(0,1.6)};
@@ -574,6 +610,37 @@ for(let i=-5;i<=5;i++)for(let j=-5;j<=5;j++){
   else if(r<.66)for(const o of[-17,17])x?addBuilding(cx,cz+o,rnd(44,56),rnd(14,18),H()):addBuilding(cx+o,cz,rnd(14,18),rnd(44,56),H());
   else for(const a of[-15,15])for(const c of[-15,15])addBuilding(cx+a,cz+c,rnd(17,24),rnd(17,24),Math.random()<.2?H():Lo());
 }
+/* ---- the dam and its works: wall segments (3 hits each) and installations are all targets ---- */
+function gridAdd(b){for(let x=b.x-b.w/2;x<=b.x+b.w/2+20;x+=20)for(let z=b.z-b.d/2;z<=b.z+b.d/2+20;z+=20){const k=Math.round(Math.min(x,b.x+b.w/2)/80)+','+Math.round(Math.min(z,b.z+b.d/2)/80);if(!grid.has(k))grid.set(k,[]);const L=grid.get(k);if(!L.includes(b))L.push(b)}}
+if(DAM){
+  const hv=g=>{g.setAttribute('heat',new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(0),1));return g};
+  const eoC=new THREE.MeshStandardMaterial({color:0x9a9890,roughness:.93,metalness:0,envMapIntensity:.5}),irC=irMat({base:U.tW,off:0,v:.015});
+  const eoD=new THREE.MeshStandardMaterial({color:0x6e6c66,roughness:.9,metalness:0,envMapIntensity:.4});
+  const place=(geo,x,z,w,d,top,hp,dam,beacon)=>{const m=dmesh(geo,eoC,irC);m.position.set(x,0,z);m.castShadow=m.receiveShadow=true;scene.add(m);
+    const b={m,x,z,w,d,h:top,beacon:beacon||0,alive:true,fall:0,s:0,v:0,eo:eoC,ir:irC,hp,hp0:hp,dam};B.push(b);gridAdd(b);return b};
+  /* wall: gravity section, vertical upstream face, stepped downstream face, crest road with parapets */
+  const SW=36,sh=new THREE.Shape();sh.moveTo(14,-8);sh.lineTo(14,DMN.crest);sh.lineTo(0,DMN.crest);sh.lineTo(-12,DMN.crest-26);sh.lineTo(-36,36);sh.lineTo(-36,-8);sh.closePath();
+  const body=new THREE.ExtrudeGeometry(sh,{depth:SW-.6,bevelEnabled:false});body.rotateY(Math.PI/2);body.translate(-(SW-.6)/2,0,0);
+  const bx=(w,h,d,x,y,z)=>{const g=new THREE.BoxGeometry(w,h,d);g.translate(x,y+h/2,z);return g};
+  const segG=merge([hv(body),hv(bx(SW-.6,.5,13.4,0,DMN.crest,-7.3)),hv(bx(SW-.6,1.4,.5,0,DMN.crest+.5,-13.6)),hv(bx(SW-.6,1.4,.5,0,DMN.crest+.5,-.4)),hv(bx(5,9,9,0,DMN.crest+.5,-7))]);
+  const n=Math.round(2*DMN.half/SW);
+  for(let i=0;i<n;i++)place(segG,-DMN.half+SW*(i+.5),11,SW,46,DMN.crest+9.5,3,true);
+  const block=(x,z,w,d,h,hp,hi)=>{const hs=[[-w/2,-d/2],[w/2,-d/2],[-w/2,d/2],[w/2,d/2]].map(([a,b])=>th(x+a,z+b)),y0=Math.min(...hs)-3,y1=(hi?hi:Math.max(...hs))+h;
+    const g=merge([hv(bx(w,y1-y0,d,0,y0,0)),hv(bx(w*.7,2.2,d*.7,0,y1,0))]);return place(g,x,z,w,d,y1+2.2,hp,false)};
+  block(-40,84,70,30,22,2);          /* powerhouse at the toe */
+  block(-210,36,26,20,8,1);          /* switchyard building, west abutment */
+  block(215,-40,24,18,10,1);         /* control building, east abutment */
+  for(const sx of[-55,55])block(sx,-26,14,14,24,2,DMN.crest);   /* intake towers standing in the reservoir */
+}
+/* reservoir and river */
+if(DAM){
+  const eoW=new THREE.MeshStandardMaterial({color:0x22343c,roughness:.06,metalness:.25,envMapIntensity:1.6}),irW=irMat({base:U.tG,off:-.04,v:.004});
+  const lk=dmesh(new THREE.PlaneGeometry(2300,2720),eoW,irW);lk.rotation.x=-Math.PI/2;lk.position.set(-350,DMN.wl,-1356);lk.receiveShadow=true;scene.add(lk);
+  const N=360,pos=[],idx=[];for(let i=0;i<=N;i++){const z=4+i*19.5,{c,fl,w}=dInfo(c0(z),z),hw=Math.max(7,w*.45);for(const sd of[-1,1])pos.push(c+sd*hw,fl+1.1,z);if(i)idx.push(2*i-2,2*i-1,2*i,2*i-1,2*i+1,2*i)}
+  function c0(z){return dcx(z)}
+  const rg=new THREE.BufferGeometry();rg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));rg.setIndex(idx);rg.computeVertexNormals();
+  const rv=dmesh(rg,eoW,irW);scene.add(rv);
+}
 const TOTAL=B.length;
 function bldAt(x,z){const L=grid.get(Math.round(x/80)+','+Math.round(z/80));if(!L)return null;for(const b of L)if(Math.abs(x-b.x)<b.w/2&&Math.abs(z-b.z)<b.d/2)return b;return null}
 const topAt=b=>b.h*b.m.scale.y;
@@ -581,13 +648,14 @@ const groundAt=(x,z)=>{const b=bldAt(x,z);return b?Math.max(topAt(b),0):th(x,z)}
 
 /* ================= outskirts: houses & trees ================= */
 $('load').textContent='Planting forests…';
-const PZ={x0:-700,x1:700,z0:1000,z1:1650};
+const PZ=DAM?{x0:250,x1:560,z0:-40,z1:230}:{x0:-700,x1:700,z0:1000,z1:1650};
 const inZone=(x,z,m=0)=>x>PZ.x0-m&&x<PZ.x1+m&&z>PZ.z0-m&&z<PZ.z1+m;
-const nearCity=(x,z,m)=>Math.abs(x)<CITY+m&&Math.abs(z)<CITY+m;
+const nearCity=(x,z,m)=>!DAM&&Math.abs(x)<CITY+m&&Math.abs(z)<CITY+m;
+const noTree=(x,z)=>{if(!DAM)return false;const i=dInfo(x,z);return i.d<i.w+16||(z<4&&z>-2800&&damTh(x,z)<DMN.wl+4)||(Math.abs(x)<300&&z>-60&&z<120)};
 {
   const hs=[];
   for(const[vx,vz]of villages)for(let i=0;i<46;i++){const a=rnd(0,6.28),r=Math.sqrt(Math.random())*190,x=vx+Math.cos(a)*r,z=vz+Math.sin(a)*r;if(!inZone(x,z,40))hs.push([x,z])}
-  for(let z=1100;z<5800;z+=rnd(60,160))for(const sd of[-1,1]){const x=40+sd*rnd(26,60);if(Math.random()<.45&&!inZone(x,z,30))hs.push([x,z])}
+  if(!DAM)for(let z=1100;z<5800;z+=rnd(60,160))for(const sd of[-1,1]){const x=40+sd*rnd(26,60);if(Math.random()<.45&&!inZone(x,z,30))hs.push([x,z])}
   const N=hs.length,[wc,wx]=C2(256,128),[ec,ex]=C2(256,128),[gc,gx]=C2(256,128);
   wx.fillStyle='#b8b0a0';wx.fillRect(0,0,256,128);speck(wx,256,128,3000,['#c8c0b0','#a49c8e'],.5);
   gx.fillStyle='#fff';gx.fillRect(0,0,256,128);ex.fillStyle='#000';ex.fillRect(0,0,256,128);
@@ -630,21 +698,21 @@ const nearCity=(x,z,m)=>Math.abs(x)<CITY+m&&Math.abs(z)<CITY+m;
   const DG=merge(dec),CG=merge(con),BG=merge(birch),PG=merge(pop);
   const NT=isTouch?1600:3200,pts=[[],[],[],[]];let tries=0;
   while(pts[0].length+pts[1].length<NT&&tries++<NT*30){
-    const x=rnd(-5200,5200),z=rnd(-5200,5200);
-    if(nearCity(x,z,30)||inZone(x,z,0)||Math.abs(x-40)<22&&z>CITY)continue;
+    const x=DAM?rnd(-3600,3600):rnd(-5200,5200),z=DAM?rnd(-3000,7000):rnd(-5200,5200);
+    if(nearCity(x,z,30)||inZone(x,z,0)||noTree(x,z)||!DAM&&Math.abs(x-40)<22&&z>CITY)continue;
     if(villages.some(([a,b])=>Math.hypot(x-a,z-b)<200))continue;
     const f=fbm(x*.0032,z*.0032,3);if(!(f>.56&&Math.random()<.85)&&!(Math.random()<.035))continue;
     {const q=fbm(x*.0011+9,z*.0011,2),w=Math.random();pts[q>.5?(w<.18?2:1):(w<.3?2:w<.38?3:0)].push([x,z])}
   }
-  for(let i=0;i<260;i++){const x=rnd(PZ.x0,PZ.x1),z=rnd(PZ.z0,PZ.z1);if(Math.hypot(x-0,z-1250)<170||Math.abs(x-40)<25)continue;
+  if(!DAM)for(let i=0;i<260;i++){const x=rnd(PZ.x0,PZ.x1),z=rnd(PZ.z0,PZ.z1);if(Math.hypot(x-0,z-1250)<170||Math.abs(x-40)<25)continue;
     if(fbm(x*.01,z*.01,2)<.5&&Math.random()<.7)continue;pts[Math.random()<.7?0:1].push([x,z,rnd(.35,.8)])}
   /* shelter belts: straight rows of poplar, birch and linden between the fields */
-  for(let k=0;k<(isTouch?26:48);k++){const ax=Math.random()<.5,x0=rnd(-4600,4600),z0=rnd(-4600,4600),len=rnd(300,800),sp=rnd(6,10);
+  if(!DAM)for(let k=0;k<(isTouch?26:48);k++){const ax=Math.random()<.5,x0=rnd(-4600,4600),z0=rnd(-4600,4600),len=rnd(300,800),sp=rnd(6,10);
     for(let t=0;t<len;t+=sp*rnd(.8,1.3)){const x=ax?x0+t:x0,z=ax?z0:z0+t;
       if(nearCity(x,z,40)||inZone(x,z,0)||Math.abs(x-40)<24&&z>CITY||villages.some(([a,b])=>Math.hypot(x-a,z-b)<180))continue;
       const w=Math.random();pts[w<.45?3:w<.75?2:0].push([x+rnd(-1.2,1.2),z+rnd(-1.2,1.2)])}}
   /* a tree line along the edge of the firing position for depth */
-  for(let x=PZ.x0;x<PZ.x1;x+=rnd(14,30))pts[0].push([x,PZ.z1+rnd(10,40)]);
+  if(!DAM)for(let x=PZ.x0;x<PZ.x1;x+=rnd(14,30))pts[0].push([x,PZ.z1+rnd(10,40)]);
   [DG,CG,BG,PG].forEach((G,t)=>{const L=pts[t],im=new THREE.InstancedMesh(G,null,L.length),o=new THREE.Object3D(),c=new THREE.Color();
     L.forEach(([x,z,sc],i)=>{const s=sc||rnd(.75,1.45);o.position.set(x,th(x,z)-.3,z);o.rotation.set(rnd(-.05,.05),rnd(0,6.28),rnd(-.05,.05));o.scale.set(s*rnd(.85,1.15),s,s*rnd(.85,1.15));o.updateMatrix();im.setMatrixAt(i,o.matrix);
       c.setRGB(rnd(.8,1.15),rnd(.85,1.1),rnd(.75,1));im.setColorAt(i,c)});
@@ -698,8 +766,9 @@ const fires=[];
 /* ================= street lights & traffic ================= */
 {
   const p=[];
-  for(let k=-6;k<=5;k++){const r=40+80*k;for(let t=-470;t<=470;t+=20)for(const o of[-11,11]){p.push(r+o,7.5,t);p.push(t,7.5,r+o)}}
-  for(let z=CITY+20;z<5000;z+=45){if(z>PZ.z0-250&&z<PZ.z1+250)continue;p.push(40-11,th(29,z)+9,z);p.push(51,th(51,z)+9,z)}
+  if(!DAM)for(let k=-6;k<=5;k++){const r=40+80*k;for(let t=-470;t<=470;t+=20)for(const o of[-11,11]){p.push(r+o,7.5,t);p.push(t,7.5,r+o)}}
+  if(DAM){for(let x=-150;x<=150;x+=25){p.push(x,DMN.crest+7,-.5);p.push(x,DMN.crest+7,-13.5)}for(let x=-70;x<=0;x+=14)p.push(x,th(x,84)+25,56);for(const[x,z]of[[-210,36],[215,-40]])p.push(x,th(x,z)+11,z)}
+  if(!DAM)for(let z=CITY+20;z<5000;z+=45){if(z>PZ.z0-250&&z<PZ.z1+250)continue;p.push(40-11,th(29,z)+9,z);p.push(51,th(51,z)+9,z)}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));
   var streetU={uI:{value:3},uIR:U.ir,uS:U.uS};
   const m=new THREE.Points(g,new THREE.ShaderMaterial({uniforms:streetU,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
@@ -708,7 +777,7 @@ const fires=[];
   m.frustumCulled=false;scene.add(m);
 }
 const cars=[];
-for(let i=0;i<46;i++){const hw=i<26;cars.push(hw?{hw,ax:0,c:40+(i%2?3.5:-3.5),d:i%2?1:-1,t:rnd(CITY,5000),v:rnd(18,30)}:{hw,ax:Math.random()<.5?0:1,c:40+80*((Math.random()*12|0)-6)+(Math.random()<.5?3:-3),d:Math.random()<.5?1:-1,t:rnd(-470,470),v:rnd(8,14)})}
+for(let i=0;i<(DAM?0:46);i++){const hw=i<26;cars.push(hw?{hw,ax:0,c:40+(i%2?3.5:-3.5),d:i%2?1:-1,t:rnd(CITY,5000),v:rnd(18,30)}:{hw,ax:Math.random()<.5?0:1,c:40+80*((Math.random()*12|0)-6)+(Math.random()<.5?3:-3),d:Math.random()<.5?1:-1,t:rnd(-470,470),v:rnd(8,14)})}
 
 /* ================= tracers ================= */
 const BMAX=1400,GR=9.81;let BS=980;
@@ -1682,7 +1751,7 @@ const initBuzz=()=>{},updBuzz=()=>{};
 
 /* ================= state ================= */
 let state='menu',wave=0,score=0,hull=100,dead=0,queue=[],waveClock=0,inter=0,nextWave=1,timeAll=0,glitch=0,clockS=0;
-const P={x:0,z:1250,hd:0,sp:0};
+const P={x:DAM?400:0,z:DAM?90:1250,hd:0,sp:0};
 /* Selectable guns. All numbers are game balance. */
 const GUNS={
   quad:{id:'quad',lab:'QUAD 23',rate:40,mv:980,mag:640,reload:7,heat:.0055,spread:.0012,dmg:1,kick:1,barrels:4,sbR:12,sbD:.8,sbCost:2,trEvery:3,fN:140,fD:.7,fL:9},
@@ -1709,10 +1778,16 @@ const S={yaw:0,pitch:.06,ty:0,tp:.06,vy:0,vp:0,z:0,trk:null,focus:1500,ff:1500,n
 const ZOOMS=[['WFOV',28,1],['MFOV',9.5,1],['NFOV',3.2,1],['NFOV',3.2,2],['NFOV',3.2,4],['NFOV',3.2,8],['XNFOV',1.6,1],['HR1',.8,1,1.25],['HR2',.4,1,1.5],['HR3',.2,1,1.75]];
 let rsK=1;
 const inp={ax:0,ay:0,fireK:false,fireM:false,fireB:false};const keys={};
-const integrity=()=>Math.max(0,1-dead/(TOTAL*.35));
+const integrity=()=>DAM?Math.max(0,1-damLoss/3):Math.max(0,1-dead/(TOTAL*.35));
 let msgT=0;function msg(t,d=3){const m=$('msg');m.textContent=t;m.style.opacity=1;msgT=d}
 
-function destroyBuilding(b){if(!b.alive)return;b.alive=false;rec('bld',b.m.position,{b:B.indexOf(b)});b.fall=1e-4;dead++;setMats(burnEO,burnIR,b.m);
+let damLoss=0;
+function destroyBuilding(b){if(!b.alive)return;
+  if(b.hp>1){ /* the dam is massive: each segment takes several hits */
+    if(timeAll-(b.ht||-9)<.5)return;b.ht=timeAll;b.hp--;const ty=Math.min(topAt(b),DMN.crest+6);
+    for(let i=0;i<6;i++)SMK.add(b.x+rnd(-b.w/2,b.w/2),ty+rnd(-3,3),b.z+rnd(-8,8),rnd(-4,4),rnd(1,4),rnd(-4,4),rnd(3,6),10,40,.32,.3,.28,.45,.43,.4,.7,.6,.4,.4);
+    boom(b.x+rnd(-8,8),ty,b.z+rnd(-6,6),.7);msg(b.dam?`DAM WALL HIT   SEGMENT ${B.indexOf(b)+1}   INTEGRITY ${Math.round(b.hp/b.hp0*100)}%`:'STRUCTURE HIT',2);return}
+  b.alive=false;damLoss+=b.dam?1:.34;if(b.dam)msg('DAM WALL SEGMENT LOST',3);rec('bld',b.m.position,{b:B.indexOf(b)});b.fall=1e-4;dead++;setMats(burnEO,burnIR,b.m);
   fires.push({b,acc:0});if(fires.length>45)fires.shift();
   for(let i=0;i<12;i++)SMK.add(b.x+rnd(-b.w/2,b.w/2),rnd(2,12),b.z+rnd(-b.d/2,b.d/2),rnd(-8,8),rnd(1,5),rnd(-8,8),rnd(5,9),14,60,.32,.3,.28,.45,.43,.4,.8,.6,.4,.4)}
 /* wave options (game balance), remembered in this browser */
@@ -1767,10 +1842,10 @@ function spawnFighter(q){
 }
 function reset(){
   while(enemies.length)removeEnemy(0);groups.length=0;for(const d of debris){scene.remove(d.m);dual.delete(d.m)}debris.length=0;for(const b of bombs){scene.remove(b.m);dual.delete(b.m)}bombs.length=0;bn=0;PSYS.forEach(p=>p.clear());fn=0;EMB.length=0;SBF.clear();SBS.clear();SWL.length=0;fires.length=0;
-  for(const b of B){b.alive=true;b.fall=0;b.m.scale.y=1;b.m.position.x=b.x;setMats(facEO[b.s][b.v],facIR[b.s][b.v],b.m)}
+  for(const b of B){b.alive=true;b.fall=0;b.m.scale.y=1;b.m.position.x=b.x;b.hp=b.hp0||1;b.ht=-9;setMats(b.eo||facEO[b.s][b.v],b.ir||facIR[b.s][b.v],b.m)}
   renderer.shadowMap.needsUpdate=true;
-  if(gunKey!==gunPick)selectGun(gunPick);{let x=SP0.x,z=SP0.z;if(bldAt(x,z)){out:for(let r=20;r<=400;r+=20)for(let a=0;a<12;a++){const px=SP0.x+Math.cos(a/12*6.283)*r,pz=SP0.z+Math.sin(a/12*6.283)*r;if(!bldAt(px,pz)){x=px;z=pz;break out}}}P.x=x;P.z=z}emReset();
-  recReset();stReset();kcReset();WARN.length=0;dead=0;score=0;hull=100;wave=0;queue=[];inter=3;nextWave=WOPT.start[WO.start];
+  if(gunKey!==gunPick)selectGun(gunPick);{let x=SP0.x,z=SP0.z;if(bldAt(x,z)||inLake(x,z)){out:for(let r=20;r<=400;r+=20)for(let a=0;a<12;a++){const px=SP0.x+Math.cos(a/12*6.283)*r,pz=SP0.z+Math.sin(a/12*6.283)*r;if(!bldAt(px,pz)&&!inLake(px,pz)){x=px;z=pz;break out}}}P.x=x;P.z=z}emReset();
+  recReset();stReset();kcReset();WARN.length=0;dead=0;damLoss=0;score=0;hull=100;wave=0;queue=[];inter=3;nextWave=WOPT.start[WO.start];
   SAM.ready=SAMC.max;SAM.rt=0;MS.length=0;
   Object.assign(S,{wpn:'gun',fPrev:false,yaw:0,pitch:.06,ty:0,tp:.06,vy:0,vp:0,trk:null,heat:0,over:false,z:0,ammo:AMMO,reload:0});
 }
@@ -2121,7 +2196,7 @@ function emPlace(){
   for(let r=rMin;r<=rMax;r+=rStep){const x=cp.x+tB.x*r,y=cp.y+tB.y*r,z=cp.z+tB.z*r;if(y<=groundAt(x,z)){hx=x;hz=z;hit=true;break}}
   if(!hit){msg('NO GROUND UNDER CROSSHAIR   aim lower'+(emFree?'':', 1.6 km max')+'',2);sBeep(400,.1);return}
   const slope=Math.abs(th(hx+4,hz)-th(hx-4,hz))+Math.abs(th(hx,hz+4)-th(hx,hz-4));
-  if(!emFree&&(bldAt(hx,hz)||slope>5||Math.hypot(hx-P.x,hz-P.z)<25)){msg('CANNOT EMPLACE THERE',1.6);sBeep(400,.1);return}
+  if(!emFree&&(bldAt(hx,hz)||inLake(hx,hz)||slope>5||Math.hypot(hx-P.x,hz-P.z)<25)){msg('CANNOT EMPLACE THERE',1.6);sBeep(400,.1);return}
   const moving=EM.on&&EM.alive;
   if(!moving)Object.assign(EM,{hp:100,ammo:GUNS[EM.gk].mag,reload:0,heat:0,over:false});
   Object.assign(EM,{on:true,alive:true,x:hx,z:hz,hd:Math.atan2(-(hx-P.x),-(hz-P.z)),setup:moving?8:5,tgt:null,burst:0,rest:0,spin:0,shotT:0,firing:false});
@@ -2136,7 +2211,7 @@ function moveSelf(){
   for(let r=rMin;r<=rMax;r+=rStep){const x=cp.x+tB.x*r,y=cp.y+tB.y*r,z=cp.z+tB.z*r;if(y<=groundAt(x,z)){hx=x;hz=z;hit=true;break}}
   if(!hit){msg('NO GROUND UNDER CROSSHAIR   aim lower',2);sBeep(400,.1);return}
   const slope=Math.abs(th(hx+4,hz)-th(hx-4,hz))+Math.abs(th(hx,hz+4)-th(hx,hz-4));
-  if(!emFree&&(bldAt(hx,hz)||slope>5)){msg('CANNOT MOVE THERE',1.6);sBeep(400,.1);return}
+  if(!emFree&&(bldAt(hx,hz)||inLake(hx,hz)||slope>5)){msg('CANNOT MOVE THERE',1.6);sBeep(400,.1);return}
   if(EM.on&&EM.alive&&Math.hypot(hx-EM.x,hz-EM.z)<12){msg('2ND GUN IS THERE',1.6);sBeep(400,.1);return}
   const d=Math.round(Math.hypot(hx-P.x,hz-P.z));
   P.x=hx;P.z=hz;S.trk=null;S.lead=null;S.feed=Math.max(S.feed,3+Math.min(5,d/400));glitch=Math.max(glitch,.8);S.agc=1;
@@ -2367,7 +2442,7 @@ function update0(dt){
     if(!queue.length&&!enemies.length&&!groups.length&&wave>0){const bonus=250*wave;score+=bonus;hull=Math.min(100,hull+30);msg(`WAVE ${String(wave).padStart(2,'0')} REPELLED   +${bonus}\n${waveSummary()}`,5);stWaveEnd();inter=WOPT.pace[WO.pace];nextWave=wave+1;emWaveEnd();if(LEN()&&wave>=WOPT.start[WO.start]+LEN()-1)victory()}}
   updBuzz();updWarn(dt);
   if(hull<=0&&EM.on&&EM.alive&&EM.setup<=0){emSwap(true);emKill();msg('VEHICLE KNOCKED OUT   CONTROL TRANSFERRED TO 2ND GUN',3.5)}
-  if(hull<=0){hull=0;gameOver('Vehicle knocked out')}else if(integrity()<=0)gameOver('Defended area lost');
+  if(hull<=0){hull=0;gameOver('Vehicle knocked out')}else if(integrity()<=0)gameOver(DAM?'Dam breached':'Defended area lost');
 }
 function world(dt){
   let falling=false;
@@ -2502,7 +2577,7 @@ function hud(dt){tbState();
   const st=!T?'SRCH':T.st,te=T&&T.e&&T.st!=='LOST'?T.e:null;
   setT('bl',`${st}${te?'  '+te.code:''}\n${te&&T.st==='TRK'?'SPD '+p2(te.vel.length(),3)+'  ALT '+p2(te.pos.y-th(te.pos.x,te.pos.z),4):'AZ '+az.toFixed(1).padStart(5,'0')+'  EL '+(el>=0?'+':'-')+Math.abs(el).toFixed(1).padStart(4,'0')}`);
   const lk=S.trk&&S.trk.st==='TRK',g=S.wpn==='sam'?(SAM.ready?`SAM  ${SAM.ready}/${SAMC.max}  ${lk?'LOCK':'NO TRK'}`:'SAM  RELOAD'):S.reload>0?'GUN  RELOAD':S.over?'GUN  CEASE':(inp.fireK||inp.fireM||inp.fireB)?'GUN  FIRE':'GUN  RDY';
-  const e2=emLine(),key=g+hull+integrity()+e2;if(lastTxt.bc!==key){lastTxt.bc=key;$('bc').innerHTML=`${g}<span id="heat"><i></i></span>\nVEH ${p2(hull,3)}  DEF ${p2(integrity()*100,3)}${e2?'\n'+e2:''}`}
+  const e2=emLine(),key=g+hull+integrity()+e2;if(lastTxt.bc!==key){lastTxt.bc=key;$('bc').innerHTML=`${g}<span id="heat"><i></i></span>\nVEH ${p2(hull,3)}  ${DAM?'DAM':'DEF'} ${p2(integrity()*100,3)}${e2?'\n'+e2:''}`}
   const hb=document.querySelector('#heat i');if(hb)hb.style.width=Math.min(100,S.heat*100)+'%';
   $('bc').classList.toggle('blink',S.over||S.reload>0);
   if(msgT>0){msgT-=dt;if(msgT<=0)$('msg').style.opacity=0}
@@ -2531,7 +2606,7 @@ function hud(dt){tbState();
   rdc.beginPath();rdc.moveTo(C,C);rdc.lineTo(C-Math.sin(hfr/2)*R,C-Math.cos(hfr/2)*R);rdc.moveTo(C,C);rdc.lineTo(C+Math.sin(hfr/2)*R,C-Math.cos(hfr/2)*R);rdc.stroke();
   const fx=-Math.sin(S.yaw),fz=-Math.cos(S.yaw),rx=Math.cos(S.yaw),rz=-Math.sin(S.yaw),map=(x,z)=>{const dx=x-cp.x,dz=z-cp.z;return[C+(dx*rx+dz*rz)*sc,C-(dx*fx+dz*fz)*sc]};
   const[nx,ny]=map(cp.x,cp.z-1e5);const na=Math.atan2(nx-C,C-ny);rdc.fillStyle=G1;rdc.font='bold 22px "B612 Mono",monospace';rdc.textAlign='center';rdc.textBaseline='middle';rdc.fillText('N',C+Math.sin(na)*(R-16),C-Math.cos(na)*(R-16));
-  rdc.strokeStyle=G3;rdc.beginPath();[[-CITY,-CITY],[CITY,-CITY],[CITY,CITY],[-CITY,CITY]].map(([x,z])=>map(x,z)).forEach(([u,v],i)=>i?rdc.lineTo(u,v):rdc.moveTo(u,v));rdc.closePath();rdc.stroke();
+  rdc.strokeStyle=G3;rdc.beginPath();(DAM?[[-DMN.half,0],[DMN.half,0]]:[[-CITY,-CITY],[CITY,-CITY],[CITY,CITY],[-CITY,CITY]]).map(([x,z])=>map(x,z)).forEach(([u,v],i)=>i?rdc.lineTo(u,v):rdc.moveTo(u,v));if(!DAM)rdc.closePath();else rdc.lineWidth=4;rdc.stroke();rdc.lineWidth=2;
   sweepP=sweep;sweep=(sweep+dt*Math.PI)%(Math.PI*2);
   for(let k=0;k<14;k++){const a=sweep-k*.04;rdc.strokeStyle=`rgba(120,255,98,${.5*(1-k/14)})`;rdc.beginPath();rdc.moveTo(C,C);rdc.lineTo(C+Math.sin(a)*R,C-Math.cos(a)*R);rdc.stroke()}
   for(const e of enemies){if(e.dead&&!e.rp)continue;const[u,v]=map(e.pos.x,e.pos.z),a=(Math.atan2(u-C,C-v)+Math.PI*2)%(Math.PI*2),inR=Math.hypot(u-C,v-C)<R;
@@ -2645,7 +2720,7 @@ function kcDraw(dt){const P=KC.play;if(!P)return;if(state==='play')P.t+=dt*P.sp;
    destroyed), every recorded track as a 3D symbol with a drop line to the ground, a fading trail and a label,
    the gun lines and locks of both emplacements, the rounds in flight, and bursts for kills and impacts.
    Free orbit, follow, chase and gunner's-eye cameras; a timeline with every event to jump to. */
-const TV={open:false,built:false,t:0,play:true,spd:1,dir:1,scrub:false,mk:[],hov:null,sel:0,mode:'FREE',lab:1,trl:30,tgt:new THREE.Vector3(0,40,1250),dist:6500,az:.35,el:.6,cd:90,objs:new Map(),bk:-1,vis:[],lt:0,tab:'ev'};
+const TV={open:false,built:false,t:0,play:true,spd:1,dir:1,scrub:false,mk:[],hov:null,sel:0,mode:'FREE',lab:1,trl:30,tgt:new THREE.Vector3(0,DAM?100:40,DAM?150:1250),dist:6500,az:.35,el:.6,cd:90,objs:new Map(),bk:-1,vis:[],lt:0,tab:'ev'};
 const TVSPD=[.1,.25,.5,1,2,4,8,16],TVMODES=['FREE','FOLLOW','CHASE','GUNNER'],TVTRL=[0,10,30,90];
 const TVC={H:0xff5a3c,M:0xffb020,A:0xff3c8c,F:0x3cc8ff,S:0xf0f8ff,D:0x9a9a9a};
 const TVR=[[1,.85,.4],[1,.3,.2],[.35,.85,1]];
@@ -2697,7 +2772,7 @@ function tvTrack(id){return REC.tracks[id-1]}
 function tvKillEv(id){return REC.ev.find(e=>e.id===id&&(e.k==='kill'||e.k==='leak'))}
 function tvOpen(t,id){if(!REC.t)return;tvBuild();TV.open=true;$('tv').hidden=false;$('panel').classList.add('hide');TV.bk=-1;
   TV.t=t===undefined?0:clamp(t,0,REC.t);TV.play=true;TV.dir=1;TV.scrub=false;if(id){TV.sel=id;if(TV.mode==='FREE')TV.mode='FOLLOW'}
-  if(t===undefined){const o=tvOwn();TV.tgt.set(0,40,1250);if(o)TV.tgt.set(o.s[1],o.s[2],o.s[3])}
+  if(t===undefined){const o=tvOwn();TV.tgt.set(0,DAM?100:40,DAM?150:1250);if(o)TV.tgt.set(o.s[1],o.s[2],o.s[3])}
   tvResize();tvUI();tvList(true)}
 function tvClose(){TV.open=false;$('tv').hidden=true;$('panel').classList.remove('hide')}
 function tvResize(){if(!tvR)return;const w=$('tvc').clientWidth,h=$('tvc').clientHeight;tvR.setSize(w,h,false);tvCam.aspect=w/Math.max(h,1);tvCam.updateProjectionMatrix()}
@@ -2860,33 +2935,35 @@ $('kcSel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
 /* button panel: GUN / SENSOR / UNITS tabs, tap the open tab again to fold it away */
 $('tbtn').addEventListener('click',e=>{const t=e.target.closest('.tab');if(!t)return;const o=$('tbtn').dataset.open===t.dataset.g?'':t.dataset.g;$('tbtn').dataset.open=o;
   $('tbtn').querySelectorAll('.tab').forEach(q=>q.setAttribute('aria-pressed',q.dataset.g===o))});
+$('mapSel').querySelectorAll('button').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.k===MAPID);b.onclick=()=>{if(b.dataset.k===MAPID)return;try{localStorage.setItem('flaknight-map',b.dataset.k)}catch(e){}try{location.hash=b.dataset.k}catch(e){}location.reload()}});
 /* chosen start position of the player's gun */
-const SP0={x:0,z:1250};try{const v=JSON.parse(localStorage.getItem('flaknight-pos'));if(v&&isFinite(v.x)&&isFinite(v.z)){SP0.x=v.x;SP0.z=v.z}}catch(e){}
+const SPK='flaknight-pos'+(DAM?'-dam':''),SP0={x:DAM?400:0,z:DAM?90:1250};try{const v=JSON.parse(localStorage.getItem(SPK));if(v&&isFinite(v.x)&&isFinite(v.z)){SP0.x=v.x;SP0.z=v.z}}catch(e){}
 {
-  const cv=$('psMap'),cx=cv.getContext('2d'),N=200,R=6000,hs=new Float32Array(N*N);let hmin=1e9,hmax=-1e9;
-  const wx=i=>(i+.5)/N*2*R-R,wz=j=>R-(j+.5)/N*2*R; /* north (-z) is up: row 0 = z -R */
-  for(let j=0;j<N;j++)for(let i=0;i<N;i++){const h=th(wx(i),-wz(j));hs[j*N+i]=h;if(h<hmin)hmin=h;if(h>hmax)hmax=h}
+  const cv=$('psMap'),cx=cv.getContext('2d'),N=200,R=DAM?5500:6000,MCX=0,MCZ=DAM?1800:0,hs=new Float32Array(N*N);let hmin=1e9,hmax=-1e9;
+  const wx=i=>MCX-R+(i+.5)/N*2*R,wzz=j=>MCZ-R+(j+.5)/N*2*R; /* north (-z) is up: row 0 = most northerly */
+  for(let j=0;j<N;j++)for(let i=0;i<N;i++){const h=th(wx(i),wzz(j));hs[j*N+i]=h;if(h<hmin)hmin=h;if(h>hmax)hmax=h}
   const img=cx.createImageData(N,N),ramp=[[0,[86,120,70]],[.25,[150,160,90]],[.5,[190,170,110]],[.75,[150,110,80]],[1,[240,238,230]]];
   const col=t=>{for(let k=1;k<ramp.length;k++)if(t<=ramp[k][0]){const f=(t-ramp[k-1][0])/(ramp[k][0]-ramp[k-1][0]),A=ramp[k-1][1],B=ramp[k][1];return A.map((v,c)=>v+(B[c]-v)*f)}return ramp[4][1]};
   for(let j=0;j<N;j++)for(let i=0;i<N;i++){const h=hs[j*N+i],t=(h-hmin)/Math.max(1,hmax-hmin),c=col(Math.pow(t,.7));
     const hl=hs[j*N+Math.max(0,i-1)],hr=hs[j*N+Math.min(N-1,i+1)],hu=hs[Math.max(0,j-1)*N+i],hd=hs[Math.min(N-1,j+1)*N+i];
     let sh=1+clamp(((hl-hr)+(hu-hd))*.12,-.45,.45); /* light from the north-west */
-    const lv=Math.floor(h/10),edge=lv!==Math.floor(hl/10)||lv!==Math.floor(hu/10);if(edge)sh*=.72;
-    const o=(j*N+i)*4;img.data[o]=clamp(c[0]*sh,0,255);img.data[o+1]=clamp(c[1]*sh,0,255);img.data[o+2]=clamp(c[2]*sh,0,255);img.data[o+3]=255}
+    const ci=DAM?20:10,lv=Math.floor(h/ci),edge=lv!==Math.floor(hl/ci)||lv!==Math.floor(hu/ci);if(edge)sh*=.72;
+    const o=(j*N+i)*4;let cc=c;if(inLake(wx(i),wzz(j)))cc=[40,85,125];img.data[o]=clamp(cc[0]*sh,0,255);img.data[o+1]=clamp(cc[1]*sh,0,255);img.data[o+2]=clamp(cc[2]*sh,0,255);img.data[o+3]=255}
   const base=document.createElement('canvas');base.width=base.height=N;base.getContext('2d').putImageData(img,0,0);
   /* viewshed: from each flat, open candidate spot, march 24 rays out to 3.5 km over the height grid and count how much
      of the low-flying airspace (targets 30 m above ground) can be seen. Spots nearer the city score higher, since
      that is what the raids attack. */
   let best=null;
-  const hAt=(x,z)=>{const i=clamp(Math.floor((x+R)/(2*R)*N),0,N-1),j=clamp(Math.floor((z+R)/(2*R)*N),0,N-1);return hs[j*N+i]};
+  const hAt=(x,z)=>{const i=clamp(Math.floor((x-MCX+R)/(2*R)*N),0,N-1),j=clamp(Math.floor((z-MCZ+R)/(2*R)*N),0,N-1);return hs[j*N+i]};
   const HS=120,HN=51,heat=new Float32Array(HN*HN);
   function findBest(){const st=2*R/N,RAYS=24,MAXD=3500;let bs=-1;
-    for(let gj=0;gj<HN;gj++)for(let gi=0;gi<HN;gi++){const x=-3000+gi*HS,z=-3000+gj*HS,h0=hAt(x,z);
+    for(let gj=0;gj<HN;gj++)for(let gi=0;gi<HN;gi++){const x=MCX-3000+gi*HS,z=MCZ-3000+gj*HS,h0=hAt(x,z);
       let vis=0,tot=0;
       for(let k=0;k<RAYS;k++){const a=k/RAYS*6.2832,dx=Math.sin(a),dz=Math.cos(a);let mx=-1e9;
         for(let d=st;d<=MAXD;d+=st){const g=hAt(x+dx*d,z+dz*d),ang=(g-h0-4)/d;tot+=1;if((g+30-h0-4)/d>=mx)vis+=1;if(ang>mx)mx=ang}}
       heat[gj*HN+gi]=vis/tot;
-      if(Math.abs(x)<CITY+60&&Math.abs(z)<CITY+60||bldAt(x,z))continue;
+      if(!DAM&&Math.abs(x)<CITY+60&&Math.abs(z)<CITY+60||bldAt(x,z)||inLake(x,z))continue;
+      if(DAM&&Math.abs(x)<340&&z>-120&&z<260)continue;
       const sl=Math.abs(hAt(x+st,z)-hAt(x-st,z))+Math.abs(hAt(x,z+st)-hAt(x,z-st));if(sl>14)continue;
       const score=vis/tot*(1-.45*Math.min(1,Math.hypot(x,z)/3000));
       if(score>bs){bs=score;best={x,z,score:vis/tot,h:h0}}}
@@ -2898,30 +2975,31 @@ const SP0={x:0,z:1250};try{const v=JSON.parse(localStorage.getItem('flaknight-po
     if(mode===1&&ready){let lo=1,hi=0;for(const v of heat){if(v<lo)lo=v;if(v>hi)hi=v}
       ov.width=ov.height=HN;const c=ov.getContext('2d'),im=c.createImageData(HN,HN);
       for(let q=0;q<HN*HN;q++){const t=clamp((heat[q]-lo)/Math.max(.01,hi-lo),0,1),o=q*4;im.data[o]=255*(1-t)*1.0+30*t;im.data[o+1]=60+170*t;im.data[o+2]=40;im.data[o+3]=150}
-      c.putImageData(im,0,0);cx.imageSmoothingEnabled=true;const w=HS/(2*R)*cv.width;cx.drawImage(ov,px(-3000)-w/2,py(-3000)-w/2,HN*w,HN*w)}
+      c.putImageData(im,0,0);cx.imageSmoothingEnabled=true;const w=HS/(2*R)*cv.width;cx.drawImage(ov,px(MCX-3000)-w/2,py(MCZ-3000)-w/2,HN*w,HN*w)}
     else if(mode===2){ /* dead ground: which ground cells can a 30 m high target not be seen over, from the selected position */
       const M=100,st=2*R/M,ox=SP0.x,oz=SP0.z,h0=th(ox,oz)+3.7;ov.width=ov.height=M;const c=ov.getContext('2d'),im=c.createImageData(M,M);
-      for(let j=0;j<M;j++)for(let i=0;i<M;i++){const x=-R+(i+.5)*st,z=-R+(j+.5)*st,d=Math.hypot(x-ox,z-oz),o=(j*M+i)*4;
+      for(let j=0;j<M;j++)for(let i=0;i<M;i++){const x=MCX-R+(i+.5)*st,z=MCZ-R+(j+.5)*st,d=Math.hypot(x-ox,z-oz),o=(j*M+i)*4;
         if(d>3500||d<50){im.data[o+3]=0;continue}
         const n=Math.ceil(d/60);let mx=-1e9;for(let q=1;q<n;q++){const f=q/n,ang=(hAt(ox+(x-ox)*f,oz+(z-oz)*f)-h0)/(d*f);if(ang>mx)mx=ang}
         const hid=(hAt(x,z)+30-h0)/d<mx;im.data[o]=20;im.data[o+1]=0;im.data[o+2]=50;im.data[o+3]=hid?165:0}
       c.putImageData(im,0,0);cx.imageSmoothingEnabled=true;cx.drawImage(ov,0,0,cv.width,cv.height);
       cx.strokeStyle='rgba(255,255,255,.5)';cx.setLineDash([4,4]);cx.beginPath();cx.arc(px(ox),py(oz),3500/(2*R)*cv.width,0,6.283);cx.stroke();cx.setLineDash([])}}
   $('psModes').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;mode=+b.dataset.m;$('psModes').querySelectorAll('button').forEach(q=>q.setAttribute('aria-pressed',q===b));draw()});
-  $('psBest').onclick=()=>{if(!best)return;SP0.x=best.x;SP0.z=best.z;try{localStorage.setItem('flaknight-pos',JSON.stringify(SP0))}catch(x){}draw()};
-  const px=x=>(x+R)/(2*R)*cv.width,py=z=>(z+R)/(2*R)*cv.height;
+  $('psBest').onclick=()=>{if(!best)return;SP0.x=best.x;SP0.z=best.z;try{localStorage.setItem(SPK,JSON.stringify(SP0))}catch(x){}draw()};
+  const px=x=>(x-MCX+R)/(2*R)*cv.width,py=z=>(z-MCZ+R)/(2*R)*cv.height;
   function draw(){cx.imageSmoothingEnabled=true;cx.drawImage(base,0,0,cv.width,cv.height);overlay();
-    cx.fillStyle='rgba(90,90,95,.75)';cx.fillRect(px(-CITY),py(-CITY),px(CITY)-px(-CITY),py(CITY)-py(-CITY));
+    if(DAM){cx.strokeStyle='#fff';cx.lineWidth=3;cx.beginPath();cx.moveTo(px(-DMN.half),py(0));cx.lineTo(px(DMN.half),py(0));cx.stroke();cx.fillStyle='#fff';cx.font='11px sans-serif';cx.fillText('DAM',px(0)+8,py(0)-6)}
+    else{cx.fillStyle='rgba(90,90,95,.75)';cx.fillRect(px(-CITY),py(-CITY),px(CITY)-px(-CITY),py(CITY)-py(-CITY))}
     cx.fillStyle='#4a2a1a';for(const[vx,vz]of villages){cx.beginPath();cx.arc(px(vx),py(vz),3,0,6.283);cx.fill()}
     if(best){const bx=px(best.x),by=py(best.z);cx.fillStyle='#ffd250';cx.strokeStyle='#000';cx.lineWidth=1;cx.beginPath();for(let q=0;q<10;q++){const rr=q%2?3.5:8,an=q/10*6.2832-1.5708;cx.lineTo(bx+Math.cos(an)*rr,by+Math.sin(an)*rr)}cx.closePath();cx.fill();cx.stroke()}
     const x=px(SP0.x),y=py(SP0.z);cx.strokeStyle='#fff';cx.lineWidth=2;cx.beginPath();cx.arc(x,y,7,0,6.283);cx.moveTo(x-12,y);cx.lineTo(x+12,y);cx.moveTo(x,y-12);cx.lineTo(x,y+12);cx.stroke();
     cx.strokeStyle='#000';cx.lineWidth=1;cx.beginPath();cx.arc(x,y,8.5,0,6.283);cx.stroke();
     $('psV').textContent=`E ${Math.round(SP0.x)} · N ${Math.round(-SP0.z)} · ${Math.round(th(SP0.x,SP0.z))} m high (map range ${Math.round(hmin)}–${Math.round(hmax)} m)`}
-  const pick=e=>{const r=cv.getBoundingClientRect();SP0.x=clamp(Math.round(((e.clientX-r.left)/r.width*2-1)*R/10)*10,-R,R);SP0.z=clamp(Math.round(((e.clientY-r.top)/r.height*2-1)*R/10)*10,-R,R);
-    try{localStorage.setItem('flaknight-pos',JSON.stringify(SP0))}catch(x){}draw()};
+  const pick=e=>{const r=cv.getBoundingClientRect();SP0.x=clamp(MCX+Math.round(((e.clientX-r.left)/r.width*2-1)*R/10)*10,MCX-R,MCX+R);SP0.z=clamp(MCZ+Math.round(((e.clientY-r.top)/r.height*2-1)*R/10)*10,MCZ-R,MCZ+R);
+    try{localStorage.setItem(SPK,JSON.stringify(SP0))}catch(x){}draw()};
   let down=false;cv.addEventListener('pointerdown',e=>{down=true;cv.setPointerCapture(e.pointerId);pick(e)});
   cv.addEventListener('pointermove',e=>{if(down)pick(e)});cv.addEventListener('pointerup',()=>down=false);cv.addEventListener('pointercancel',()=>down=false);
-  SP0.x=clamp(SP0.x,-R,R);SP0.z=clamp(SP0.z,-R,R);draw();setTimeout(findBest,50);
+  SP0.x=clamp(SP0.x,MCX-R,MCX+R);SP0.z=clamp(SP0.z,MCZ-R,MCZ+R);$('psLeg').innerHTML=DAM?`${Math.round(2*R/1000)} × ${Math.round(2*R/1000)} km · shading shows relief, lines every 20 m of height · blue = reservoir, white bar = dam · north is up · gold star = best overview · <b>Viewshed</b>: green spots see much of the low airspace, red little · <b>Dead ground</b>: dark areas are hidden from your position (a 30 m missile can hide there)`:$('psLeg').innerHTML;draw();setTimeout(findBest,50);
 }
 /* ================= loop ================= */
 layout();setTOD(todKey);applyMode();

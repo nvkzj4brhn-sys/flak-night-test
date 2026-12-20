@@ -174,9 +174,9 @@ body.playing #dbtn{display:flex}
     <div class="tod g3" id="vfxSel"></div>
     <p class="ol">Kill cam · gun-camera replay of every kill in view, picture in picture</p>
     <div class="tod g3" id="kcSel"></div>
-    <p class="ol">Your position · east/west <b id="psXV">0</b> m, north/south <b id="psZV">1250</b> m (city lies near 0, 0)</p>
-    <input type="range" id="psX" min="-1500" max="1500" step="50" value="0" aria-label="Start position east-west">
-    <input type="range" id="psZ" min="-1500" max="1800" step="50" value="1250" aria-label="Start position north-south">
+    <p class="ol">Your position · tap or drag on the map to place your gun · <b id="psV"></b></p>
+    <canvas id="psMap" width="300" height="300" aria-label="Terrain map, tap to choose start position" style="width:100%;max-width:340px;aspect-ratio:1;display:block;border:1px solid rgba(120,255,100,.5);touch-action:none;cursor:crosshair"></canvas>
+    <p class="ol" style="font-size:11px">Shading shows relief, lines every 10 m of height · grey square = city, dots = villages · north is up</p>
     <p class="ol">Second emplacement, AI crewed · N places it at the crosshair (Y / FREE: anywhere you look, no limits), C switches</p>
     <div class="tod g5x" id="emSel"></div>
     <details id="wopt"><summary>Wave options</summary>
@@ -2823,8 +2823,31 @@ $('kcSel').innerHTML=KCMODES.map((l,i)=>`<button data-i="${i}" aria-pressed="${i
 $('kcSel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;kcM=+b.dataset.i;try{localStorage.setItem('flaknight-kc',kcM)}catch(x){}$('kcSel').querySelectorAll('button').forEach(q=>q.setAttribute('aria-pressed',+q.dataset.i===kcM))});
 /* chosen start position of the player's gun */
 const SP0={x:0,z:1250};try{const v=JSON.parse(localStorage.getItem('flaknight-pos'));if(v&&isFinite(v.x)&&isFinite(v.z)){SP0.x=v.x;SP0.z=v.z}}catch(e){}
-for(const k of['X','Z']){const el=$('ps'+k),a=k.toLowerCase();el.value=SP0[a];$('ps'+k+'V').textContent=SP0[a];
-  el.addEventListener('input',()=>{SP0[a]=+el.value;$('ps'+k+'V').textContent=el.value;try{localStorage.setItem('flaknight-pos',JSON.stringify(SP0))}catch(x){}})}
+{
+  const cv=$('psMap'),cx=cv.getContext('2d'),N=150,R=3000,hs=new Float32Array(N*N);let hmin=1e9,hmax=-1e9;
+  const wx=i=>(i+.5)/N*2*R-R,wz=j=>R-(j+.5)/N*2*R; /* north (-z) is up: row 0 = z -R */
+  for(let j=0;j<N;j++)for(let i=0;i<N;i++){const h=th(wx(i),-wz(j));hs[j*N+i]=h;if(h<hmin)hmin=h;if(h>hmax)hmax=h}
+  const img=cx.createImageData(N,N),ramp=[[0,[86,120,70]],[.25,[150,160,90]],[.5,[190,170,110]],[.75,[150,110,80]],[1,[240,238,230]]];
+  const col=t=>{for(let k=1;k<ramp.length;k++)if(t<=ramp[k][0]){const f=(t-ramp[k-1][0])/(ramp[k][0]-ramp[k-1][0]),A=ramp[k-1][1],B=ramp[k][1];return A.map((v,c)=>v+(B[c]-v)*f)}return ramp[4][1]};
+  for(let j=0;j<N;j++)for(let i=0;i<N;i++){const h=hs[j*N+i],t=(h-hmin)/Math.max(1,hmax-hmin),c=col(Math.pow(t,.7));
+    const hl=hs[j*N+Math.max(0,i-1)],hr=hs[j*N+Math.min(N-1,i+1)],hu=hs[Math.max(0,j-1)*N+i],hd=hs[Math.min(N-1,j+1)*N+i];
+    let sh=1+clamp(((hl-hr)+(hu-hd))*.12,-.45,.45); /* light from the north-west */
+    const lv=Math.floor(h/10),edge=lv!==Math.floor(hl/10)||lv!==Math.floor(hu/10);if(edge)sh*=.72;
+    const o=(j*N+i)*4;img.data[o]=clamp(c[0]*sh,0,255);img.data[o+1]=clamp(c[1]*sh,0,255);img.data[o+2]=clamp(c[2]*sh,0,255);img.data[o+3]=255}
+  const base=document.createElement('canvas');base.width=base.height=N;base.getContext('2d').putImageData(img,0,0);
+  const px=x=>(x+R)/(2*R)*cv.width,py=z=>(z+R)/(2*R)*cv.height;
+  function draw(){cx.imageSmoothingEnabled=true;cx.drawImage(base,0,0,cv.width,cv.height);
+    cx.fillStyle='rgba(90,90,95,.75)';cx.fillRect(px(-CITY),py(-CITY),px(CITY)-px(-CITY),py(CITY)-py(-CITY));
+    cx.fillStyle='#4a2a1a';for(const[vx,vz]of villages){cx.beginPath();cx.arc(px(vx),py(vz),3,0,6.283);cx.fill()}
+    const x=px(SP0.x),y=py(SP0.z);cx.strokeStyle='#fff';cx.lineWidth=2;cx.beginPath();cx.arc(x,y,7,0,6.283);cx.moveTo(x-12,y);cx.lineTo(x+12,y);cx.moveTo(x,y-12);cx.lineTo(x,y+12);cx.stroke();
+    cx.strokeStyle='#000';cx.lineWidth=1;cx.beginPath();cx.arc(x,y,8.5,0,6.283);cx.stroke();
+    $('psV').textContent=`E ${Math.round(SP0.x)} · N ${Math.round(-SP0.z)} · ${Math.round(th(SP0.x,SP0.z))} m high (map range ${Math.round(hmin)}–${Math.round(hmax)} m)`}
+  const pick=e=>{const r=cv.getBoundingClientRect();SP0.x=clamp(Math.round(((e.clientX-r.left)/r.width*2-1)*R/10)*10,-R,R);SP0.z=clamp(Math.round(((e.clientY-r.top)/r.height*2-1)*R/10)*10,-R,R);
+    try{localStorage.setItem('flaknight-pos',JSON.stringify(SP0))}catch(x){}draw()};
+  let down=false;cv.addEventListener('pointerdown',e=>{down=true;cv.setPointerCapture(e.pointerId);pick(e)});
+  cv.addEventListener('pointermove',e=>{if(down)pick(e)});cv.addEventListener('pointerup',()=>down=false);cv.addEventListener('pointercancel',()=>down=false);
+  SP0.x=clamp(SP0.x,-R,R);SP0.z=clamp(SP0.z,-R,R);draw();
+}
 /* ================= loop ================= */
 layout();setTOD(todKey);applyMode();
 $('load').textContent='';

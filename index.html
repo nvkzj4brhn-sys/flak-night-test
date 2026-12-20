@@ -87,7 +87,7 @@ body.playing #dbtn{display:flex}
   <div class="r" id="bc"></div>
 </div>
 <div id="dbtn"><button id="pauseBtn">PAUSE</button><button id="muteBtn">SND ON</button></div>
-<div id="tbtn"><button id="bTrk" class="pri" aria-pressed="false">TRACK</button><button id="bWpn" class="pri" aria-pressed="false">WPN<small id="tWpn">GUN</small></button><button id="bZin">ZOOM +</button><button id="bZout">ZOOM −</button><button id="bAmmo">AMMO<small id="tAmmo">STD</small></button><button id="bMode">MODE<small id="tMode">IR WHT</small></button><button id="bPol" class="lo">GAIN</button><button id="bBrt" class="lo">BRT</button><button id="bEmP" class="em">2ND GUN<small id="tEmP">PLACE</small></button><button id="bEmS" class="em" disabled>SWAP<small>GUNS</small></button></div>
+<div id="tbtn"><button id="bTrk" class="pri" aria-pressed="false">TRACK</button><button id="bWpn" class="pri" aria-pressed="false">WPN<small id="tWpn">GUN</small></button><button id="bZin">ZOOM +</button><button id="bZout">ZOOM −</button><button id="bRate">RATE<small id="tRate">500</small></button><button id="bAmmo">AMMO<small id="tAmmo">STD</small></button><button id="bMode">MODE<small id="tMode">IR WHT</small></button><button id="bPol" class="lo">GAIN</button><button id="bBrt" class="lo">BRT</button><button id="bEmP" class="em">2ND GUN<small id="tEmP">PLACE</small></button><button id="bEmS" class="em" disabled>SWAP<small>GUNS</small></button></div>
 <button id="fire" aria-label="Fire">FIRE</button>
 <div id="stick"><div id="knob"></div></div>
 
@@ -116,7 +116,7 @@ body.playing #dbtn{display:flex}
     <div class="tod" id="tod"></div>
     <div class="tod" id="wxSel"></div>
     <div class="tod g3" id="gunSel"></div>
-    <p class="ol">Twin 35 rate of fire · V in game</p>
+    <p class="ol">Twin 35 rate of fire, standard and Starburst · V or RATE button in game</p>
     <div class="tod" id="twSel"></div>
     <p class="ol">Revolver 35 Starburst rate · V in game</p>
     <div class="tod g3" id="sbrSel"></div>
@@ -1344,7 +1344,7 @@ const SBR=[['SLOW',600],['MEDIUM',900],['FAST',1100]];let fbL=0,cutV=0,cutP=0;tr
 const FBK=[0,.4,.7,1],FBN=['OFF','LOW','MEDIUM','HIGH'];let twr=1;try{const v=+localStorage.getItem('flaknight-twr');if(v>=0&&v<4)twr=v|0}catch(e){}
 const TWR=[400,500,600,800];GUNS.tw35.rate=TWR[twr]/60;
 let sbr=0;try{const v=+localStorage.getItem('flaknight-sbr');if(v>=0&&v<3)sbr=v|0}catch(e){}
-const fireRate=(G,stb)=>stb?(G.id==='rev'?SBR[sbr][1]/60:G.rate*.5):G.rate;
+const fireRate=(G,stb)=>stb?(G.id==='rev'?SBR[sbr][1]/60:G.id==='tw35'?G.rate:G.rate*.5):G.rate;
 function drawSbr(){$('sbrSel').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',i===sbr))}
 function drawTwr(){$('twSel').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',i===twr))}
 function setTwr(i){twr=(i+4)%4;GUNS.tw35.rate=TWR[twr]/60;try{localStorage.setItem('flaknight-twr',twr)}catch(e){}drawTwr();if(state==='play'){msg(`TWIN 35  ${TWR[twr]} RPM`,1.8);sBeep(1000+twr*150,.05)}}
@@ -1565,6 +1565,7 @@ $('sbrSel').innerHTML=SBR.map(([l,r],i)=>`<button data-i="${i}" aria-pressed="${
 $('fbR').value=fbL;$('fbV').textContent=FBN[fbL];
 $('fbR').addEventListener('input',e=>{fbL=+e.target.value;$('fbV').textContent=FBN[fbL];try{localStorage.setItem('flaknight-fb',fbL)}catch(x){}});
 $('sbrSel').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setSbr(+b.dataset.i)});
+$('bRate').onclick=()=>{if(gunKey==='tw35')setTwr(twr+1);else if(gunKey==='rev')setSbr(sbr+1)};
 $('bWpn').onclick=()=>setWpn(S.wpn==='sam'?'gun':'sam');$('bEmP').onclick=()=>emPlace();$('bEmS').onclick=()=>emSwap();$('bTrk').onclick=()=>toggleTrack();{let hT=0,held=false;const bA=$('bAmmo');bA.addEventListener('pointerdown',()=>{held=false;clearTimeout(hT);hT=setTimeout(()=>{held=true;setSbr(sbr+1)},450)});const cl=()=>clearTimeout(hT);bA.addEventListener('pointerup',cl);bA.addEventListener('pointercancel',cl);bA.addEventListener('pointerleave',cl);bA.onclick=()=>{if(held){held=false;return}setAmmo(S.at==='STB'?'STD':'STB')}}$('bZin').onclick=()=>zoom(1);$('bZout').onclick=()=>zoom(-1);$('bMode').onclick=()=>setSensorMode(S.sm+1);$('bPol').onclick=cycGain;$('bBrt').onclick=cycBrt;
 addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Space'){e.preventDefault();inp.fireK=true}
   if(e.repeat)return;
@@ -2021,8 +2022,8 @@ let lastTxt={};const setT=(id,t)=>{if(lastTxt[id]!==t){lastTxt[id]=t;$(id).textC
 function proj(p){tD.copy(p).project(camera);if(tD.z>1)return null;const dz=finU.uDZ.value;return[(tD.x*dz+1)/2*BX.w,(1-tD.y*dz)/2*BX.h]}
 const tbs=[];for(let i=0;i<18;i++){const d=document.createElement('div');d.className='tb';d.innerHTML='<span></span>';$('tbs').appendChild(d);tbs.push(d)}
 const DETR={b:9000,f:8000};let sweep=0,sweepP=0;
-let tbK='';function tbState(){if(!isTouch)return;const em=EM.on&&EM.alive,k=[!!S.trk,S.wpn,SAM.ready,S.at,sbr,gunKey,EM.gk,MODES[S.sm].lab,emKey,EM.on,EM.alive,EM.lost,EM.setup>0].join();if(k===tbK)return;tbK=k;
-  $('bTrk').setAttribute('aria-pressed',!!S.trk);$('bWpn').setAttribute('aria-pressed',S.wpn==='sam');$('tWpn').textContent=S.wpn==='sam'?'SAM '+SAM.ready:'GUN';$('bTrk').textContent=S.trk?'DROP TRACK':'TRACK';const rv=gunKey==='rev'||EM.on&&EM.gk==='rev';$('tAmmo').textContent=S.at==='STB'?(rv?'STB '+SBR[sbr][1]:'STARBURST'):'STD';$('bAmmo').setAttribute('aria-pressed',S.at==='STB');
+let tbK='';function tbState(){if(!isTouch)return;const em=EM.on&&EM.alive,k=[twr,!!S.trk,S.wpn,SAM.ready,S.at,sbr,gunKey,EM.gk,MODES[S.sm].lab,emKey,EM.on,EM.alive,EM.lost,EM.setup>0].join();if(k===tbK)return;tbK=k;
+  $('tRate').textContent=gunKey==='tw35'?TWR[twr]:gunKey==='rev'?SBR[sbr][1]:'—';$('bRate').disabled=gunKey!=='tw35'&&gunKey!=='rev';$('bTrk').setAttribute('aria-pressed',!!S.trk);$('bWpn').setAttribute('aria-pressed',S.wpn==='sam');$('tWpn').textContent=S.wpn==='sam'?'SAM '+SAM.ready:'GUN';$('bTrk').textContent=S.trk?'DROP TRACK':'TRACK';const rv=gunKey==='rev'||EM.on&&EM.gk==='rev';$('tAmmo').textContent=S.at==='STB'?(rv?'STB '+SBR[sbr][1]:'STARBURST'):'STD';$('bAmmo').setAttribute('aria-pressed',S.at==='STB');
   $('tMode').textContent=MODES[S.sm].lab;document.body.classList.toggle('no2',emKey==='none'&&!EM.on);
   $('tEmP').textContent=EM.lost?'LOST':em?'MOVE':'PLACE';$('bEmP').disabled=EM.lost;$('bEmS').disabled=!em||EM.setup>0}
 function hud(dt){tbState();

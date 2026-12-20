@@ -92,7 +92,7 @@ body.playing #dbtn{display:flex}
   <div id="kc"><span class="kh"></span><span class="kt"></span><span class="kf"></span></div>
 </div>
 <div id="dbtn"><button id="pauseBtn">PAUSE</button><button id="muteBtn">SND ON</button></div>
-<div id="tbtn"><button id="bTrk" class="pri" aria-pressed="false">TRACK</button><button id="bWpn" class="pri" aria-pressed="false">WPN<small id="tWpn">GUN</small></button><button id="bZin">ZOOM +</button><button id="bZout">ZOOM −</button><button id="bRate">RATE<small id="tRate">500</small></button><button id="bAmmo">AMMO<small id="tAmmo">STD</small></button><button id="bMode">MODE<small id="tMode">IR WHT</small></button><button id="bPol" class="lo">GAIN</button><button id="bBrt" class="lo">BRT</button><button id="bEmP" class="em">2ND GUN<small id="tEmP">PLACE</small></button><button id="bEmF" class="em" aria-pressed="false">FREE<small id="tEmF">OFF</small></button><button id="bEmS" class="em" disabled>SWAP<small>GUNS</small></button></div>
+<div id="tbtn"><button id="bTrk" class="pri" aria-pressed="false">TRACK</button><button id="bWpn" class="pri" aria-pressed="false">WPN<small id="tWpn">GUN</small></button><button id="bZin">ZOOM +</button><button id="bZout">ZOOM −</button><button id="bRate">RATE<small id="tRate">500</small></button><button id="bAmmo">AMMO<small id="tAmmo">STD</small></button><button id="bMode">MODE<small id="tMode">IR WHT</small></button><button id="bPol" class="lo">GAIN</button><button id="bBrt" class="lo">BRT</button><button id="bEmP" class="em">2ND GUN<small id="tEmP">PLACE</small></button><button id="bMov" class="em">MOVE<small>ME</small></button><button id="bEmF" class="em" aria-pressed="false">FREE<small id="tEmF">OFF</small></button><button id="bEmS" class="em" disabled>SWAP<small>GUNS</small></button></div>
 <button id="fire" aria-label="Fire">FIRE</button>
 <div id="stick"><div id="knob"></div></div>
 
@@ -203,8 +203,8 @@ const $=id=>document.getElementById(id);
 const isTouch=matchMedia('(pointer:coarse)').matches||(navigator.maxTouchPoints>1&&!matchMedia('(pointer:fine)').matches);
 document.body.classList.toggle('touch',isTouch);
 $('keys').innerHTML=(isTouch
-  ?[['Left stick','aim gun'],['Tap a box','lock target'],['Drag image','fine aim'],['TRK','lock nearest'],['WPN','gun / SAM'],['Tap radar','cue a contact'],['FIRE','hold'],['ZOOM · MODE · GAIN · BRT','sensor'],['AMMO','Starburst / standard'],['Hold AMMO','revolver Starburst rate'],['2ND','place 2nd gun at crosshair'],['FREE','place anywhere you look'],['SWAP','switch guns']]
-  :[['Mouse / WASD','aim'],['Click / Space','fire'],['Right-click / T','lock'],['R','next target'],['Wheel / Q E','zoom'],['F','sensor mode'],['B','white / black hot'],['G H','gain / brightness'],['Z','gun / SAM'],['X','Starburst / standard'],['V','revolver Starburst rate'],['N','place 2nd gun at crosshair'],['Y','free placement on/off'],['C','switch guns'],['P','pause']]
+  ?[['Left stick','aim gun'],['Tap a box','lock target'],['Drag image','fine aim'],['TRK','lock nearest'],['WPN','gun / SAM'],['Tap radar','cue a contact'],['FIRE','hold'],['ZOOM · MODE · GAIN · BRT','sensor'],['AMMO','Starburst / standard'],['Hold AMMO','revolver Starburst rate'],['2ND','place 2nd gun at crosshair'],['FREE','place anywhere you look'],['MOVE','move my gun to crosshair'],['SWAP','switch guns']]
+  :[['Mouse / WASD','aim'],['Click / Space','fire'],['Right-click / T','lock'],['R','next target'],['Wheel / Q E','zoom'],['F','sensor mode'],['B','white / black hot'],['G H','gain / brightness'],['Z','gun / SAM'],['X','Starburst / standard'],['V','revolver Starburst rate'],['N','place 2nd gun at crosshair'],['Y','free placement on/off'],['U','move my gun to crosshair'],['C','switch guns'],['P','pause']]
 ).map(([k,v])=>`<span><b>${k}</b> ${v}</span>`).join('');
 let best=0;try{best=+localStorage.getItem('flaknight-best')||0}catch(e){}
 if(best)$('res').textContent='BEST '+best;
@@ -1971,13 +1971,13 @@ $('fbR').value=fbL;$('fbV').textContent=FBN[fbL];
 $('fbR').addEventListener('input',e=>{fbL=+e.target.value;$('fbV').textContent=FBN[fbL];try{localStorage.setItem('flaknight-fb',fbL)}catch(x){}});
 $('sbrSel').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setSbr(+b.dataset.i)});
 $('bRate').onclick=()=>{if(gunKey==='tw35')setTwr(twr+1);else if(gunKey==='rev')setSbr(sbr+1)};
-$('bWpn').onclick=()=>setWpn(S.wpn==='sam'?'gun':'sam');$('bEmP').onclick=()=>emPlace();$('bEmS').onclick=()=>emSwap();$('bEmF').onclick=()=>emFreeToggle();$('bTrk').onclick=()=>toggleTrack();{let hT=0,held=false;const bA=$('bAmmo');bA.addEventListener('pointerdown',()=>{held=false;clearTimeout(hT);hT=setTimeout(()=>{held=true;setSbr(sbr+1)},450)});const cl=()=>clearTimeout(hT);bA.addEventListener('pointerup',cl);bA.addEventListener('pointercancel',cl);bA.addEventListener('pointerleave',cl);bA.onclick=()=>{if(held){held=false;return}setAmmo(S.at==='STB'?'STD':'STB')}}$('bZin').onclick=()=>zoom(1);$('bZout').onclick=()=>zoom(-1);$('bMode').onclick=()=>setSensorMode(S.sm+1);$('bPol').onclick=cycGain;$('bBrt').onclick=cycBrt;
+$('bWpn').onclick=()=>setWpn(S.wpn==='sam'?'gun':'sam');$('bEmP').onclick=()=>emPlace();$('bEmS').onclick=()=>emSwap();$('bEmF').onclick=()=>emFreeToggle();$('bMov').onclick=()=>moveSelf();$('bTrk').onclick=()=>toggleTrack();{let hT=0,held=false;const bA=$('bAmmo');bA.addEventListener('pointerdown',()=>{held=false;clearTimeout(hT);hT=setTimeout(()=>{held=true;setSbr(sbr+1)},450)});const cl=()=>clearTimeout(hT);bA.addEventListener('pointerup',cl);bA.addEventListener('pointercancel',cl);bA.addEventListener('pointerleave',cl);bA.onclick=()=>{if(held){held=false;return}setAmmo(S.at==='STB'?'STD':'STB')}}$('bZin').onclick=()=>zoom(1);$('bZout').onclick=()=>zoom(-1);$('bMode').onclick=()=>setSensorMode(S.sm+1);$('bPol').onclick=cycGain;$('bBrt').onclick=cycBrt;
 addEventListener('keydown',e=>{if(TV.open){tvKey(e);return}keys[e.code]=true;if(e.code==='Space'){e.preventDefault();inp.fireK=true}
   if(e.repeat)return;
   if(e.code==='KeyP'||e.code==='Escape'){state==='play'?pause():state==='paused'&&resume()}
   if(state!=='play')return;
   if(e.code==='KeyM')toggleMute();if(e.code==='KeyT')toggleTrack();if(e.code==='KeyR')cycleTrack();if(e.code==='KeyE')zoom(1);if(e.code==='KeyQ')zoom(-1);
-  if(e.code==='KeyF')setSensorMode(S.sm+1);if(e.code==='KeyG')cycGain();if(e.code==='KeyH')cycBrt();if(e.code==='KeyX')setAmmo(S.at==='STB'?'STD':'STB');if(e.code==='KeyB'&&S.sm<2)setSensorMode(1-S.sm);if(e.code==='KeyV'){if(gunKey==='tw35')setTwr(twr+1);else setSbr(sbr+1)}if(e.code==='KeyZ')setWpn(S.wpn==='sam'?'gun':'sam');if(e.code==='KeyN')emPlace();if(e.code==='KeyY')emFreeToggle();if(e.code==='KeyC')emSwap();});
+  if(e.code==='KeyF')setSensorMode(S.sm+1);if(e.code==='KeyG')cycGain();if(e.code==='KeyH')cycBrt();if(e.code==='KeyX')setAmmo(S.at==='STB'?'STD':'STB');if(e.code==='KeyB'&&S.sm<2)setSensorMode(1-S.sm);if(e.code==='KeyV'){if(gunKey==='tw35')setTwr(twr+1);else setSbr(sbr+1)}if(e.code==='KeyZ')setWpn(S.wpn==='sam'?'gun':'sam');if(e.code==='KeyN')emPlace();if(e.code==='KeyY')emFreeToggle();if(e.code==='KeyU')moveSelf();if(e.code==='KeyC')emSwap();});
 addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='Space')inp.fireK=false});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;inp.fireK=inp.fireM=inp.fireB=false;inp.ax=inp.ay=0;if(state==='play')pause()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play')pause()});
@@ -2110,6 +2110,20 @@ function emPlace(){
   Object.assign(EM,{on:true,alive:true,x:hx,z:hz,hd:Math.atan2(-(hx-P.x),-(hz-P.z)),setup:moving?8:5,tgt:null,burst:0,rest:0,spin:0,shotT:0,firing:false});
   EM.yaw=EM.hd;EM.pitch=.1;EM.vy=EM.vp=0;emMats(false);tA.set(hx,th(hx,hz),hz);rec('em',tA,{});
   msg(`2ND GUN ${moving?'RELOCATING':'EMPLACING'}   ${GUNS[EM.gk].lab}   ${Math.round(Math.hypot(hx-P.x,hz-P.z))} M`,2.5);sBeep(900,.08);if(AC_&&!muted)clunk(AC_.currentTime,.5)}
+
+/* relocate the player's own gun to the ground under the crosshair; the sensor feed is cut while the vehicle repositions */
+function moveSelf(){
+  if(state!=='play')return;
+  const cp=camera.position;camera.getWorldDirection(tB);let hx=0,hz=0,hit=false;
+  const rMin=emFree?4:15,rMax=emFree?8000:1600,rStep=emFree?4:2.5;
+  for(let r=rMin;r<=rMax;r+=rStep){const x=cp.x+tB.x*r,y=cp.y+tB.y*r,z=cp.z+tB.z*r;if(y<=groundAt(x,z)){hx=x;hz=z;hit=true;break}}
+  if(!hit){msg('NO GROUND UNDER CROSSHAIR   aim lower',2);sBeep(400,.1);return}
+  const slope=Math.abs(th(hx+4,hz)-th(hx-4,hz))+Math.abs(th(hx,hz+4)-th(hx,hz-4));
+  if(!emFree&&(bldAt(hx,hz)||slope>5)){msg('CANNOT MOVE THERE',1.6);sBeep(400,.1);return}
+  if(EM.on&&EM.alive&&Math.hypot(hx-EM.x,hz-EM.z)<12){msg('2ND GUN IS THERE',1.6);sBeep(400,.1);return}
+  const d=Math.round(Math.hypot(hx-P.x,hz-P.z));
+  P.x=hx;P.z=hz;S.trk=null;S.lead=null;S.feed=Math.max(S.feed,3+Math.min(5,d/400));glitch=Math.max(glitch,.8);S.agc=1;
+  msg(`MOVING   ${d} M   GUN READY IN ${Math.ceil(S.feed)} S`,2.5);sBeep(900,.08);if(AC_&&!muted)clunk(AC_.currentTime,.5)}
 
 function emSwap(forced){
   if(state!=='play')return;

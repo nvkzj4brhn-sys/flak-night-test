@@ -116,6 +116,8 @@ body.playing #dbtn{display:flex}
     <div class="tod" id="tod"></div>
     <div class="tod" id="wxSel"></div>
     <div class="tod g3" id="gunSel"></div>
+    <p class="ol">Twin 35 rate of fire · V in game</p>
+    <div class="tod" id="twSel"></div>
     <p class="ol">Revolver 35 Starburst rate · V in game</p>
     <div class="tod g3" id="sbrSel"></div>
     <p class="ol">Firing feedback · camera shake and feed cut-outs on gun and missile fire: <b id="fbV">OFF</b></p>
@@ -1133,6 +1135,7 @@ function spatial(x,y,z,ref,wet){
    pressure tail, then bolt and feed. Each gun has its own weight; every shot is varied. */
 const SHOT={quad:{s0:118,s1:42,sd:.1,bf:270,bd:.09,cd:.035,bl:.22,lv:.95,dk:.22},
   rev:{s0:88,s1:31,sd:.17,bf:210,bd:.15,cd:.05,bl:.42,lv:1.15,dk:.38},
+  tw35:{s0:84,s1:29,sd:.19,bf:195,bd:.16,cd:.052,bl:.46,lv:1.18,dk:.4},
   gun57:{s0:64,s1:22,sd:.42,bf:150,bd:.32,cd:.08,bl:1.4,lv:1.45,dk:.8}};
 /* one report's layers, written to any destination: used live and to pre-render the samples below */
 function vShot(P,dest,t){const v=rnd(.88,1.1)*P.lv,p=rnd(.94,1.06),W=()=>AU.white[Math.random()*4|0];
@@ -1333,13 +1336,18 @@ const GUNS={
   quad:{id:'quad',lab:'QUAD 23',rate:40,mv:980,mag:640,reload:7,heat:.0055,spread:.0012,dmg:1,kick:1,barrels:4,sbR:12,sbD:.8,sbCost:2,trEvery:3,fN:140,fD:.7,fL:9},
   gat:{id:'gat',lab:'GATLING',rate:66,mv:1030,mag:1200,reload:9,heat:.0034,spread:.0019,dmg:.75,kick:.45,barrels:1,sbR:9,sbD:.55,sbCost:2,trEvery:5,spinUp:.65,fN:100,fD:.55,fL:7},
   rev:{id:'rev',lab:'REVOLVER 35',rate:1000/60,mv:1060,mag:252,reload:6,heat:.012,spread:.0007,dmg:2.1,kick:2.2,barrels:1,sbR:15,sbD:1.3,sbCost:1,trEvery:2,fN:400,fD:1,fL:15},
+  tw35:{id:'tw35',lab:'TWIN 35',rate:500/60,mv:1050,mag:500,reload:8,heat:.0075,spread:.0009,dmg:1.9,kick:1.7,barrels:2,sbR:14,sbD:1.1,sbCost:1,trEvery:3,fN:300,fD:.9,fL:13},
   gun57:{id:'gun57',lab:'57 mm SLOW',rate:1.15,mv:1180,mag:48,reload:10,heat:.025,spread:.00035,dmg:6.5,kick:4.8,barrels:1,sbR:18,sbD:2.2,sbCost:1,trEvery:1,fN:600,fD:1.3,fL:20}};
 let GUN=GUNS.quad,AMMO=GUN.mag,gunKey='quad';
 /* Starburst fires at half rate, except the 35 mm revolver, whose Starburst rate is selectable (menu, V, or hold AMMO) */
 const SBR=[['SLOW',600],['MEDIUM',900],['FAST',1100]];let fbL=0,cutV=0,cutP=0;try{const v=+localStorage.getItem('flaknight-fb');if(v>=0&&v<4)fbL=v|0}catch(e){}
-const FBK=[0,.4,.7,1],FBN=['OFF','LOW','MEDIUM','HIGH'];let sbr=0;try{const v=+localStorage.getItem('flaknight-sbr');if(v>=0&&v<3)sbr=v|0}catch(e){}
+const FBK=[0,.4,.7,1],FBN=['OFF','LOW','MEDIUM','HIGH'];let twr=1;try{const v=+localStorage.getItem('flaknight-twr');if(v>=0&&v<4)twr=v|0}catch(e){}
+const TWR=[400,500,600,800];GUNS.tw35.rate=TWR[twr]/60;
+let sbr=0;try{const v=+localStorage.getItem('flaknight-sbr');if(v>=0&&v<3)sbr=v|0}catch(e){}
 const fireRate=(G,stb)=>stb?(G.id==='rev'?SBR[sbr][1]/60:G.rate*.5):G.rate;
 function drawSbr(){$('sbrSel').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',i===sbr))}
+function drawTwr(){$('twSel').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',i===twr))}
+function setTwr(i){twr=(i+4)%4;GUNS.tw35.rate=TWR[twr]/60;try{localStorage.setItem('flaknight-twr',twr)}catch(e){}drawTwr();if(state==='play'){msg(`TWIN 35  ${TWR[twr]} RPM`,1.8);sBeep(1000+twr*150,.05)}}
 function setSbr(i){sbr=(i+3)%3;try{localStorage.setItem('flaknight-sbr',sbr)}catch(e){}drawSbr();if(state==='play'){msg(`REVOLVER STARBURST  ${SBR[sbr][0]}  ${SBR[sbr][1]} RPM`,1.8);sBeep(1000+sbr*200,.05)}}
 let gunPick='quad';
 function setGun(k){gunKey=k;GUN=GUNS[k];AMMO=GUN.mag;BS=GUN.mv}
@@ -1551,6 +1559,8 @@ const stkUp=e=>{if(e.pointerId!==stkId)return;stkId=null;inp.ax=inp.ay=0;knob.st
 stk.addEventListener('pointerup',stkUp);stk.addEventListener('pointercancel',stkUp);
 const fb=$('fire');fb.addEventListener('pointerdown',e=>{e.preventDefault();inp.fireB=true;fb.classList.add('on');try{fb.setPointerCapture(e.pointerId)}catch(_){}});
 const fup=()=>{inp.fireB=false;fb.classList.remove('on')};fb.addEventListener('pointerup',fup);fb.addEventListener('pointercancel',fup);
+$('twSel').innerHTML=TWR.map((r,i)=>`<button data-i="${i}" aria-pressed="${i===twr}">${r} RPM</button>`).join('');
+$('twSel').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setTwr(+b.dataset.i)});
 $('sbrSel').innerHTML=SBR.map(([l,r],i)=>`<button data-i="${i}" aria-pressed="${i===sbr}">${l} ${r}</button>`).join('');
 $('fbR').value=fbL;$('fbV').textContent=FBN[fbL];
 $('fbR').addEventListener('input',e=>{fbL=+e.target.value;$('fbV').textContent=FBN[fbL];try{localStorage.setItem('flaknight-fb',fbL)}catch(x){}});
@@ -1561,7 +1571,7 @@ addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Space'){e.preventD
   if(e.code==='KeyP'||e.code==='Escape'){state==='play'?pause():state==='paused'&&resume()}
   if(state!=='play')return;
   if(e.code==='KeyM')toggleMute();if(e.code==='KeyT')toggleTrack();if(e.code==='KeyR')cycleTrack();if(e.code==='KeyE')zoom(1);if(e.code==='KeyQ')zoom(-1);
-  if(e.code==='KeyF')setSensorMode(S.sm+1);if(e.code==='KeyG')cycGain();if(e.code==='KeyH')cycBrt();if(e.code==='KeyX')setAmmo(S.at==='STB'?'STD':'STB');if(e.code==='KeyB'&&S.sm<2)setSensorMode(1-S.sm);if(e.code==='KeyV')setSbr(sbr+1);if(e.code==='KeyZ')setWpn(S.wpn==='sam'?'gun':'sam');if(e.code==='KeyN')emPlace();if(e.code==='KeyC')emSwap();});
+  if(e.code==='KeyF')setSensorMode(S.sm+1);if(e.code==='KeyG')cycGain();if(e.code==='KeyH')cycBrt();if(e.code==='KeyX')setAmmo(S.at==='STB'?'STD':'STB');if(e.code==='KeyB'&&S.sm<2)setSensorMode(1-S.sm);if(e.code==='KeyV'){if(gunKey==='tw35')setTwr(twr+1);else setSbr(sbr+1)}if(e.code==='KeyZ')setWpn(S.wpn==='sam'?'gun':'sam');if(e.code==='KeyN')emPlace();if(e.code==='KeyC')emSwap();});
 addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='Space')inp.fireK=false});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;inp.fireK=inp.fireM=inp.fireB=false;inp.ax=inp.ay=0;if(state==='play')pause()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play')pause()});
@@ -1622,7 +1632,7 @@ function starburst(x,y,z,vx,vy,vz){
 }
 function fireOne(){
   if(S.ammo<=0||S.feed>0)return;S.ammo-=S.at==='STB'?GUN.sbCost:1;if(S.ammo<0)S.ammo=0;
-  const k=S.bi++%4,quad=GUN.barrels===4,side=quad?(k<2?-1:1):1,ox=quad?side*1.15:1.1,oy=quad?(k%2?-.25:.1):(GUN.id==='gat'?-.2:.05);
+  const k=S.bi++%4,quad=GUN.barrels===4,twin=GUN.barrels===2,side=quad?(k<2?-1:1):twin?(k%2?1:-1):1,ox=quad?side*1.15:twin?side*.55:1.1,oy=quad?(k%2?-.25:.1):(GUN.id==='gat'?-.2:.05);
   yawE.set(0,S.yaw,0,'YXZ');tA.set(ox,oy,0).applyEuler(yawE);tA.add(camera.position);tA.y-=.6;
   if(S.lead){tB.copy(S.lead).sub(tA).normalize()}else{camera.getWorldDirection(tB);tB.multiplyScalar(1800).add(camera.position).sub(tA).normalize()}
   const sp=GUN.spread;tB.x+=rnd(-sp,sp);tB.y+=rnd(-sp,sp);tB.z+=rnd(-sp,sp);tB.normalize().multiplyScalar(BS);
@@ -1642,7 +1652,7 @@ function hitEnemy(e,x,y,z,p){partDamage(e,p||pickPart(e),GUN.dmg,x,y,z)}
 let emKey='none';try{const k=localStorage.getItem('flaknight-2nd');if(k&&(k==='none'||GUNS[k]))emKey=k}catch(e){}
 const EM={on:false,alive:false,lost:false,x:0,z:0,hd:0,gk:'quad',hp:100,setup:0,ammo:0,reload:0,heat:0,over:false,spin:0,shotT:0,bi:0,
   yaw:0,pitch:.1,vy:0,vp:0,tgt:null,tT:0,burst:0,rest:0,firing:false,ph:rnd(0,6),smT:0};
-const EMR={quad:4800,gat:4800,rev:4800,gun57:4800};
+const EMR={tw35:4800,quad:4800,gat:4800,rev:4800,gun57:4800};
 $('emSel').innerHTML=[['none','NONE'],...Object.values(GUNS).map(g=>[g.id,g.lab.replace(' SLOW','')])].map(([k,l])=>`<button data-k="${k}" aria-pressed="${k===emKey}">${l}</button>`).join('');
 $('emSel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||state==='play'||state==='paused')return;emKey=b.dataset.k;
   try{localStorage.setItem('flaknight-2nd',emKey)}catch(x){}
@@ -1663,11 +1673,12 @@ function emModel(k){if(EMM[k])return EMM[k];
   const bl=[];
   if(k==='quad'){for(const x of[-1.45,-1.05,1.05,1.45])bl.push(ecyl(.065,2.7,x,0,-.6))}
   else if(k==='gat'){bl.push(ecyl(.3,1,0,0,-.4,.4));for(let i=0;i<6;i++){const a=i/6*Math.PI*2;bl.push(ecyl(.05,2.3,Math.cos(a)*.17,Math.sin(a)*.17,-.6))}}
+  else if(k==='tw35'){for(const x of[-.55,.55])bl.push(ecyl(.3,.8,x,0,-.3,.4),ecyl(.1,3.4,x,0,-.6),ecyl(.16,.3,x,0,-3.7))}
   else if(k==='rev'){bl.push(ecyl(.32,.9,0,0,-.3,.4),ecyl(.11,3.6,0,0,-.6),ecyl(.17,.35,0,0,-3.9))}
   else{bl.push(ecyl(.24,.8,0,0,-.3,.4),ecyl(.13,5,0,0,-.7),ecyl(.21,.5,0,0,-5.4))}
   const bm=dmesh(merge(bl),emEO,emBarIR);
   gun.position.set(0,1,-.5);gun.add(bm);tur.position.y=1.75;tur.add(tm,gun);g.add(hull,tur);g.visible=false;scene.add(g);
-  return EMM[k]={g,tur,gun,parts:[hull,tm,bm],len:k==='gun57'?6:k==='rev'?4:3.2}}
+  return EMM[k]={g,tur,gun,parts:[hull,tm,bm],len:k==='gun57'?6:k==='rev'||k==='tw35'?4:3.2}}
 function emMats(dead){for(const k in EMM)EMM[k].parts.forEach((m,i)=>dead?setMats(burnEO,burnIR,m):setMats(emEO,i===2?emBarIR:emIR,m))}
 function emShow(){for(const k in EMM)EMM[k].g.visible=false;if(!EM.on)return null;const M=emModel(EM.gk);M.g.visible=true;return M}
 function emReset(){Object.assign(EM,{on:false,alive:false,lost:false,gk:emKey==='none'?'quad':emKey,tgt:null,firing:false});emMats(false);emShow()}
@@ -1711,13 +1722,14 @@ function emWaveEnd(){if(EM.on&&EM.alive)EM.hp=Math.min(100,EM.hp+30);
    gun at limited rates and fires disciplined bursts. Its aim wanders a little, so it is good but not perfect. */
 function emFire(G,mx,my,mz,dx,dy,dz){
   const stb=S.at==='STB';EM.ammo-=stb?G.sbCost:1;if(EM.ammo<0)EM.ammo=0;EM.bi++;const sp=G.spread*1.4;let rx=0,rz=0;
+  if(G.barrels===2){const sd=(EM.bi%2?1:-1)*.55;rx=Math.cos(EM.yaw)*sd;rz=-Math.sin(EM.yaw)*sd}
   if(G.barrels===4){const k=EM.bi%4,sd=(k<2?-1:1)*1.25;rx=Math.cos(EM.yaw)*sd;rz=-Math.sin(EM.yaw)*sd}
   tC.set(dx+rnd(-sp,sp),dy+rnd(-sp,sp),dz+rnd(-sp,sp)).normalize().multiplyScalar(G.mv);
   /* Starburst: fuzed to burst at the solved intercept range, like the player's fire-control computer does */
   const fz=stb?Math.max(40,(EM.rng||4800)-G.fL*.6)/G.mv:undefined;
   addBullet(mx+rx,my,mz+rz,tC.x,tC.y,tC.z,0,rnd(5.1,5.4),EM.bi%G.trEvery===0,fz,G);
   EM.heat+=G.heat;
-  const big=G.id==='gun57'?2.2:G.id==='rev'?1.5:1;GLO.add(mx+rx,my,mz+rz,0,0,0,.05,1.6*big,2.6*big,6,4,2,2,1,.3,1,0,0,2);
+  const big=G.id==='gun57'?2.2:G.id==='rev'||G.id==='tw35'?1.5:1;GLO.add(mx+rx,my,mz+rz,0,0,0,.05,1.6*big,2.6*big,6,4,2,2,1,.3,1,0,0,2);
   if(EM.bi%(G.id==='gat'?3:G.id==='quad'?2:1)===0)sEmShot(mx,my,mz,G.id);
   if(EM.bi%4===0)SMK.add(mx+dx*3,my+dy*3,mz+dz*3,dx*6+WIND.v.x,dy*6+.6,dz*6+WIND.v.z,rnd(1.8,2.8)*big,.5,3.6,.3,.29,.28,.42,.41,.4,.28,1.4,.4,.5);
   if(EM.ammo<=0){EM.ammo=0;EM.reload=G.reload}}

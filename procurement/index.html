@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Procurement</title>
+<meta name="claude:search" content="A turn-based defence management game in which you are the acquisition officer modernising a small nation's armed forces over ten years. You set conscription policy, build garrisons, air bases, ports, depots and test ranges, run equipment programmes from market survey through field trials, contracts and deliveries, and keep fuel, ammunition and spare parts flowing by truck and rail across a regional map. Plays like a military logistics and procurement simulator or a defence-ministry tycoon game.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=Saira:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#e4dcc4,#13150f);--pan:light-dark(#f4f0e2,#1c1f16);--pan2:light-dark(#ebe5d0,#252a1d);
+--ink:light-dark(#1c1f15,#ece7d3);--mut:light-dark(#625f4a,#a5a28b);--line:light-dark(#cfc6a8,#383c2c);
+--ol:light-dark(#4b5727,#a2b463);--acc:light-dark(#bf3419,#f0613f);--ok:light-dark(#3c6a28,#8fc56a);--warn:light-dark(#a86a06,#e8a83a);
+--land:light-dark(#d3c9a6,#23261c);--sea:light-dark(#9fb6b3,#18272a);--foe:light-dark(#c7ab9b,#33231f);--ctry:light-dark(#efe7cc,#363b29);
+--band:#3a4320;--bandink:#f1ecd6}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Saira,system-ui,sans-serif;overflow-x:clip}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer;min-height:40px;border-radius:6px;border:1px solid var(--line);background:var(--pan2);padding:6px 12px;font-weight:600}
+button:hover:not(:disabled){border-color:var(--ol)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+button.sm{min-height:34px;padding:4px 10px;font-size:14px}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+select,input[type=number]{min-height:40px;border-radius:6px;border:1px solid var(--line);background:var(--pan);padding:4px 8px;font-size:16px}
+input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
+h1,h2,h3{margin:0;line-height:1.1}
+h2{font:22px 'Black Ops One',sans-serif;letter-spacing:.02em;margin:4px 0 10px}
+h3{font-size:17px;font-weight:700;margin:16px 0 8px}
+p{margin:6px 0}
+.mut{color:var(--mut)}.small{font-size:14px}.bad{color:var(--acc)}.good{color:var(--ok)}.wn{color:var(--warn)}
+header{background:var(--band);color:var(--bandink);display:flex;flex-wrap:wrap;align-items:center;gap:10px 22px;padding:10px 16px}
+.brand{font:30px/1 'Black Ops One',sans-serif;letter-spacing:.03em}
+.brand small{display:block;font:500 13px Saira,sans-serif;opacity:.75;letter-spacing:0;margin-top:4px}
+.stats{display:flex;flex-wrap:wrap;gap:6px 20px;flex:1}
+.st{line-height:1.15}
+.st b{display:block;font:20px 'Black Ops One',sans-serif;letter-spacing:.02em}
+.st span{font-size:12px;opacity:.78}
+.st.alert b{color:#ff8a6b}
+.go{display:flex;gap:8px}
+.go button{background:#f1ecd6;color:#1c1f15;border:0}
+.go button.pri{background:var(--acc);color:#fff;font-size:17px;padding:6px 18px}
+main{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);max-width:1600px;margin:0 auto}
+@media(max-width:960px){main{grid-template-columns:minmax(0,1fr)}}
+#mapwrap{padding:12px;position:relative}
+@media(min-width:961px){#mapwrap{position:sticky;top:0;align-self:start;max-height:100vh;overflow:auto}}
+@media(max-width:700px){header{gap:8px}.brand{font-size:24px}.stats{flex:1 1 100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:6px 10px}.st b{font-size:15px;white-space:nowrap}.go{flex:1 1 100%}.go button.pri{flex:1}}
+#pipe{background:var(--pan);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-top:10px}
+#pipe .pr{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:2px 8px;align-items:center;padding:5px 0;font-size:14px}
+#pipe .pr .bar{grid-column:2/4;height:6px}
+#pipe .pr .ico,#pipe .pr .bico{width:22px;height:16px;color:var(--ol)}
+#map{width:100%;height:auto;display:block;border-radius:10px;background:var(--land);touch-action:manipulation}
+#map .reg{stroke:var(--ink);stroke-opacity:.35;stroke-width:1.4;cursor:pointer;transition:fill .4s}
+#map .reg:hover{stroke-opacity:.8}
+#map .reg.on{stroke:var(--acc);stroke-opacity:1;stroke-width:3.5}
+#map text{fill:var(--ink);font-family:Saira,sans-serif;pointer-events:none}
+#map .rn{font-weight:700;font-size:17px;text-anchor:middle}
+#map .plate{fill:var(--pan);fill-opacity:.9;stroke:var(--ink);stroke-opacity:.25;pointer-events:none}
+#map .ru{font-size:13px;text-anchor:middle;fill:var(--mut)}
+#map .big{font:30px 'Black Ops One',sans-serif;opacity:.35;text-anchor:middle}
+#map use{pointer-events:none}
+#rcard{background:var(--pan);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-top:10px}
+#rcard .row{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center}
+aside{background:var(--pan);border-left:1px solid var(--line);min-height:calc(100vh - 70px)}
+@media(max-width:960px){aside{border-left:0;border-top:1px solid var(--line)}}
+.tabs{display:flex;overflow-x:auto;border-bottom:1px solid var(--line);background:var(--pan2);position:sticky;top:0;z-index:2}
+.tabs button{flex:none;border:0;border-radius:0;background:none;padding:10px 14px;min-height:46px;white-space:nowrap;border-bottom:3px solid transparent;font-weight:600;color:var(--mut)}
+.tabs button.on{color:var(--ink);border-bottom-color:var(--acc)}
+.tabs button .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--acc);margin-left:5px;vertical-align:middle}
+#panel{padding:14px 16px 40px}
+.ico{width:30px;height:20px;fill:currentColor;flex:none;vertical-align:middle}
+.bico{width:20px;height:20px;fill:currentColor;flex:none;vertical-align:middle}
+.bar{height:10px;background:var(--pan2);border-radius:5px;position:relative;overflow:hidden;border:1px solid var(--line)}
+.bar i{position:absolute;inset:0 auto 0 0;background:var(--ol);border-radius:5px}
+.bar i.lo{background:var(--acc)}.bar i.mid{background:var(--warn)}
+.cap{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:2px 10px;align-items:center;padding:8px 6px;border-bottom:1px solid var(--line);cursor:pointer;border-radius:6px}
+.cap:hover{background:var(--pan2)}
+.cap .nm{font-weight:600}
+.cap .bar{grid-column:2/4}
+.cap .ico{grid-row:1/3;color:var(--ol)}
+.headline{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:baseline;margin-bottom:8px}
+.headline .num{font:44px/1 'Black Ops One',sans-serif}
+.alerts{list-style:none;padding:0;margin:0}
+.alerts li{padding:7px 10px 7px 12px;border-left:4px solid var(--warn);background:var(--pan2);margin:5px 0;border-radius:0 6px 6px 0;font-size:15px}
+.alerts li.hi{border-left-color:var(--acc)}
+.card{border:1px solid var(--line);border-radius:10px;padding:12px;margin:10px 0;background:var(--pan)}
+.card .top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.card .top .t{font-weight:700;font-size:17px;flex:1}
+.chip{display:inline-block;font-size:13px;font-weight:600;padding:2px 9px;border-radius:20px;background:var(--pan2);border:1px solid var(--line)}
+.chip.acc{background:var(--acc);border-color:var(--acc);color:#fff}
+.chip.ol{background:var(--ol);border-color:var(--ol);color:var(--pan)}
+.cands{display:grid;gap:8px;margin-top:10px}
+.cand{border:1px solid var(--line);border-radius:8px;padding:10px;background:var(--pan2)}
+.cand .nm{font-weight:700}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:4px 12px;margin:8px 0;font-size:14px}
+.kv div span{display:block;color:var(--mut);font-size:12px}
+.kv div b{font-weight:600}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.field label{display:block;font-weight:600;font-size:14px;margin-bottom:4px}
+.field select{width:100%}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:6px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-size:12px;color:var(--mut);font-weight:600}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}
+.build{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:2px 10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.build .bico{color:var(--ol);width:24px;height:24px}
+.build .d{grid-column:2;font-size:13px;color:var(--mut)}
+.build button{grid-row:1/3;grid-column:3}
+.log p{border-bottom:1px solid var(--line);padding:5px 0;margin:0;font-size:14px}
+.log p b{color:var(--mut);font-weight:600;margin-right:8px}
+.ledger{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) auto;gap:6px 10px;align-items:center;font-size:14px}
+.ledger .bar{height:14px}
+#modal{position:fixed;inset:0;background:rgb(10 12 6 / .6);display:grid;place-items:center;z-index:10;padding:16px}
+#modal[hidden]{display:none}
+#modal .box{background:var(--pan);border-radius:12px;max-width:560px;width:100%;max-height:90vh;overflow:auto;padding:20px 22px;border-top:8px solid var(--acc);box-shadow:0 20px 60px rgb(0 0 0 / .4)}
+#modal h2{font-size:26px}
+.stamp{display:inline-block;font:14px 'Black Ops One',sans-serif;color:var(--acc);border:2px solid var(--acc);padding:2px 8px;transform:rotate(-3deg);margin-bottom:10px;letter-spacing:.06em}
+.spark{width:100%;height:110px;display:block}
+.gauge{display:flex;gap:6px;align-items:center;font-size:13px}
+.gauge .bar{width:70px;height:8px}
+.tagline{font-size:13px;color:var(--mut);margin-top:6px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+<pattern id="hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="10" height="10" fill="var(--foe)"/><line x1="0" y1="0" x2="0" y2="10" stroke="var(--acc)" stroke-opacity=".25" stroke-width="4"/></pattern>
+<symbol id="i-mbt" viewBox="0 0 32 20"><path d="M3 12h26l-3 6H6z"/><path d="M8 7h12l2 4H7z"/><rect x="19" y="8" width="12" height="1.8"/></symbol>
+<symbol id="i-ifv" viewBox="0 0 32 20"><path d="M2 15 5 8h19l5 7v3H2z"/><rect x="11" y="4.5" width="7" height="3.5"/><rect x="17" y="5.3" width="9" height="1.4"/><circle cx="7" cy="18" r="2"/><circle cx="16" cy="18" r="2"/><circle cx="25" cy="18" r="2"/></symbol>
+<symbol id="i-art" viewBox="0 0 32 20"><path d="M3 13h22l-3 5H6z"/><path d="M5 8h13v5H5z"/><path d="M16 9 30 2l.9 1.6L17.5 11.5z"/></symbol>
+<symbol id="i-sam" viewBox="0 0 32 20"><path d="M2 13h27v3H2z"/><path d="M23 8h6v5h-6z"/><path d="M4 12 17 3l2.2 2.8L7 13z"/><circle cx="7" cy="17.5" r="2.2"/><circle cx="14" cy="17.5" r="2.2"/><circle cx="25" cy="17.5" r="2.2"/></symbol>
+<symbol id="i-heli" viewBox="0 0 32 20"><rect x="1" y="2" width="27" height="1.6"/><rect x="13" y="3" width="1.6" height="4"/><path d="M6 7h11a5 4.5 0 0 1 0 9H9a3 3 0 0 1-3-3z"/><path d="M19 10h11v2H19z"/><path d="M28 6h2v6h-2z"/><rect x="5" y="17" width="13" height="1.4"/></symbol>
+<symbol id="i-ftr" viewBox="0 0 32 20"><path d="M31 10 22 8.4 15 .5h-2.2l2.6 7.9H7L4 4H2l1.2 6L2 16h2l3-4.4h8.4L12.8 19.5H15l7-7.9z"/></symbol>
+<symbol id="i-uav" viewBox="0 0 32 20"><path d="M30 10 21 9.2 19.5 1h-1.7l.4 8.2H6L3.5 6.5H2l.8 3.5L2 13.5h1.5L6 10.8h12.2l-.4 8.2h1.7l1.5-8.2z"/></symbol>
+<symbol id="i-frg" viewBox="0 0 32 20"><path d="M1 13h30l-4 5H5z"/><path d="M8 9h14v4H8z"/><path d="M12 5h6v4h-6z"/><rect x="14.4" y="1" width="1.4" height="4"/><rect x="23" y="11" width="7" height="1.2"/></symbol>
+<symbol id="i-trk" viewBox="0 0 32 20"><path d="M2 4h18v11H2z"/><path d="M21 7h6l3 4.5V15h-9z"/><circle cx="7" cy="16.5" r="2.6"/><circle cx="25" cy="16.5" r="2.6"/></symbol>
+<symbol id="i-rad" viewBox="0 0 32 20"><path d="M9 2a11 11 0 0 0 13 11l-6.5-6.5z"/><rect x="14" y="9" width="2" height="8"/><path d="M8 16h14v3H8z"/><path d="M16 6l5-4" stroke="currentColor" stroke-width="1.4"/></symbol>
+<symbol id="i-inf" viewBox="0 0 32 20"><path d="M6 13a10 8.5 0 0 1 20 0z"/><rect x="3" y="13" width="26" height="2.4"/></symbol>
+<symbol id="b-gar" viewBox="0 0 24 24"><path d="M3 22V12l9-5 9 5v10h-6v-5h-6v5z"/><rect x="11.4" y="1" width="1.3" height="6"/><path d="M12.6 1h6l-1.6 1.7 1.6 1.7h-6z"/></symbol>
+<symbol id="b-air" viewBox="0 0 24 24"><path d="M12 1.5l1.7 7 8.3 4.2v2.2l-8.4-2.2-.5 6.1 3 2.2v1.8l-4.1-1.1-4.1 1.1V21l3-2.2-.5-6.1L2 14.9v-2.2l8.3-4.2z"/></symbol>
+<symbol id="b-port" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="4.6" r="2.3"/><path d="M12 7v15M7 11h10M3.5 14a8.5 8 0 0 0 17 0"/></g></symbol>
+<symbol id="b-trn" viewBox="0 0 24 24"><path d="M3 9l9-6 9 6v4l-9-6-9 6z"/><path d="M3 17l9-6 9 6v4l-9-6-9 6z"/></symbol>
+<symbol id="b-sup" viewBox="0 0 24 24"><rect x="1.5" y="12" width="9.5" height="10" rx="1"/><rect x="13" y="12" width="9.5" height="10" rx="1"/><rect x="7.2" y="2" width="9.5" height="8.5" rx="1"/></symbol>
+<symbol id="b-ws" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.6"><circle cx="12" cy="12" r="4.5"/><path d="M12 1.5v4.5M12 18v4.5M1.5 12H6M18 12h4.5M4.6 4.6l3.2 3.2M16.2 16.2l3.2 3.2M19.4 4.6l-3.2 3.2M7.8 16.2l-3.2 3.2"/></g></symbol>
+<symbol id="b-rng" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="12" r="5.2"/></g><circle cx="12" cy="12" r="2.2"/></symbol>
+<symbol id="b-lab" viewBox="0 0 24 24"><path d="M8.5 1.5h7v2.2h-1.2v5.2l6.3 10a2.3 2.3 0 0 1-2 3.6H5.4a2.3 2.3 0 0 1-2-3.6l6.3-10V3.7H8.5z"/></symbol>
+<symbol id="b-amm" viewBox="0 0 24 24"><path d="M1.5 22.5V12l6-4v4l6-4v4l6-4v14.5z"/><rect x="17" y="1.5" width="3.2" height="8"/></symbol>
+<symbol id="b-clk" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="9.5"/><path d="M12 6v6l4 3"/></g></symbol>
+</defs>
+</svg>
+
+<header>
+  <div class="brand">Procurement<small>Ministry of Defence · Directorate of Acquisition</small></div>
+  <div class="stats" id="hud"></div>
+  <div class="go">
+    <button id="b3" class="sm" title="Advance three months">+3 months</button>
+    <button id="b1" class="pri">Next month ▸</button>
+  </div>
+</header>
+<main>
+  <section id="mapwrap">
+    <svg id="map" viewBox="0 0 1000 700" role="img" aria-label="Map of the Republic of Varnia with regions, bases and supply routes"></svg>
+    <div id="rcard"></div>
+    <div id="pipe"></div>
+  </section>
+  <aside>
+    <nav class="tabs" id="tabs"></nav>
+    <div id="panel"></div>
+  </aside>
+</main>
+<div id="modal" hidden><div class="box" id="mbox" role="dialog" aria-modal="true"></div></div>
+
+<script>
+{
+/* ---------- helpers ---------- */
+const $=s=>document.querySelector(s);
+const R=(a,b)=>a+Math.random()*(b-a);
+const RI=(a,b)=>Math.floor(R(a,b+1));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const sum=a=>a.reduce((x,y)=>x+y,0);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fm=v=>{const s=v<0?'−':'';v=Math.abs(v);return s+(v>=1000?'$'+(v/1000).toFixed(2)+'B':v>=10?'$'+Math.round(v)+'M':'$'+v.toFixed(1)+'M')};
+const fn=v=>Math.round(v).toLocaleString('en-US');
+const pct=v=>Math.round(v*100)+'%';
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const dstr=m=>MON[m%12]+' '+(2027+Math.floor(m/12));
+const ico=(c,cls='ico')=>`<svg class="${cls}" aria-hidden="true"><use href="#${c}"/></svg>`;
+const bar=(v,cls)=>{v=clamp(v,0,1);return `<div class="bar"><i class="${cls||(v<.5?'lo':v<.8?'mid':'')}" style="width:${(v*100).toFixed(1)}%"></i></div>`};
+function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+
+/* ---------- world ---------- */
+const REG=[
+ {id:'hol',n:'Hollmark',coast:1},{id:'bre',n:'Brenna'},{id:'kar',n:'Karsk',border:1},
+ {id:'cor',n:'Port Corin',coast:1},{id:'vel',n:'Velgrad',cap:1},{id:'dra',n:'Drava',border:1},
+ {id:'tes',n:'Tessa',coast:1},{id:'lun',n:'Lunov'},{id:'mir',n:'Mirn',border:1}];
+const HUB=4;
+const V=[[170,70],[380,52],[600,72],[805,92],[140,255],[372,238],[588,252],[832,272],[152,452],[362,440],[602,458],[818,474],[192,642],[392,656],[612,640],[792,652]];
+const EC={};
+function jag(p,q,seed){const rnd=rng(seed);let pts=[p,q];for(let d=0;d<4;d++){const n=[pts[0]];for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy),o=(rnd()-.5)*L*.32;n.push([(a[0]+b[0])/2-dy/L*o,(a[1]+b[1])/2+dx/L*o],b)}pts=n}return pts}
+function edge(a,b){const lo=Math.min(a,b),hi=Math.max(a,b),k=lo+'-'+hi;if(!EC[k])EC[k]=jag(V[lo],V[hi],lo*131+hi*17+5);return a<b?EC[k]:EC[k].slice().reverse()}
+function chain(vs,closed){const out=[];const n=closed?vs.length:vs.length-1;for(let i=0;i<n;i++){const e=edge(vs[i],vs[(i+1)%vs.length]);out.push(...(closed||i<n-1?e.slice(0,-1):e))}return out}
+REG.forEach((g,i)=>{const r=Math.floor(i/3),c=i%3,b=r*4+c,vs=[b,b+1,b+5,b+4];g.poly=chain(vs,true);g.cx=sum(vs.map(v=>V[v][0]))/4;g.cy=sum(vs.map(v=>V[v][1]))/4;});
+const ROUTES=[];for(let i=0;i<9;i++){const r=Math.floor(i/3),c=i%3;if(c<2)ROUTES.push([i,i+1]);if(r<2)ROUTES.push([i,i+3])}
+const ROAD=1500,RAILC=5500;
+const RAIL={n:'Rail link',cost:95,t:10};
+
+const CATS={
+ mbt:{n:'Main battle tanks',s:'Tanks',dom:'land',slot:1,crew:10,pro:0,cost:9,upk:.06,fuel:6,ammo:2,parts:.8,maint:1,target:100,w:.12,rate:6},
+ ifv:{n:'Infantry fighting vehicles',s:'IFVs',dom:'land',slot:1,crew:9,pro:0,cost:4.5,upk:.06,fuel:4,ammo:1.2,parts:.5,maint:.7,target:160,w:.11,rate:10},
+ art:{n:'Self-propelled artillery',s:'Artillery',dom:'land',slot:1,crew:12,pro:0,cost:7,upk:.05,fuel:3,ammo:5,parts:.6,maint:.8,target:60,w:.11,rate:4},
+ sam:{n:'Air-defence batteries',s:'Air defence',dom:'land',slot:4,crew:60,pro:1,cost:90,upk:.05,fuel:8,ammo:4,parts:3,maint:3,target:12,w:.11,rate:.5},
+ heli:{n:'Attack helicopters',s:'Helicopters',dom:'air',slot:1,crew:20,pro:1,cost:30,upk:.07,fuel:10,ammo:2,parts:2,maint:3,target:24,w:.08,rate:2},
+ ftr:{n:'Multirole fighters',s:'Fighters',dom:'air',slot:1,crew:35,pro:1,cost:85,upk:.06,fuel:25,ammo:3,parts:4,maint:5,target:36,w:.14,rate:1.5},
+ uav:{n:'Strike drones',s:'Drones',dom:'air',slot:.25,crew:8,pro:1,cost:6,upk:.08,fuel:1,ammo:1,parts:.4,maint:.5,target:48,w:.08,rate:6},
+ frg:{n:'Frigates',s:'Frigates',dom:'sea',slot:1,crew:180,pro:1,cost:450,upk:.04,fuel:120,ammo:10,parts:12,maint:25,target:4,w:.08,rate:.1},
+ trk:{n:'Logistics trucks',s:'Trucks',dom:'land',slot:.2,crew:3,pro:0,cost:.35,upk:.08,fuel:1.5,ammo:0,parts:.15,maint:.15,target:450,w:.05,rate:30},
+ rad:{n:'Radar & command posts',s:'Radar & C2',dom:'land',slot:2,crew:25,pro:1,cost:35,upk:.05,fuel:3,ammo:0,parts:1.5,maint:2,target:10,w:.06,rate:.6}};
+for(const k in CATS)CATS[k].id=k;
+const INF=9000,INFW=.06;
+
+const BT={
+ gar:{n:'Garrison',cost:120,t:8,upk:1.6,house:3000,d:'Barracks for 3,000 troops, 150 vehicle slots'},
+ air:{n:'Air base',cost:260,t:14,upk:3.2,house:1200,d:'30 aircraft slots, housing for 1,200'},
+ port:{n:'Naval port',cost:300,t:16,upk:3,house:1500,coast:1,d:'5 ship berths, imports 4,000 t of supplies a month, 2,000 t storage'},
+ trn:{n:'Training depot',cost:70,t:6,upk:1.2,house:1500,d:'Trains 800 recruits a month'},
+ sup:{n:'Supply depot',cost:55,t:5,upk:.8,d:'+4,000 t storage for fuel, ammunition and parts'},
+ ws:{n:'Maintenance workshop',cost:85,t:7,upk:1.4,d:'+200 maintenance capacity for the whole force'},
+ rng:{n:'Test range',cost:150,t:10,upk:1.5,d:'Runs two field trials at once'},
+ lab:{n:'R&D centre',cost:210,t:12,upk:2.5,d:'Runs one domestic development programme'},
+ amm:{n:'Ammunition plant',cost:240,t:14,upk:2,d:'Makes 350 t of ammunition a month at 40% of import price'}};
+const SLOTS={gar:['land',150],air:['air',30],port:['sea',5]};
+const MAXB=7;
+
+const VEND=[
+ {id:'bm',n:'Brandt-Mercer',pre:'BM',bloc:'Atlantic',perf:[72,90],rel:[72,90],cost:[1.15,1.35],bias:[0,8],lead:[12,18],rate:[.9,1.1]},
+ {id:'hs',n:'Halvorsen Systems',pre:'HS',bloc:'Nordic',perf:[64,82],rel:[80,94],cost:[.95,1.12],bias:[0,6],lead:[9,14],rate:[.8,1]},
+ {id:'va',n:'Volkhov Arms',pre:'VA',bloc:'Eastern',perf:[50,72],rel:[50,72],cost:[.55,.72],bias:[6,24],lead:[4,8],rate:[1.3,1.7]},
+ {id:'sh',n:'Sunhan Heavy Industries',pre:'K',bloc:'Pacific',perf:[66,86],rel:[66,86],cost:[.82,1],bias:[2,14],lead:[6,11],rate:[1.2,1.5]},
+ {id:'mo',n:'Meridian Ordnance',pre:'MO',bloc:'Southern',perf:[58,80],rel:[60,82],cost:[.7,.88],bias:[3,18],lead:[5,10],rate:[1,1.3]}];
+const VBY=Object.fromEntries(VEND.map(v=>[v.id,v]));VBY.dom={n:'Varnia State Works',bloc:'Domestic'};VBY.leg={n:'Legacy stock',bloc:'Legacy'};
+const NICK={mbt:['Bastion','Anvil','Stormwall','Grendel','Boyar','Rampart'],ifv:['Marten','Badger','Sable','Otter','Ferret','Wolverine'],art:['Thunder','Longbow','Hammerfall','Basalt','Quarry'],sam:['Skyshield','Canopy','Nimbus','Palisade','Aegir'],heli:['Gadfly','Talon','Sting','Wyvern','Shrike'],ftr:['Falchion','Kite','Cyclone','Vantage','Peregrine','Stiletto'],uav:['Lark','Wisp','Magpie','Swift','Moth'],frg:['Valiant','Resolute','Steadfast','Northwind','Admiral Kos'],trk:['Mule','Ox','Workhorse','Caravan','Yak'],rad:['Sentinel','Watchtower','Lantern','Argus','Beacon']};
+
+const TQ={6:.35,9:.5,12:.62,18:.76,24:.86};
+const PAY={low:{n:'Low',c:.0026,r:.6,a:.016,k:.03},med:{n:'Standard',c:.0035,r:1,a:.01,k:.06},high:{n:'High',c:.0048,r:1.5,a:.006,k:.1}};
+const MODEL={volunteer:{n:'All-volunteer force',rate:0,ap:.05,vr:1.4},selective:{n:'Selective service',rate:.2,ap:-.06,vr:1},universal:{n:'Universal conscription',rate:.65,ap:-.2,vr:.9}};
+const COHORT=45000/12;
+const KS=['fuel','ammo','parts'],KN={fuel:'Fuel',ammo:'Ammunition',parts:'Spare parts'};
+
+/* ---------- state ---------- */
+let S,D,UI={modal:null,confirm:null};
+const KEY='procurement.v1';
+function newGame(){
+ S={m:0,funds:3000,budget:3000,approval:60,threat:32,tab:'brief',sel:4,
+  pol:{model:'selective',term:12,pay:'med',exempt:20},pros:7000,cohorts:[],reserves:18000,
+  log:[],models:{},fleet:[],bases:[],builds:[],programs:[],devs:[],domestic:{},
+  routes:ROUTES.map(([a,b])=>({a,b,rail:false,cut:0})),stock:REG.map(()=>({fuel:0,ammo:0,parts:0})),sat:REG.map(()=>({fuel:1,ammo:1,parts:1})),
+  logi:{months:2,prio:'border'},embargo:{},fuelSpike:0,ledger:null,oneoff:{acq:0,rd:0,base:0},spentFY:0,lapsed:0,raise:false,raiseYr:-1,
+  crisisAt:RI(80,100),crisis:null,hist:[],nid:1,over:false,flows:[],intro:true,queue:[],lastLogi:null,lastDraft:null,lastPros:null,yrs:[]};
+ for(let i=0;i<12;i++)S.cohorts.push({n:750,left:i+1,served:11-i});
+ S.routes.forEach(r=>{const k=r.a+'-'+r.b;if(k==='3-4'||k==='4-5')r.rail=true});
+ const B=[['gar',4],['trn',4],['sup',4],['ws',4],['port',3],['gar',3],['gar',5],['gar',2],['air',1],['rng',7]];
+ B.forEach(([t,r])=>S.bases.push({t,r}));
+ const LEG=[['mbt','KR-55 Medved',30,56,.3,[[5,70],[2,70]],38],['ifv','BRV-2',32,56,.15,[[5,90],[4,90]],34],['art','SH-70 Gvozd',30,54,.25,[[2,24],[5,24]],40],
+  ['sam','Krug-9',25,50,4,[[4,3],[5,3]],42],['heli','LH-24 Krokus',35,52,1.4,[[1,12]],36],['ftr','F-21 Lancet',28,46,3.2,[[1,24]],40],
+  ['frg','Strela-class corvette',30,52,14,[[3,2]],35],['trk','ZT-130',40,50,.04,[[4,200],[5,60]],30],['rad','P-18 Ploshchad',25,50,1.2,[[4,3]],40]];
+ LEG.forEach(([c,n,p,rl,u,locs,age])=>{const id='m'+S.nid++;S.models[id]={id,n,v:'leg',bloc:'Legacy',cat:c,perf:p,rel:rl,cost:CATS[c].cost*.4,upk:u,leg:1};
+  locs.forEach(([r,q])=>S.fleet.push({id:S.nid++,m:id,r,q,age:age+RI(-2,2),rd:.5}))});
+ D=derive();
+ REG.forEach((g,r)=>KS.forEach(k=>S.stock[r][k]=Math.min(D.cons[r][k]*2,D.store[r]/3)));
+ D=derive();
+ log('You take office as Director of Acquisition. The inherited force is old, thin and badly supplied.');
+ S.hist.push(snap());
+}
+function log(t){S.log.unshift({m:S.m,t});if(S.log.length>300)S.log.length=300}
+const mod=f=>S.models[f.m];
+const cnt=t=>S.bases.filter(b=>b.t===t).length;
+const rname=i=>REG[S.routes[i].a].n+' – '+REG[S.routes[i].b].n;
+function snap(){return{m:S.m,fi:Math.round(D.fi),thr:Math.round(S.threat),ap:Math.round(S.approval),rd:Math.round(D.ready*100)}}
+
+/* ---------- derived ---------- */
+function derive(){
+ const d={},n=REG.length;
+ d.cnt=REG.map(()=>({}));S.bases.forEach(b=>d.cnt[b.r][b.t]=(d.cnt[b.r][b.t]||0)+1);
+ d.trainCap=cnt('trn')*800;d.maintCap=250+cnt('ws')*200;d.rangeSlots=cnt('rng')*2;d.labs=cnt('lab');
+ d.houseR=REG.map((_,r)=>S.bases.filter(b=>b.r===r).reduce((a,b)=>a+(BT[b.t].house||0),0));d.house=sum(d.houseR);
+ d.store=REG.map((_,r)=>1500+(d.cnt[r].sup||0)*4000+(d.cnt[r].port||0)*2000);
+ d.imp=REG.map((_,r)=>(r===HUB?6000:0)+(d.cnt[r].port||0)*4000);
+ d.slots=REG.map(()=>({land:0,air:0,sea:0}));S.bases.forEach(b=>{const s=SLOTS[b.t];if(s)d.slots[b.r][s[0]]+=s[1]});
+ d.used=REG.map(()=>({land:0,air:0,sea:0}));
+ const need={};for(const c in CATS)need[c]=0;
+ d.qty={};for(const c in CATS)d.qty[c]=0;
+ let load=0;d.cons=REG.map(()=>({fuel:0,ammo:0,parts:0}));
+ S.fleet.forEach(f=>{const M=mod(f),C=CATS[M.cat],old=f.age>25;d.used[f.r][C.dom]+=f.q*C.slot;need[C.id]+=f.q*C.crew;d.qty[C.id]+=f.q;load+=f.q*C.maint*(old?1.5:1);
+  const cs=d.cons[f.r];cs.fuel+=f.q*C.fuel;cs.ammo+=f.q*C.ammo;cs.parts+=f.q*C.parts*(old?1.4:1)});
+ const consc=sum(S.cohorts.map(c=>c.n)),avail=sum(S.cohorts.map(c=>c.served>=3?c.n:0));
+ d.consc=consc;d.availC=avail;d.trainees=consc-avail;d.pers=S.pros+consc;
+ d.houseF=d.pers>d.house?.75+.25*d.house/d.pers:1;
+ REG.forEach((_,r)=>{const p=d.house?d.pers*d.houseR[r]/d.house/1000:0;d.cons[r].fuel+=15*p;d.cons[r].ammo+=4*p;d.cons[r].parts+=1*p});
+ let proNeed=0,nonNeed=INF;for(const c in CATS){if(CATS[c].pro)proNeed+=need[c];else nonNeed+=need[c]}
+ d.need=need;d.proNeed=proNeed;d.nonNeed=nonNeed;
+ d.proF=proNeed?Math.min(1,S.pros/proNeed):1;
+ const spare=Math.max(0,S.pros-proNeed),pool=spare+avail;
+ d.nonF=Math.min(1,pool/nonNeed);d.pool=pool;
+ d.quality=pool?(spare+avail*TQ[S.pol.term])/pool:0;
+ d.maintLoad=load;d.maintF=load<=d.maintCap?1:.5+.5*d.maintCap/load;
+ d.supR=S.sat.map(s=>.4*s.fuel+.25*s.ammo+.35*s.parts);
+ const eff={};for(const c in CATS)eff[c]=0;
+ let wv=0,wr=0;
+ S.fleet.forEach(f=>{const M=mod(f),C=CATS[M.cat];
+  const er=M.rel-Math.max(0,f.age-25),relF=.5+.5*clamp(er,0,100)/100;
+  const crewF=C.pro?d.proF:d.nonF,supF=.25+.75*d.supR[f.r];
+  const sl=d.slots[f.r][C.dom],us=d.used[f.r][C.dom],slotF=us<=sl?1:(sl+.4*(us-sl))/us;
+  const embF=S.embargo[M.bloc]>0&&!M.local?.6:1;
+  f.rd=clamp(relF*crewF*supF*d.maintF*slotF*d.houseF*embF,0,1);
+  eff[C.id]+=f.q*M.perf/80*f.rd*(C.pro?1:.5+.5*d.quality);
+  wv+=f.q*C.cost;wr+=f.q*C.cost*f.rd});
+ d.eff=eff;d.cov={};let fi=0;
+ for(const c in CATS){d.cov[c]=eff[c]/CATS[c].target;fi+=CATS[c].w*Math.min(1,d.cov[c])}
+ d.infCov=d.nonF*(.4+.6*d.quality);fi+=INFW*Math.min(1,d.infCov);
+ d.fi=fi*100;d.ready=wv?wr/wv:0;
+ d.lift=sum(S.fleet.filter(f=>mod(f).cat==='trk').map(f=>f.q*f.rd*25));
+ d.busy=sum(S.programs.flatMap(p=>p.cands.map(c=>c.trial>0?1:0)));
+ return d;
+}
+
+/* ---------- monthly simulation ---------- */
+function personnel(){
+ const p=S.pol,M=MODEL[p.model],P=PAY[p.pay];
+ let dis=0;S.cohorts.forEach(c=>{c.left--;c.served++});
+ S.cohorts=S.cohorts.filter(c=>{if(c.left<=0){dis+=c.n;return false}return true});
+ S.reserves=S.reserves*.995+dis*.9;
+ const ret=Math.round(dis*P.k);
+ const draft=Math.round(COHORT*M.rate*(1-p.exempt/100)),intake=Math.min(draft,D.trainCap);
+ if(intake>0)S.cohorts.push({n:intake,left:p.term,served:0});
+ const rec=Math.round(90*P.r*M.vr*(.5+S.approval/100)*(D.trainCap>0?1:.5)),att=Math.round(S.pros*P.a);
+ S.pros=Math.max(0,S.pros+rec+ret-att);
+ S.lastDraft={draft,intake};S.lastPros={rec,ret,att,dis};
+ const consc=sum(S.cohorts.map(c=>c.n));
+ return S.pros*P.c+consc*.0009+S.reserves*.00004;
+}
+function logistics(){
+ const mo=S.logi.months,cons=D.cons,st=S.stock,price={fuel:.0015*(S.fuelSpike>0?1.6:1),ammo:.012,parts:.03};
+ const used=r=>sum(KS.map(k=>st[r][k]));
+ const fit=REG.map((_,r)=>{const t=sum(KS.map(k=>cons[r][k]))*(mo+1);return t>D.store[r]?D.store[r]/t:1});
+ const req=(r,k)=>cons[r][k]*(mo+1)*fit[r];
+ let cost=0;const want={},bought={fuel:0,ammo:0,parts:0},made={ammo:0};
+ KS.forEach(k=>want[k]=sum(REG.map((_,r)=>req(r,k)))-sum(REG.map((_,r)=>st[r][k])));
+ REG.forEach((_,r)=>{const pl=D.cnt[r].amm||0;if(!pl||want.ammo<=0)return;const q=Math.max(0,Math.min(350*pl,want.ammo,D.store[r]-used(r)));st[r].ammo+=q;want.ammo-=q;made.ammo+=q;cost+=q*.005});
+ const hubs=REG.map((_,r)=>r).filter(r=>D.imp[r]>0);
+ const free=hubs.map(r=>D.imp[r]),tf=sum(free),tw=sum(KS.map(k=>Math.max(0,want[k])));
+ const scale=tw>tf?tf/tw:1;
+ KS.forEach(k=>{const q=Math.max(0,want[k])*scale;if(q<=0)return;hubs.forEach((r,i)=>{const s=tf?q*free[i]/tf:0;st[r][k]+=s});bought[k]=q;cost+=q*price[k]});
+ const isHub=r=>D.imp[r]>0;
+ // distribution
+ const capL=S.routes.map(r=>(r.rail?RAILC:ROAD)*(r.cut>0?.5:1));
+ let lift=D.lift;const lift0=lift;const flows=S.routes.map(()=>0);
+ const adj=REG.map(()=>[]);S.routes.forEach((e,i)=>{adj[e.a].push([e.b,i]);adj[e.b].push([e.a,i])});
+ const prio=r=>(S.logi.prio==='border'&&REG[r].border?10:0)+(S.logi.prio==='air'&&D.used[r].air>0?10:0);
+ const order=REG.map((_,r)=>r).sort((a,b)=>prio(b)-prio(a)||(D.supR[a]-D.supR[b]));
+ const surplus=(s,k)=>st[s][k]-(isHub(s)?cons[s][k]:req(s,k));
+ for(const r of order)for(const k of KS){
+  let need=Math.min(req(r,k)-st[r][k],D.store[r]-used(r)),guard=8;
+  while(need>1&&guard--){
+   const dist=REG.map(()=>Infinity),prev=REG.map(()=>null),done=REG.map(()=>false);dist[r]=0;
+   let src=-1;
+   for(;;){let u=-1;for(let i=0;i<REG.length;i++)if(!done[i]&&dist[i]<Infinity&&(u<0||dist[i]<dist[u]))u=i;if(u<0)break;done[u]=true;
+    if(u!==r&&surplus(u,k)>1){src=u;break}
+    for(const[v,ei]of adj[u]){const e=S.routes[ei];if(capL[ei]<1)continue;if(!e.rail&&lift<1)continue;const w=e.rail?.25:1;if(dist[u]+w<dist[v]){dist[v]=dist[u]+w;prev[v]=[u,ei]}}}
+   if(src<0)break;
+   const path=[];let x=src;while(x!==r){const[u,ei]=prev[x];path.push([x,u,ei]);x=u}
+   const road=path.filter(p=>!S.routes[p[2]].rail).length;
+   let amt=Math.min(need,surplus(src,k),...path.map(p=>capL[p[2]]));if(road)amt=Math.min(amt,lift/road);
+   if(amt<1)break;
+   st[src][k]-=amt;st[r][k]+=amt;need-=amt;lift-=amt*road;
+   path.forEach(([from,to,ei])=>{capL[ei]-=amt;flows[ei]+=S.routes[ei].a===from?amt:-amt});
+  }}
+ // consumption
+ REG.forEach((_,r)=>KS.forEach(k=>{const c=cons[r][k],u=Math.min(st[r][k],c);S.sat[r][k]=c>0?u/c:1;st[r][k]-=u}));
+ let spoil=0;REG.forEach((_,r)=>{const u=used(r);if(u>D.store[r]){const f=D.store[r]/u;KS.forEach(k=>{spoil+=st[r][k]*(1-f);st[r][k]*=f})}});
+ S.flows=flows;S.lastLogi={bought,made,cost,lift:lift0,liftUsed:lift0-lift,cap:capL,imp:tf,impUsed:Math.min(tw,tf),spoil};
+ return cost;
+}
+function deliverPrograms(){
+ let c=0;
+ S.programs.forEach(p=>{
+  if(p.stage==='survey'){if(--p.t<=0){p.stage='select';p.cands=genCands(p.cat);log(`Market survey complete: ${p.cands.length} bids for ${CATS[p.cat].n.toLowerCase()}.`)}}
+  p.cands.forEach(cd=>{if(cd.trial>0&&--cd.trial===0){cd.tested=true;const gap=cd.cp-cd.tp;log(`Trials of ${cd.name} finished: performance ${cd.tp} (claimed ${cd.cp}), reliability ${cd.tr} (claimed ${cd.cr}).`+(gap>10?' The vendor oversold it.':''))}});
+  if(p.stage==='contract'){const k=p.k,cd=p.cands[k.ci];
+   if(S.embargo[cd.bloc]>0&&!k.local)return;
+   if(k.lead>0){k.lead--;return}
+   k.acc+=k.rate;let nq=Math.min(Math.floor(k.acc),k.q-k.done);if(nq<=0)return;k.acc-=nq;
+   const M=S.models[k.mid];
+   const ex=S.fleet.find(f=>f.m===k.mid&&f.r===k.r);
+   if(ex){ex.age=ex.age*ex.q/(ex.q+nq);ex.q+=nq}else S.fleet.push({id:S.nid++,m:k.mid,r:k.r,q:nq,age:0,rd:.8});
+   c+=nq*k.cost*.9;
+   if(k.done===0){log(`First ${cd.name} delivered to ${REG[k.r].n}.`);if(!cd.tested&&cd.cp-cd.tp>8){S.approval-=3;log(`Field reports: ${cd.name} falls well short of its brochure (${cd.tp} vs ${cd.cp} claimed). Parliament asks why it was never trialled.`)}cd.tested=true}
+   k.done+=nq;
+   if(k.done>=k.q){p.stage='done';log(`${cd.name} contract complete: ${k.q} delivered.`)}}});
+ return c;
+}
+function devPrograms(){
+ let c=0;
+ S.devs.forEach(d=>{c+=d.mc;d.left--;if(d.left<=0){const C=CATS[d.cat],yr=S.m/12;
+  const perf=clamp(Math.round(R(58,76)+3*(D.labs-1)+yr*.8),30,95),rel=clamp(Math.round(R(66,86)),30,96);
+  S.domestic[d.cat]={name:'VSW-'+RI(10,40)+' '+pick(NICK[d.cat]),perf,rel};d.done=1;
+  S.approval+=3;log(`Domestic ${C.n.toLowerCase()} design ready: ${S.domestic[d.cat].name} (performance ${perf}, reliability ${rel}). It will bid in future programmes.`);
+  push('Domestic design ready',`<p>Varnia State Works has finished the <b>${esc(S.domestic[d.cat].name)}</b>.</p><p>Performance ${perf}, reliability ${rel}. It is already tested and cannot be embargoed. Open a ${esc(C.s.toLowerCase())} programme to buy it.</p>`)}});
+ S.devs=S.devs.filter(d=>!d.done);
+ return c;
+}
+function genCands(cat){
+ const vs=VEND.slice().sort(()=>Math.random()-.5).slice(0,3);
+ const out=vs.map(v=>genCand(cat,v));
+ const dm=S.domestic[cat];
+ if(dm){const C=CATS[cat];out.push({name:dm.name,v:'dom',bloc:'Domestic',cat,tp:dm.perf,tr:dm.rel,cp:dm.perf,cr:dm.rel,cost:+(C.cost*.85).toFixed(2),upk:+(C.cost*.85*C.upk*.7).toFixed(3),lead:5,rate:C.rate*.8,tested:true,trial:0})}
+ return out;
+}
+function genCand(cat,v){
+ const C=CATS[cat],yr=S.m/12;
+ const tp=clamp(Math.round(R(...v.perf)+yr*.8),20,97),tr=clamp(Math.round(R(...v.rel)),20,97),b=R(...v.bias);
+ const cost=C.cost*R(...v.cost)*(.8+tp/400);
+ return{name:v.pre+'-'+RI(2,99)+' '+pick(NICK[cat]),v:v.id,bloc:v.bloc,cat,tp,tr,cp:Math.min(99,Math.round(tp+b)),cr:Math.min(99,Math.round(tr+b*.8)),
+  cost:+cost.toFixed(2),upk:+(cost*C.upk*(1.4-tr/200)).toFixed(3),lead:RI(...v.lead),rate:C.rate*R(...v.rate),tested:false,trial:0};
+}
+
+const EVENTS=[
+ {w:3,ok:()=>live().some(p=>p.cands[p.k.ci].v!=='dom'),go(){const p=pick(live().filter(p=>p.cands[p.k.ci].v!=='dom')),f=R(.08,.22);p.k.cost*=1+f;return`Cost overrun: ${p.cands[p.k.ci].name} unit price rises ${Math.round(f*100)}% to ${fm(p.k.cost)}.`}},
+ {w:3,ok:()=>live().length>0,go(){const p=pick(live()),n=RI(2,5);p.k.lead+=n;return`Production problems at ${VBY[p.cands[p.k.ci].v].n}: ${p.cands[p.k.ci].name} deliveries slip ${n} months.`}},
+ {w:1.3,ok:()=>S.m>=18,go(){const blocs=[...new Set(S.fleet.map(f=>mod(f).bloc).filter(b=>VEND.some(v=>v.bloc===b)))];const b=blocs.length?pick(blocs):pick(VEND).bloc;S.embargo[b]=12;
+  push('Export embargo',`<p>The <b>${esc(b)}</b> bloc has suspended defence exports to Varnia for 12 months after a diplomatic row.</p><p>Spare parts for imported ${esc(b)} equipment are cut back (readiness ×0.6) and deliveries from ${esc(b)} vendors pause. Licence-built and domestic equipment is unaffected.</p>`);return`Embargo: ${b} vendors suspend exports for 12 months.`}},
+ {w:2,go(){S.fuelSpike=6;return'Oil price shock: fuel costs 60% more for six months.'}},
+ {w:2,go(){const i=RI(0,S.routes.length-1);S.routes[i].cut=3;return`Floods wash out the ${rname(i)} line. Capacity halved for three months.`}},
+ {w:1.5,ok:()=>S.programs.some(p=>p.k&&p.k.untested),go(){S.approval-=7;return'Procurement scandal: the press asks why a major contract was signed without trials. Approval falls.'}},
+ {w:1.4,go(){const v=Math.round(S.budget*.05);S.funds+=v;return`Parliament passes a supplemental appropriation of ${fm(v)}.`}},
+ {w:2.5,ok:()=>S.pol.model==='universal'||S.pol.term>=18,go(){S.approval-=5;return'Student protests against long conscription terms spread to the capital.'}},
+ {w:2,ok:()=>S.fleet.some(f=>mod(f).leg&&['ftr','heli'].includes(mod(f).cat)&&f.q>1),go(){const f=pick(S.fleet.filter(f=>mod(f).leg&&['ftr','heli'].includes(mod(f).cat)&&f.q>1));f.q--;S.approval-=3;return`A ${mod(f).n} crashes on a training sortie over ${REG[f.r].n}. Questions are asked about the ageing fleet.`}},
+ {w:1,ok:()=>S.stock.some(x=>x.ammo>100),go(){const r=pick(REG.map((_,i)=>i).filter(i=>S.stock[i].ammo>100)),l=Math.round(S.stock[r].ammo*.6);S.stock[r].ammo-=l;return`Fire at the ${REG[r].n} ammunition store destroys ${fn(l)} t.`}},
+ {w:2.2,go(){const n=RI(3,6);S.threat+=n;return`Kastrovan forces hold snap exercises near the border. Threat +${n}.`}},
+ {w:1,go(){S.threat-=3;return'Talks with Kastrova ease tension slightly. Threat −3.'}},
+ {w:1.4,go(){S.pros+=300;return'A popular recruiting campaign brings in 300 extra professional soldiers.'}},
+ {w:2,ok:()=>S.programs.some(p=>p.cands.some(c=>c.trial>0)),go(){const c=pick(S.programs.flatMap(p=>p.cands.filter(c=>c.trial>0)));c.trial+=3;return`A test article of the ${c.name} fails on the range. Trials extended three months.`}},
+];
+const live=()=>S.programs.filter(p=>p.stage==='contract');
+function event(){
+ const ev=EVENTS.filter(e=>!e.ok||e.ok()),tw=sum(ev.map(e=>e.w));let x=Math.random()*tw;
+ for(const e of ev){x-=e.w;if(x<=0){log(e.go());return}}
+}
+function push(t,b,stamp){S.queue.push({t,b,stamp})}
+
+function tick(){
+ if(S.over)return;
+ const L={pers:0,base:S.oneoff.base,fleet:0,sup:0,acq:S.oneoff.acq,rd:S.oneoff.rd};
+ const monthly={base:0};
+ S.builds.forEach(b=>{const T=b.t==='rail'?RAIL:BT[b.t];monthly.base+=T.cost/T.t;b.left--});
+ S.builds=S.builds.filter(b=>{if(b.left>0)return true;
+  if(b.t==='rail'){S.routes[b.route].rail=true;log(`Rail link ${rname(b.route)} opened.`)}else{S.bases.push({t:b.t,r:b.r});log(`${BT[b.t].n} completed in ${REG[b.r].n}.`)}return false});
+ D=derive();
+ const pc=personnel();D=derive();
+ const sc=logistics();
+ const ac=deliverPrograms(),rc=devPrograms();
+ const bu=sum(S.bases.map(b=>BT[b.t].upk)),fu=sum(S.fleet.map(f=>f.q*mod(f).upk/12));
+ S.fleet.forEach(f=>f.age+=1/12);
+ S.fleet=S.fleet.filter(f=>{if(f.q<=0)return false;if(mod(f).leg&&f.age>=50){log(`${f.q} worn-out ${mod(f).n} in ${REG[f.r].n} are struck off at 50 years.`);return false}return true});
+ for(const b in S.embargo)if(S.embargo[b]>0&&--S.embargo[b]===0)log(`The ${b} embargo is lifted.`);
+ if(S.fuelSpike>0)S.fuelSpike--;S.routes.forEach(r=>{if(r.cut>0)r.cut--});
+ if(Math.random()<.33)event();
+ S.threat+=.24;
+ D=derive();
+ // approval
+ const P=S.pol;let da=(55-S.approval)*.03+MODEL[P.model].ap*(P.model==='volunteer'?1:P.term/12);
+ if(D.houseF<1)da-=(1-D.houseF)*8;
+ da+=Math.min(.3,live().filter(p=>p.k.local).length*.1)+(S.devs.length?.05:0);
+ L.pers=pc;L.base+=monthly.base+bu;L.fleet=fu;L.sup=sc;L.acq+=ac;L.rd+=rc;
+ const spend=pc+monthly.base+bu+fu+sc+ac+rc;
+ S.funds-=spend;S.spentFY+=spend;
+ if(S.funds<0)da-=1.5;
+ S.approval=clamp(S.approval+da,0,100);
+ S.ledger=L;S.oneoff={acq:0,rd:0,base:0};
+ const mm=S.m%12;
+ if(mm===8){const gap=S.threat-D.fi;let t;if(gap<=0){S.approval+=5;t=`<p>The annual readiness inspection rates the force at <b>${Math.round(D.fi)}</b> against an assessed threat of <b>${Math.round(S.threat)}</b>.</p><p>The defence committee is satisfied. Approval +5.</p>`}else{const p=Math.min(7,gap/4);S.approval-=p;t=`<p>The annual readiness inspection rates the force at <b>${Math.round(D.fi)}</b> against an assessed threat of <b>${Math.round(S.threat)}</b>.</p><p>The committee calls the gap unacceptable. Approval −${Math.round(p)}.</p>`}
+  push('Readiness inspection',t,gap<=0?'PASSED':'FAILED');log(`Readiness inspection: force ${Math.round(D.fi)} vs threat ${Math.round(S.threat)}.`)}
+ if(mm===11)yearEnd();
+ S.m++;
+ if(S.m===S.crisisAt)crisis();
+ S.approval=clamp(S.approval,0,100);
+ S.hist.push(snap());
+ if(S.approval<10&&!S.over){S.over='fired';push('Relieved of duty',`<p>With approval at ${Math.round(S.approval)}%, the Minister has accepted your resignation.</p>${finalHtml()}`,'DISMISSED')}
+ else if(S.m>=120&&!S.over){S.over='done';push('End of term',`<p>Ten years have passed. Your replacement inherits the force you built.</p>${finalHtml()}`,'FINAL REPORT')}
+}
+function yearEnd(){
+ const yr=2027+Math.floor(S.m/12);
+ let lapse=0,carry=0;
+ if(S.funds>0){carry=Math.min(S.funds,S.budget*.05);lapse=S.funds-carry}else carry=S.funds;
+ S.lapsed+=lapse;
+ const nb=Math.round(S.budget*1.025*(.9+S.approval/500)*(S.raise?1.08:1));
+ S.yrs.push({yr,budget:S.budget,spent:S.spentFY,lapse});
+ const t=`<p>Fiscal year ${yr} closed. You spent <b>${fm(S.spentFY)}</b> of ${fm(S.budget)}.</p>`+(lapse>0?`<p class="bad">${fm(lapse)} was not obligated in time and returns to the Treasury.</p>`:'')+(carry<0?`<p class="bad">You overspent by ${fm(-carry)}; it is deducted from next year.</p>`:'')+`<p>Parliament appropriates <b>${fm(nb)}</b> for ${yr+1}${S.raise?' including the increase you lobbied for':''}.</p>`;
+ if(S.raise)S.raise=false;
+ S.budget=nb;S.funds=nb+carry;S.spentFY=0;
+ push('New fiscal year',t,'FY'+String(yr+1).slice(2));
+ log(`FY${yr+1} budget: ${fm(nb)}.`+(lapse>0?` ${fm(lapse)} lapsed.`:''));
+}
+function crisis(){
+ const border=REG.map((g,r)=>g.border?D.supR[r]:null).filter(x=>x!==null),bs=sum(border)/border.length;
+ const res=Math.min(8,S.reserves/3000),det=D.fi*(.7+.3*bs)+res;
+ let o,t;
+ if(det>=S.threat){o='deterred';S.approval+=15;S.threat-=10;t='The Kastrovan divisions turn back. Your forces held the line without a shot fired.'}
+ else if(det>=S.threat-10){o='standoff';S.approval-=6;t='A tense three-week standoff ends with a face-saving deal. Kastrova keeps a forward base on the border.'}
+ else{o='humiliated';S.approval-=25;S.threat+=5;t='Kastrovan troops seize border posts in Drava. Varnia can do nothing but protest.'}
+ S.crisis={o,det:Math.round(det),thr:Math.round(S.threat)};
+ push('Border crisis',`<p>Kastrova has massed three divisions on the Drava border and demands concessions.</p><p>Deterrence score <b>${Math.round(det)}</b> (force ${Math.round(D.fi)}, border supply ${pct(bs)}, reserves +${res.toFixed(1)}) against a threat of <b>${Math.round(S.threat)}</b>.</p><p><b>${t}</b></p>`,o.toUpperCase());
+ log('Border crisis: '+t);
+}
+function score(){
+ const cb={deterred:15,standoff:0,humiliated:-20}[S.crisis?.o]||0;
+ return Math.round(D.fi*.55+D.ready*20+S.approval*.2+cb-S.lapsed/300+(S.over==='fired'?-20:0));
+}
+function finalHtml(){
+ const s=score(),g=s>=75?'A':s>=62?'B':s>=48?'C':s>=35?'D':'F';
+ return`<div class="kv"><div><span>Force index</span><b>${Math.round(D.fi)}</b></div><div><span>Threat</span><b>${Math.round(S.threat)}</b></div><div><span>Readiness</span><b>${pct(D.ready)}</b></div><div><span>Approval</span><b>${Math.round(S.approval)}%</b></div><div><span>Crisis</span><b>${S.crisis?S.crisis.o:'—'}</b></div><div><span>Funds lapsed</span><b>${fm(S.lapsed)}</b></div></div><p style="font:40px 'Black Ops One'">Grade ${g} <span class="mut" style="font-size:20px">score ${s}</span></p><div class="btns"><button class="pri" data-act="newgame">Start a new term</button></div>`;
+}
+
+/* ---------- actions ---------- */
+function spend(v,cat){S.funds-=v;S.spentFY+=v;S.oneoff[cat]+=v}
+const A={
+ tab:d=>{S.tab=d.v},
+ sel:d=>{S.sel=+d.v},
+ adv:()=>advance(1),adv3:()=>advance(3),
+ build:d=>{const T=BT[d.t],r=+d.r;if(T.coast&&!REG[r].coast)return;S.builds.push({t:d.t,r,left:T.t});log(`Construction of a ${T.n.toLowerCase()} begins in ${REG[r].n}.`)},
+ unbuild:d=>{const i=+d.i,b=S.builds[i];S.builds.splice(i,1);log(`Construction cancelled (${b.t==='rail'?'rail link':BT[b.t].n}). Money already spent is lost.`)},
+ rail:d=>{const i=+d.i;S.builds.push({t:'rail',route:i,left:RAIL.t});log(`Work starts on a rail link ${rname(i)}.`)},
+ prog:d=>{const cat=d.c;S.programs.unshift({id:S.nid++,cat,stage:'survey',t:1,cands:[]});S.tab='prog';log(`Requirement issued for ${CATS[cat].n.toLowerCase()}. Market survey under way.`)},
+ trial:d=>{const p=S.programs.find(p=>p.id==d.p),c=p.cands[+d.c],cost=trialCost(p.cat);spend(cost,'rd');c.trial=RI(4,6);log(`Field trials of ${c.name} begin (${fm(cost)}).`)},
+ contract:d=>{const p=S.programs.find(p=>p.id==d.p);const C=CATS[p.cat];const have=sum(S.fleet.filter(f=>mod(f).cat===p.cat&&!mod(f).leg).map(f=>f.q));
+  UI.modal={type:'contract',p:p.id,c:+d.c,q:Math.max(1,Math.round(C.target-have)),r:defRegion(C.dom),local:false}},
+ sign:()=>sign(),
+ cancel:d=>{const p=S.programs.find(p=>p.id==d.p);if(p.stage==='contract'){const k=p.k,pen=(k.q-k.done)*k.cost*.1;spend(pen,'acq');S.approval-=3;log(`${p.cands[k.ci].name} contract terminated. Cancellation fee ${fm(pen)}.`)}else log(`${CATS[p.cat].n} programme closed.`);S.programs=S.programs.filter(x=>x!==p)},
+ archive:d=>{S.programs=S.programs.filter(x=>x.id!=d.p)},
+ dev:d=>{const C=CATS[d.c],tot=clamp(C.cost*30,60,900),mo=RI(24,32);S.devs.push({cat:d.c,left:mo,total:mo,mc:tot/mo});log(`Domestic development of ${C.n.toLowerCase()} starts: ~${fm(tot)} over ${mo} months.`)},
+ retire:d=>{const f=S.fleet.find(f=>f.id==d.f);UI.modal={type:'retire',f:f.id}},
+ doretire:d=>{const f=S.fleet.find(f=>f.id==d.f);if(f){S.fleet=S.fleet.filter(x=>x!==f);log(`${f.q} ${mod(f).n} retired from ${REG[f.r].n}.`)}UI.modal=null},
+ raise:()=>{S.raise=true;S.raiseYr=Math.floor(S.m/12);S.approval-=5;log('You lobby Parliament for an 8% increase next fiscal year. Some MPs are not pleased.')},
+ newgame:()=>{UI.modal={type:'confirmNew'}},
+ donew:()=>{newGame();UI.modal=null;save()},
+ help:()=>{UI.modal={type:'help'}},
+};
+function trialCost(cat){return clamp(CATS[cat].cost*2,4,45)}
+function defRegion(dom){
+ let best=-1,bv=-1e9;REG.forEach((_,r)=>{const s=D.slots[r][dom]-D.used[r][dom];if(dom==='sea'&&!D.slots[r].sea)return;if(s>bv){bv=s;best=r}});
+ return best<0?(dom==='sea'?REG.findIndex(g=>g.coast):HUB):best;
+}
+function sign(){
+ const u=UI.modal,p=S.programs.find(p=>p.id==u.p),cd=p.cands[u.c],C=CATS[p.cat];
+ const unit=cd.cost*(u.local?1.15:1),id='m'+S.nid++;
+ S.models[id]={id,n:cd.name,v:cd.v,bloc:cd.bloc,cat:p.cat,perf:cd.tp,rel:cd.tr,cost:unit,upk:cd.upk*(u.local?.85:1),local:u.local||cd.v==='dom'};
+ p.k={ci:u.c,q:u.q,done:0,r:u.r,lead:cd.lead+(u.local?4:0),rate:cd.rate*(u.local?.75:1),cost:unit,local:u.local,acc:0,mid:id,untested:!cd.tested};
+ p.stage='contract';
+ spend(u.q*unit*.1,'acq');
+ log(`Contract signed: ${u.q} × ${cd.name} from ${VBY[cd.v].n} at ${fm(unit)} each${u.local?', licence-built in Varnia':''}.`);
+ UI.modal=null;
+}
+function advance(n){
+ if(S.over||S.queue.length)return;
+ for(let i=0;i<n;i++){tick();if(S.queue.length||S.over)break}
+ save();render();
+}
+
+/* ---------- save ---------- */
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function load(){try{const s=localStorage.getItem(KEY);if(s){const o=JSON.parse(s);if(o&&o.fleet&&o.routes)return o}}catch(e){}return null}
+
+/* ---------- alerts ---------- */
+function alerts(){
+ const a=[];const mm=S.m%12,left=11-mm;
+ const run=S.ledger?S.ledger.pers+S.ledger.base+S.ledger.fleet+S.ledger.sup:0;
+ let due=0;live().forEach(p=>{const k=p.k,mths=Math.max(0,left+1-k.lead);due+=Math.min(k.q-k.done,k.rate*mths)*k.cost*.9});
+ const proj=S.funds-run*(left+1)-due-sum(S.devs.map(d=>d.mc*Math.min(d.left,left+1)))-sum(S.builds.map(b=>{const T=b.t==='rail'?RAIL:BT[b.t];return T.cost/T.t*Math.min(b.left,left+1)}));
+ S._proj=proj;
+ if(S.funds<0)a.push([1,`Funds are overdrawn by ${fm(-S.funds)}. Approval falls every month you stay in the red.`]);
+ else if(proj<-S.budget*.03)a.push([1,`Projected overspend of ${fm(-proj)} by 31 December at the current rate.`]);
+ if(proj>S.budget*.06&&S.m>2)a.push([proj>S.budget*.15?1:0,`About ${fm(proj-S.budget*.05)} will lapse on 31 December unless you commit it: sign contracts, build, or trial.`]);
+ REG.forEach((g,r)=>{if(D.supR[r]<.75&&sum(KS.map(k=>D.cons[r][k]))>20)a.push([D.supR[r]<.5?1:0,`${g.n} received only ${pct(D.supR[r])} of its supplies last month.`])});
+ REG.forEach((g,r)=>{const t=sum(KS.map(k=>D.cons[r][k]))*(S.logi.months+1);if(t>D.store[r]*1.05&&t>200)a.push([0,`${g.n} can store only ${fn(D.store[r])} t of its ${fn(t)} t stockpile target. Build a supply depot there.`])});
+ if(D.proF<.95)a.push([1,`Only ${pct(D.proF)} of the professional crews needed for aircraft, ships, air defence and radar.`]);
+ if(D.nonF<.95)a.push([0,`Ground units are ${pct(D.nonF)} manned. Raise conscript intake or professional recruiting.`]);
+ if(D.houseF<1)a.push([1,`${fn(D.pers-D.house)} troops have no barracks. Build garrisons or training depots.`]);
+ if(S.lastDraft&&S.lastDraft.draft>S.lastDraft.intake)a.push([0,`Training depots turned away ${fn(S.lastDraft.draft-S.lastDraft.intake)} conscripts this month.`]);
+ if(D.maintF<.95)a.push([0,`Workshops are overloaded (${fn(D.maintLoad)} load vs ${fn(D.maintCap)} capacity).`]);
+ REG.forEach((g,r)=>['land','air','sea'].forEach(dm=>{const u=D.used[r][dm],s=D.slots[r][dm];if(u>s+.5)a.push([0,`${g.n}: ${Math.round(u)} ${dm} slots used, only ${s} available.`])}));
+ if(S.lastLogi&&S.lastLogi.imp&&S.lastLogi.impUsed>=S.lastLogi.imp*.99)a.push([1,'Import terminals are at capacity. Build a naval port to bring in more supplies.']);
+ if(S.lastLogi&&S.lastLogi.lift>0&&S.lastLogi.liftUsed>S.lastLogi.lift*.97)a.push([0,'Truck fleet fully used. Buy trucks or lay rail to move more.']);
+ if(D.rangeSlots-D.busy>0&&S.programs.some(p=>p.stage==='select'&&p.cands.some(c=>!c.tested&&!c.trial)))a.push([0,'A test range slot is idle while untested bids wait.']);
+ for(const b in S.embargo)if(S.embargo[b]>0)a.push([1,`${b} embargo: ${S.embargo[b]} months left.`]);
+ if(S.m>=S.crisisAt-12&&!S.crisis)a.push([1,'Intelligence warns that Kastrova is preparing a major show of force within the year.']);
+ return a.sort((x,y)=>y[0]-x[0]);
+}
+
+/* ---------- rendering ---------- */
+function render(){
+ D=derive();
+ renderHud();renderMap();renderCard();renderPipe();renderTabs();renderPanel();renderModal();
+}
+function renderHud(){
+ const st=(l,v,cls)=>`<div class="st ${cls||''}"><b>${v}</b><span>${l}</span></div>`;
+ $('#hud').innerHTML=st('Date',dstr(S.m))+st('FY funds left',fm(S.funds),S.funds<0?'alert':'')+st('Force index',Math.round(D.fi),D.fi<S.threat?'alert':'')+st('Threat',Math.round(S.threat))+st('Readiness',pct(D.ready),D.ready<.5?'alert':'')+st('Approval',Math.round(S.approval)+'%',S.approval<25?'alert':'')+st('Personnel',fn(D.pers));
+ $('#b1').disabled=$('#b3').disabled=!!S.over;
+}
+let mapBuilt=false;
+const P2=pts=>pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ');
+function buildMap(){
+ const west=chain([0,4,8,12]),east=chain([3,7,11,15]);
+ const sea=[[0,0],[west[0][0]-20,0],...west,[west[west.length-1][0]-10,700],[0,700]];
+ const foe=[[1000,0],[east[0][0]+10,0],...east,[east[east.length-1][0]+10,700],[1000,700]];
+ $('#map').innerHTML=`<polygon points="${P2(sea)}" fill="var(--sea)"/><polygon points="${P2(foe)}" fill="url(#hatch)"/>
+ <text class="big" x="70" y="360" transform="rotate(-90 70 360)">Gulf of Mera</text>
+ <text class="big" x="930" y="360" transform="rotate(90 930 360)" style="fill:var(--acc)">Kastrovan Federation</text>
+ <text class="big" x="500" y="30" style="font-size:20px">Ostland</text><text class="big" x="500" y="690" style="font-size:20px">Sorvia</text>
+ <g id="regs">${REG.map((g,i)=>`<polygon class="reg" data-act="sel" data-v="${i}" points="${P2(g.poly)}"/>`).join('')}</g>
+ <g style="pointer-events:none">${terrain()}</g>
+ <polyline points="${P2(east)}" fill="none" stroke="var(--acc)" stroke-width="3" stroke-dasharray="10 6"/>
+ <g id="routes"></g><g id="conv"></g><g id="labels"></g>`;
+ mapBuilt=true;
+}
+function inPoly(x,y,P){let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const[a,b]=P[i],[e,f]=P[j];if((b>y)!==(f>y)&&x<(e-a)*(y-b)/(f-b)+a)c=!c}return c}
+function terrain(){
+ const rnd=rng(77);let h='';
+ const kind=['forest','forest','forest','plain','city','hills','plain','hills','forest'];
+ REG.forEach((g,i)=>{const k=kind[i];let n=k==='forest'?26:k==='hills'?9:k==='plain'?10:6,tries=0;
+  while(n>0&&tries++<400){const x=g.cx+(rnd()-.5)*220,y=g.cy+(rnd()-.5)*190;if(!inPoly(x,y,g.poly)||Math.abs(x-g.cx)<78&&Math.abs(y-g.cy)<62)continue;
+   if(!inPoly(x+12,y,g.poly)||!inPoly(x-12,y,g.poly)||!inPoly(x,y-12,g.poly)||!inPoly(x,y+10,g.poly))continue;n--;
+   if(k==='forest'||(k==='plain'&&rnd()<.4)){const s=6+rnd()*4;h+=`<path d="M${x.toFixed(1)} ${(y-s*1.6).toFixed(1)}l${s} ${(s*1.8).toFixed(1)}h${-2*s}z" fill="var(--ol)" opacity=".38"/>`}
+   else if(k==='hills'){h+=`<path d="M${(x-14).toFixed(1)} ${y.toFixed(1)}q14 -16 28 0" fill="none" stroke="var(--mut)" stroke-width="2" opacity=".55"/>`}
+   else if(k==='city'){h+=`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${(6+rnd()*8).toFixed(1)}" height="${(6+rnd()*8).toFixed(1)}" fill="var(--mut)" opacity=".35"/>`}
+   else h+=`<path d="M${(x-8).toFixed(1)} ${y.toFixed(1)}h16M${(x-5).toFixed(1)} ${(y+5).toFixed(1)}h10" stroke="var(--mut)" stroke-width="1.5" opacity=".45"/>`}});
+ const rv=[[395,40],[420,140],[470,250],[455,330],[520,440],[500,560],[540,670]];
+ h+=`<path d="M${rv.map(p=>p.join(' ')).join(' L')}" fill="none" stroke="var(--sea)" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>`;
+ h+=`<text x="${428}" y="${196}" style="font-size:12px;font-style:italic;fill:var(--mut)" transform="rotate(62 428 196)">River Vel</text>`;
+ return h;
+}
+function renderMap(){
+ if(!mapBuilt)buildMap();
+ document.querySelectorAll('#regs .reg').forEach((el,i)=>{el.classList.toggle('on',i===S.sel);const s=D.supR[i];el.style.fill=`color-mix(in oklab, var(--ctry), var(--acc) ${Math.round((1-s)*55)}%)`});
+ const fl=S.flows||[];
+ $('#routes').innerHTML=S.routes.map((e,i)=>{const a=REG[e.a],b=REG[e.b],f=Math.abs(fl[i]||0),cap=e.rail?RAILC:ROAD,w=2+5*Math.min(1,f/cap);
+  const bld=S.builds.some(x=>x.t==='rail'&&x.route===i);
+  const ln=`x1="${a.cx}" y1="${a.cy}" x2="${b.cx}" y2="${b.cy}"`;
+  return e.rail?`<line ${ln} stroke="var(--ink)" stroke-width="${w+3}" stroke-opacity=".75"/><line ${ln} stroke="var(--ctry)" stroke-width="${w+1}" stroke-dasharray="2 7"/>`
+   :`<line ${ln} stroke="var(--ink)" stroke-opacity="${e.cut?'.25':'.55'}" stroke-width="${w}" stroke-dasharray="9 6"/>`+(bld?`<line ${ln} stroke="var(--acc)" stroke-width="2" stroke-dasharray="2 4"/>`:'')}).join('');
+ $('#labels').innerHTML=REG.map((g,r)=>{
+  const items=S.bases.filter(b=>b.r===r).map(b=>[b.t,1]).concat(S.builds.filter(b=>b.r===r&&b.t!=='rail').map(b=>[b.t,0]));
+  const per=4,rows=Math.max(1,Math.ceil(items.length/per));
+  const top=g.cy-40-rows*11,pw=Math.max(116,Math.min(per,items.length)*24+16);
+  const ic=items.map(([t,done],i)=>{const row=Math.floor(i/per),inRow=Math.min(per,items.length-row*per),col=i%per,x=g.cx-inRow*12+col*24+2,y=top+27+row*23;
+   return`<use href="#b-${t}" x="${x}" y="${y}" width="20" height="20" fill="${done?'var(--ol)':'var(--mut)'}" opacity="${done?1:.45}"/>`}).join('');
+  const land=Math.round(D.used[r].land),air=Math.round(sum(S.fleet.filter(f=>f.r===r&&CATS[mod(f).cat].dom==='air').map(f=>f.q))),sea=D.used[r].sea;
+  const u=[land?land+' veh':'',air?air+' ac':'',sea?sea+' ships':''].filter(Boolean).join(' · ');
+  const gy=top+44+rows*23;
+  const gg=KS.map((k,i)=>`<rect x="${g.cx-33+i*23}" y="${gy}" width="20" height="5" rx="2" fill="var(--line)"/><rect x="${g.cx-33+i*23}" y="${gy}" width="${20*S.sat[r][k]}" height="5" rx="2" fill="${S.sat[r][k]<.5?'var(--acc)':S.sat[r][k]<.85?'var(--warn)':'var(--ol)'}"/>`).join('');
+  const ph=gy+12-top;
+  return`<rect class="plate" x="${g.cx-pw/2}" y="${top}" width="${pw}" height="${ph}" rx="8"/><text class="rn" x="${g.cx}" y="${top+21}">${g.cap?'★ ':''}${esc(g.n)}</text>${items.length?ic:`<text class="ru" x="${g.cx}" y="${top+42}">no bases</text>`}<text class="ru" x="${g.cx}" y="${gy-4}">${u}</text>${gg}`;
+ }).join('');
+ setupConvoys();
+}
+let dots=[],raf=0;
+const RM=matchMedia('(prefers-reduced-motion: reduce)');
+function setupConvoys(){
+ const g=$('#conv');dots=[];let h='';
+ (S.flows||[]).forEach((f,i)=>{if(Math.abs(f)<20)return;const e=S.routes[i],n=clamp(Math.round(Math.abs(f)/250),1,7);
+  for(let j=0;j<n;j++){dots.push({i,dir:f>0?1:-1,ph:j/n,sp:e.rail?.12:.07});h+=`<circle r="${e.rail?4.5:3.5}" fill="${e.rail?'var(--ink)':'var(--acc)'}" stroke="var(--ctry)" stroke-width="1.2"/>`}});
+ g.innerHTML=h;const cs=g.querySelectorAll('circle');dots.forEach((d,j)=>d.el=cs[j]);
+ if(!raf)raf=requestAnimationFrame(anim);
+}
+let lt=0;
+function anim(t){
+ raf=requestAnimationFrame(anim);const dt=Math.min(.1,(t-lt)/1000||0);lt=t;
+ dots.forEach(d=>{if(!RM.matches)d.ph=(d.ph+d.sp*dt)%1;const e=S.routes[d.i],a=REG[d.dir>0?e.a:e.b],b=REG[d.dir>0?e.b:e.a];
+  d.el.setAttribute('cx',(a.cx+(b.cx-a.cx)*d.ph).toFixed(1));d.el.setAttribute('cy',(a.cy+(b.cy-a.cy)*d.ph).toFixed(1))});
+}
+function renderCard(){
+ const r=S.sel,g=REG[r];
+ const units=S.fleet.filter(f=>f.r===r);
+ const byCat={};units.forEach(f=>{const c=mod(f).cat;byCat[c]=(byCat[c]||0)+f.q});
+ const used=sum(KS.map(k=>S.stock[r][k]));
+ $('#rcard').innerHTML=`<div class="row"><h3 style="margin:0;flex:1">${g.cap?'★ ':''}${esc(g.n)} <span class="mut small">${[g.cap?'capital, import hub':'',g.coast?'coastal':'',g.border?'border with Kastrova':''].filter(Boolean).join(' · ')}</span></h3><button class="sm" data-act="tab" data-v="bases">Build here</button></div>
+ <div class="row" style="margin-top:8px">${KS.map(k=>`<div class="gauge">${KN[k]} ${bar(S.sat[r][k])} <span class="mut">${fn(S.stock[r][k])} t</span></div>`).join('')}<span class="mut small">Storage ${fn(used)} / ${fn(D.store[r])} t</span></div>
+ <div class="row" style="margin-top:8px">${Object.keys(byCat).map(c=>`<span title="${esc(CATS[c].n)}">${ico('i-'+c)} ${byCat[c]}</span>`).join('')||'<span class="mut small">No equipment stationed.</span>'}
+ <span class="mut small">Slots: land ${Math.round(D.used[r].land)}/${D.slots[r].land} · air ${Math.round(D.used[r].air)}/${D.slots[r].air} · sea ${D.used[r].sea}/${D.slots[r].sea}</span></div>`;
+}
+function renderPipe(){
+ const rows=[];
+ S.builds.forEach(b=>{const T=b.t==='rail'?RAIL:BT[b.t];rows.push(`<div class="pr">${ico(b.t==='rail'?'b-clk':'b-'+b.t,'bico')}<span>${b.t==='rail'?'Rail '+esc(rname(b.route)):esc(T.n)+' · '+esc(REG[b.r].n)}</span><span class="mut">${b.left} mo</span>${bar(1-b.left/T.t,'')}</div>`)});
+ S.programs.forEach(p=>{const C=CATS[p.cat];
+  if(p.stage==='contract'){const k=p.k;rows.push(`<div class="pr">${ico('i-'+p.cat)}<span>${esc(p.cands[k.ci].name)}</span><span class="mut">${k.lead>0?'starts in '+k.lead+' mo':k.done+'/'+k.q}</span>${bar(k.done/k.q,'')}</div>`)}
+  p.cands.forEach(c=>{if(c.trial>0)rows.push(`<div class="pr">${ico('b-rng','bico')}<span>Trials: ${esc(c.name)}</span><span class="mut">${c.trial} mo</span></div>`)});
+  if(p.stage==='select'&&!p.cands.some(c=>c.trial>0))rows.push(`<div class="pr">${ico('i-'+p.cat)}<span>${esc(C.s)}: bids awaiting a decision</span><button class="sm" data-act="tab" data-v="prog">Review</button></div>`)});
+ S.devs.forEach(d=>rows.push(`<div class="pr">${ico('b-lab','bico')}<span>Developing ${esc(CATS[d.cat].s.toLowerCase())}</span><span class="mut">${d.left} mo</span>${bar(1-d.left/d.total,'')}</div>`));
+ $('#pipe').innerHTML=`<h3 style="margin:0 0 4px">In the pipeline</h3>`+(rows.join('')||'<p class="small mut">Nothing under way. Issue a requirement or start construction.</p>');
+}
+const TABS=[['brief','Brief'],['prog','Programmes'],['man','Manpower'],['bases','Bases'],['logi','Logistics'],['force','Forces'],['money','Budget'],['log','Log']];
+function renderTabs(){
+ const dot={prog:S.programs.some(p=>p.stage==='select'&&!p.cands.some(c=>c.trial>0))};
+ $('#tabs').innerHTML=TABS.map(([k,n])=>`<button class="${S.tab===k?'on':''}" data-act="tab" data-v="${k}">${n}${dot[k]?'<span class="dot"></span>':''}</button>`).join('')+`<button data-act="help">How to play</button>`;
+}
+function renderPanel(){$('#panel').innerHTML=(PANELS[S.tab]||PANELS.brief)()}
+function spark(){
+ const h=S.hist;if(h.length<2)return'';
+ const W=600,H=110,mx=Math.max(100,...h.map(x=>Math.max(x.fi,x.thr))),X=i=>8+i*(W-16)/Math.max(119,h.length-1),Y=v=>H-8-(v/mx)*(H-20);
+ const pl=k=>h.map((x,i)=>X(i).toFixed(1)+','+Y(x[k]).toFixed(1)).join(' ');
+ const L=h[h.length-1];
+ const yrs=Array.from({length:10},(_,i)=>`<line x1="${X(i*12)}" y1="6" x2="${X(i*12)}" y2="${H-8}" stroke="var(--line)" vector-effect="non-scaling-stroke"/>`).join('');
+ return`<div style="display:flex;justify-content:space-between" class="small mut"><span>2027</span><span>2032</span><span>2036</span></div><svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${yrs}<polyline points="${pl('thr')}" fill="none" stroke="var(--acc)" stroke-width="2.5" stroke-dasharray="6 4" vector-effect="non-scaling-stroke"/><polyline points="${pl('fi')}" fill="none" stroke="var(--ol)" stroke-width="3" vector-effect="non-scaling-stroke"/></svg><p class="small mut" style="margin-top:-2px"><b style="color:var(--ol)">━ Force index</b> &nbsp; <b style="color:var(--acc)">┅ Threat</b> &nbsp; over your ten-year term (now month ${S.m+1} of 120)</p>`;
+}
+const PANELS={
+ brief(){
+  const al=alerts();
+  const caps=Object.values(CATS).map(C=>{const cv=D.cov[C.id],q=D.qty[C.id];const rd=q?sum(S.fleet.filter(f=>mod(f).cat===C.id).map(f=>f.q*f.rd))/q:0;
+   return`<div class="cap" data-act="prog" data-c="${C.id}" title="Open a programme for ${esc(C.n.toLowerCase())}">${ico('i-'+C.id)}<span class="nm">${C.n}</span><span class="small mut">${fn(q)} in service · ${pct(rd)} ready · ${pct(Math.min(cv,9.99))} of goal</span>${bar(cv)}</div>`}).join('');
+  return`<div class="headline"><div><div class="num" style="color:${D.fi>=S.threat?'var(--ok)':'var(--acc)'}">${Math.round(D.fi)}</div><span class="mut small">force index</span></div><div><div class="num">${Math.round(S.threat)}</div><span class="mut small">Kastrovan threat</span></div><div style="flex:1;min-width:200px" class="small">${D.fi>=S.threat?'The force currently outmatches the assessed threat. Keep it that way as Kastrova re-arms.':'The force cannot yet deter Kastrova. Close the gap before the September inspection.'}</div></div>
+  ${spark()}
+  <h3>Staff advice</h3>${al.length?`<ul class="alerts">${al.slice(0,7).map(([h,t])=>`<li class="${h?'hi':''}">${esc(t)}</li>`).join('')}</ul>`:'<p class="mut">No urgent issues.</p>'}
+  <h3>Capability against white-paper goals</h3><p class="small mut">Goal = target fleet of modern equipment at full readiness. Click a line to open a programme.</p>
+  ${caps}<div class="cap" style="cursor:default">${ico('i-inf')}<span class="nm">Infantry battalions</span><span class="small mut">${fn(INF)} soldiers needed · training quality ${pct(D.quality)}</span>${bar(D.infCov)}</div>
+  <h3>Latest dispatches</h3><div class="log">${S.log.slice(0,6).map(l=>`<p><b>${dstr(l.m)}</b>${esc(l.t)}</p>`).join('')}</div>`;
+ },
+ prog(){
+  const free=D.rangeSlots-D.busy;
+  const opts=Object.values(CATS).map(C=>`<option value="${C.id}">${C.n}</option>`).join('');
+  const cards=S.programs.map(progCard).join('')||'<p class="mut">No programmes yet. Issue a requirement to start a market survey.</p>';
+  const devs=D.labs?`<h3>Domestic development <span class="mut small">${S.devs.length}/${D.labs} lab slots</span></h3>
+   ${S.devs.map(d=>`<div class="card"><div class="top">${ico('i-'+d.cat)}<span class="t">${CATS[d.cat].n}</span><span class="chip">${d.left} months left</span></div>${bar(1-d.left/d.total,'')}<p class="small mut">${fm(d.mc)} a month</p></div>`).join('')}
+   ${S.devs.length<D.labs?`<div class="btns"><select id="devcat" aria-label="Category to develop">${Object.values(CATS).filter(C=>!S.devs.some(d=>d.cat===C.id)).map(C=>`<option value="${C.id}">${C.n} (~${fm(clamp(C.cost*30,60,900))})</option>`).join('')}</select><button data-act="devgo">Start development</button></div>`:''}`
+   :`<p class="small mut">Build an R&amp;D centre to develop domestic designs that cannot be embargoed.</p>`;
+  return`<h2>Acquisition programmes</h2><p class="small">Each programme runs: requirement → market survey → field trials → contract → deliveries. Vendors' brochure figures are optimistic; trials reveal the truth. Test range slots free: <b>${free}</b> of ${D.rangeSlots}.</p>
+  <div class="btns"><select id="newcat" aria-label="Capability to procure">${opts}</select><button class="pri" data-act="newprog">Issue requirement</button></div>${cards}${devs}`;
+ },
+ man(){
+  const p=S.pol,P=PAY[p.pay],M=MODEL[p.model];
+  const sel=(id,o,v)=>`<select id="${id}" data-chg="${id}">${o.map(([k,n])=>`<option value="${k}" ${String(k)===String(v)?'selected':''}>${n}</option>`).join('')}</select>`;
+  const draft=Math.round(COHORT*M.rate*(1-p.exempt/100));
+  const cost=S.pros*P.c+D.consc*.0009+S.reserves*.00004;
+  const da=MODEL[p.model].ap*(p.model==='volunteer'?1:p.term/12);
+  return`<h2>Manpower &amp; conscription</h2>
+  <div class="grid2">
+   <div class="field"><label for="model">Service model</label>${sel('model',Object.entries(MODEL).map(([k,v])=>[k,v.n]),p.model)}</div>
+   <div class="field"><label for="term">Conscript term</label>${sel('term',[6,9,12,18,24].map(t=>[t,t+' months (quality '+pct(TQ[t])+')']),p.term)}</div>
+   <div class="field"><label for="pay">Professional pay</label>${sel('pay',Object.entries(PAY).map(([k,v])=>[k,v.n+' – $'+fn(v.c*1e6*12/1000)+'k a year']),p.pay)}</div>
+   <div class="field"><label for="exempt">Exemptions: <span id="exv">${p.exempt}%</span></label><input type="range" id="exempt" data-chg="exempt" min="0" max="60" step="5" value="${p.exempt}"></div>
+  </div>
+  <p class="small mut">${p.model==='volunteer'?'No draft. Professionals only, recruited faster thanks to a national campaign.':`Each month ${fn(COHORT)} citizens turn 18; ${pct(M.rate)} are called up, minus exemptions.`} Approval effect: <b class="${da<0?'bad':'good'}">${da>0?'+':''}${(da*12).toFixed(1)} a year</b>.</p>
+  <h3>Personnel</h3>
+  <div class="kv"><div><span>Professionals</span><b>${fn(S.pros)}</b></div><div><span>Conscripts serving</span><b>${fn(D.consc)}</b></div><div><span>…of which in basic training</span><b>${fn(D.trainees)}</b></div><div><span>Trained reserves</span><b>${fn(S.reserves)}</b></div><div><span>Monthly cost</span><b>${fm(cost)}</b></div><div><span>Training quality</span><b>${pct(D.quality)}</b></div></div>
+  <h3>Flows last month</h3>
+  <div class="kv"><div><span>Draft called</span><b>${fn(draft)}</b></div><div><span>Training capacity</span><b class="${draft>D.trainCap?'bad':''}">${fn(D.trainCap)}</b></div><div><span>Volunteers joined</span><b>${fn(S.lastPros?.rec||0)}</b></div><div><span>Conscripts re-enlisted</span><b>${fn(S.lastPros?.ret||0)}</b></div><div><span>Professionals left</span><b>${fn(S.lastPros?.att||0)}</b></div><div><span>Discharged to reserve</span><b>${fn(S.lastPros?.dis||0)}</b></div></div>
+  <h3>Crewing</h3>
+  <div class="ledger"><span>Specialist crews</span>${bar(D.proF)}<b>${pct(D.proF)}</b><span class="small mut" style="grid-column:1/4">Aircraft, drones, ships, air defence and radar need professionals: ${fn(D.proNeed)} required, ${fn(S.pros)} available.</span>
+  <span>Ground units</span>${bar(D.nonF)}<b>${pct(D.nonF)}</b><span class="small mut" style="grid-column:1/4">Vehicles, trucks and ${fn(INF)} infantry: ${fn(D.nonNeed)} needed, ${fn(D.pool)} available (spare professionals plus trained conscripts).</span>
+  <span>Barracks</span>${bar(D.house/Math.max(1,D.pers))}<b>${fn(D.pers)}/${fn(D.house)}</b></div>`;
+ },
+ bases(){
+  const r=S.sel,g=REG[r],nb=S.bases.filter(b=>b.r===r).length+S.builds.filter(b=>b.r===r&&b.t!=='rail').length;
+  const regSel=`<select data-chg="sel" aria-label="Region">${REG.map((x,i)=>`<option value="${i}" ${i===r?'selected':''}>${x.n}</option>`).join('')}</select>`;
+  const list=Object.entries(BT).map(([k,T])=>{const bad=T.coast&&!g.coast,full=nb>=MAXB;return`<div class="build">${ico('b-'+k,'bico')}<b>${T.n} <span class="mut small">${fm(T.cost)} · ${T.t} mo · ${fm(T.upk)}/mo upkeep</span></b><span class="d">${T.d}${bad?' — coastal regions only':''}</span><button class="sm" data-act="build" data-t="${k}" data-r="${r}" ${bad||full?'disabled':''}>Build</button></div>`}).join('');
+  const q=S.builds.map((b,i)=>{const T=b.t==='rail'?RAIL:BT[b.t];return`<tr><td>${b.t==='rail'?'Rail '+esc(rname(b.route)):esc(T.n)+' · '+esc(REG[b.r].n)}</td><td class="n">${b.left} mo</td><td class="n">${fm(T.cost/T.t)}/mo</td><td><button class="sm" data-act="unbuild" data-i="${i}">Cancel</button></td></tr>`}).join('');
+  const here=S.bases.filter(b=>b.r===r).map(b=>`<span class="chip">${ico('b-'+b.t,'bico')} ${BT[b.t].n}</span>`).join(' ');
+  return`<h2>Bases &amp; infrastructure</h2><div class="btns" style="align-items:center"><span>Region</span>${regSel}<span class="mut small">${nb}/${MAXB} sites used. Click the map to switch.</span></div>
+  <p>${here||'<span class="mut">No bases here yet.</span>'}</p>${list}
+  <h3>Under construction</h3>${q?`<div class="scroll"><table><tr><th>Project</th><th class="n">Left</th><th class="n">Cost</th><th></th></tr>${q}</table></div>`:'<p class="mut">Nothing under construction.</p>'}`;
+ },
+ logi(){
+  const L=S.lastLogi||{bought:{},made:{},cost:0,lift:D.lift,liftUsed:0,cap:[]};
+  const rows=REG.map((g,r)=>`<tr><td>${g.cap?'★ ':''}${esc(g.n)}</td>${KS.map(k=>`<td><div class="gauge">${bar(S.sat[r][k])}</div><span class="small mut">${fn(S.stock[r][k])} t · uses ${fn(D.cons[r][k])}</span></td>`).join('')}</tr>`).join('');
+  const rt=S.routes.map((e,i)=>{const f=Math.abs(S.flows?.[i]||0),cap=e.rail?RAILC:ROAD,bld=S.builds.some(b=>b.t==='rail'&&b.route===i);
+   return`<tr><td>${esc(rname(i))}${e.cut?' <span class="chip acc">flooded</span>':''}</td><td>${e.rail?'Rail':'Road'}</td><td class="n">${fn(f)} / ${fn(cap)} t</td><td>${e.rail?'':bld?'<span class="chip">building</span>':`<button class="sm" data-act="rail" data-i="${i}">Lay rail ${fm(RAIL.cost)}</button>`}</td></tr>`}).join('');
+  return`<h2>Logistics</h2>
+  <p class="small">Supplies are imported through the Velgrad rail terminal (6,000 t a month) and each naval port (4,000 t), then moved region to region. Road hops consume truck capacity; rail hops do not. Shortages cut readiness.</p>
+  <div class="grid2"><div class="field"><label for="months">Stockpile target: <span id="mov">${S.logi.months} months</span></label><input type="range" id="months" data-chg="months" min="1" max="4" step="1" value="${S.logi.months}"></div>
+  <div class="field"><label for="prio">Delivery priority</label><select id="prio" data-chg="prio"><option value="border" ${S.logi.prio==='border'?'selected':''}>Border regions first</option><option value="air" ${S.logi.prio==='air'?'selected':''}>Air bases first</option><option value="even" ${S.logi.prio==='even'?'selected':''}>Neediest first</option></select></div></div>
+  <div class="kv"><div><span>Truck capacity</span><b>${fn(L.liftUsed)} / ${fn(L.lift)} t·hops</b></div><div><span>Imports</span><b class="${L.imp&&L.impUsed>=L.imp*.99?'bad':''}">${fn(L.impUsed||0)} / ${fn(L.imp||D.imp.reduce((a,b)=>a+b))} t</b></div><div><span>Fuel bought</span><b>${fn(L.bought.fuel||0)} t</b></div><div><span>Ammo bought</span><b>${fn(L.bought.ammo||0)} t</b></div><div><span>Ammo made</span><b>${fn(L.made.ammo||0)} t</b></div><div><span>Parts bought</span><b>${fn(L.bought.parts||0)} t</b></div><div><span>Supply bill</span><b>${fm(L.cost)}</b></div></div>
+  ${bar(L.lift?L.liftUsed/L.lift:0,'')}
+  <h3>Regional stocks</h3><div class="scroll"><table><tr><th>Region</th><th>Fuel</th><th>Ammunition</th><th>Spare parts</th></tr>${rows}</table></div>
+  <h3>Routes</h3><div class="scroll"><table><tr><th>Route</th><th>Type</th><th class="n">Moved last month</th><th></th></tr>${rt}</table></div>`;
+ },
+ force(){
+  const rows=S.fleet.slice().sort((a,b)=>Object.keys(CATS).indexOf(mod(a).cat)-Object.keys(CATS).indexOf(mod(b).cat)||b.q-a.q).map(f=>{const M=mod(f),C=CATS[M.cat];
+   return`<tr><td>${ico('i-'+M.cat)}</td><td><b>${esc(M.n)}</b><br><span class="small mut">${esc(VBY[M.v].n)}${M.local&&M.v!=='dom'?' · licence-built':''}</span></td><td><select data-chg="move" data-f="${f.id}" aria-label="Station">${REG.map((g,i)=>`<option value="${i}" ${i===f.r?'selected':''}>${g.n}</option>`).join('')}</select></td><td class="n">${f.q}</td><td class="n">${Math.round(f.age)} yr</td><td class="n">${M.perf}</td><td><div class="gauge">${bar(f.rd)} ${pct(f.rd)}</div></td><td class="n">${fm(f.q*M.upk)}</td><td><button class="sm" data-act="retire" data-f="${f.id}">Retire</button></td></tr>`}).join('');
+  return`<h2>Order of battle</h2><p class="small">Readiness combines reliability and age, crews, supplies, maintenance, barracks and base slots. Retiring worn-out equipment frees crews, workshop time and upkeep. Moving a unit is free but it must fit the destination's slots.</p>
+  <p class="small mut">Maintenance load ${fn(D.maintLoad)} / capacity ${fn(D.maintCap)} · overall readiness ${pct(D.ready)}</p>
+  <div class="scroll"><table><tr><th></th><th>Type</th><th>Station</th><th class="n">Qty</th><th class="n">Age</th><th class="n">Perf.</th><th>Ready</th><th class="n">Upkeep/yr</th><th></th></tr>${rows}</table></div>`;
+ },
+ money(){
+  const L=S.ledger;const names={pers:'Personnel',base:'Bases & building',fleet:'Fleet upkeep',sup:'Supplies',acq:'Acquisition',rd:'Testing & R&D'};
+  const tot=L?sum(Object.values(L)):0,mx=L?Math.max(1,...Object.values(L)):1;
+  alerts();const yr=Math.floor(S.m/12);
+  return`<h2>Budget</h2>
+  <div class="kv"><div><span>FY${String(2027+yr).slice(2)} appropriation</span><b>${fm(S.budget)}</b></div><div><span>Spent so far</span><b>${fm(S.spentFY)}</b></div><div><span>Remaining</span><b class="${S.funds<0?'bad':''}">${fm(S.funds)}</b></div><div><span>Projected at 31 Dec</span><b class="${S._proj<0?'bad':S._proj>S.budget*.05?'wn':'good'}">${fm(S._proj)}</b></div><div><span>Total lapsed</span><b>${fm(S.lapsed)}</b></div></div>
+  <p class="small">Up to 5% of the appropriation carries over; anything more left on 31 December returns to the Treasury. Overspending is deducted from next year and hurts approval.</p>
+  <h3>Last month: ${fm(tot)}</h3>
+  ${L?`<div class="ledger">${Object.entries(L).map(([k,v])=>`<span>${names[k]}</span>${bar(v/mx,'')}<b>${fm(v)}</b>`).join('')}</div>`:'<p class="mut">Advance a month to see spending.</p>'}
+  <h3>Lobby Parliament</h3><p class="small">Ask for an 8% increase in next year's appropriation. Costs 5 approval now. Next year's budget also rises with approval.</p>
+  <button data-act="raise" ${S.raise||S.raiseYr===yr?'disabled':''}>${S.raise?'Increase requested':'Request increase'}</button>
+  ${S.yrs.length?`<h3>History</h3><div class="scroll"><table><tr><th>Year</th><th class="n">Budget</th><th class="n">Spent</th><th class="n">Lapsed</th></tr>${S.yrs.map(y=>`<tr><td>${y.yr}</td><td class="n">${fm(y.budget)}</td><td class="n">${fm(y.spent)}</td><td class="n">${fm(y.lapse)}</td></tr>`).join('')}</table></div>`:''}`;
+ },
+ log(){return`<h2>Log</h2><div class="log">${S.log.map(l=>`<p><b>${dstr(l.m)}</b>${esc(l.t)}</p>`).join('')}</div>`}
+};
+function progCard(p){
+ const C=CATS[p.cat];
+ const stage={survey:'Market survey',select:'Evaluation',contract:'Under contract',done:'Complete'}[p.stage];
+ let body='';
+ if(p.stage==='survey')body=`<p class="small mut">Bids due next month.</p>`;
+ if(p.stage==='select'){const free=D.rangeSlots-D.busy,tc=trialCost(p.cat);
+  body=`<div class="cands">${p.cands.map((c,i)=>{const V=VBY[c.v];const pf=c.tested?`<b>${c.tp}</b> ✓`:`${c.cp}?`,rl=c.tested?`<b>${c.tr}</b> ✓`:`${c.cr}?`;
+   return`<div class="cand"><div class="nm">${esc(c.name)} <span class="chip">${esc(V.n)}</span> <span class="chip ${S.embargo[c.bloc]>0?'acc':''}">${esc(c.bloc)}</span></div>
+   <div class="kv"><div><span>Performance</span>${pf}</div><div><span>Reliability</span>${rl}</div><div><span>Unit cost</span><b>${fm(c.cost)}</b></div><div><span>Upkeep/yr</span><b>${fm(c.upk)}</b></div><div><span>First delivery</span><b>${c.lead} mo</b></div><div><span>Rate</span><b>${c.rate>=1?c.rate.toFixed(1)+'/mo':(c.rate*12).toFixed(1)+'/yr'}</b></div></div>
+   <div class="btns">${c.tested?'<span class="chip ol">Trials complete</span>':c.trial>0?`<span class="chip">On the range: ${c.trial} mo left</span>`:`<button class="sm" data-act="trial" data-p="${p.id}" data-c="${i}" ${free<=0?'disabled title="No free test range slot"':''}>Field trial ${fm(tc)}</button>`}
+   <button class="sm pri" data-act="contract" data-p="${p.id}" data-c="${i}">Contract…</button></div></div>`}).join('')}</div>
+   <p class="small mut">Figures marked ? are the vendor's claims. Unverified buys risk scandal and under-performing kit.</p>`}
+ if(p.stage==='contract'){const k=p.k,cd=p.cands[k.ci],emb=S.embargo[cd.bloc]>0&&!k.local;
+  body=`<p><b>${esc(cd.name)}</b> × ${k.q} for ${esc(REG[k.r].n)} · ${fm(k.cost)} each${k.local?' · licence-built':''}</p>${bar(k.done/k.q,'')}
+  <p class="small mut">${k.done} of ${k.q} delivered · ${emb?'<b class="bad">paused by embargo</b>':k.lead>0?`first delivery in ${k.lead} months`:`${k.rate>=1?k.rate.toFixed(1)+' a month':'one every '+Math.round(1/k.rate)+' months'}`} · ${fm((k.q-k.done)*k.cost*.9)} still to pay</p>`}
+ if(p.stage==='done'){const k=p.k;body=`<p class="small">${k.q} × ${esc(p.cands[k.ci].name)} in service.</p>`}
+ const btn=p.stage==='done'?`<button class="sm" data-act="archive" data-p="${p.id}">Archive</button>`:`<button class="sm" data-act="cancel" data-p="${p.id}">${p.stage==='contract'?'Terminate':'Close'}</button>`;
+ return`<div class="card"><div class="top">${ico('i-'+p.cat)}<span class="t">${C.n}</span><span class="chip ${p.stage==='contract'?'ol':''}">${stage}</span>${btn}</div>${body}</div>`;
+}
+function renderModal(){
+ const m=$('#modal'),b=$('#mbox');let h='';
+ const q=S.queue[0];
+ if(UI.modal?.type==='contract')h=contractHtml();
+ else if(UI.modal?.type==='retire'){const f=S.fleet.find(f=>f.id==UI.modal.f);h=`<h2>Retire ${esc(mod(f).n)}?</h2><p>${f.q} units in ${esc(REG[f.r].n)} leave service. Saves ${fm(f.q*mod(f).upk)} a year in upkeep and frees ${fn(f.q*CATS[mod(f).cat].crew)} crew.</p><div class="btns"><button class="pri" data-act="doretire" data-f="${f.id}">Retire</button><button data-act="close">Keep</button></div>`}
+ else if(UI.modal?.type==='confirmNew')h=`<h2>Start a new term?</h2><p>Your current game will be lost.</p><div class="btns"><button class="pri" data-act="donew">New game</button><button data-act="close">Cancel</button></div>`;
+ else if(UI.modal?.type==='help')h=HELP;
+ else if(S.intro)h=`<span class="stamp">APPOINTMENT</span><h2>Director of Acquisition</h2><p>The Republic of Varnia's armed forces were built forty years ago and never replaced. Tanks leak oil, fighters are grounded more than they fly, and the trucks that keep everything supplied are falling apart.</p><p>Across the eastern border, the <b>Kastrovan Federation</b> is re-arming. You have ten years and an annual budget of about ${fm(S.budget)} to build a force that can deter it.</p><p>You decide how soldiers are conscripted and paid, where bases go, which weapons are trialled and bought, and how fuel, ammunition and spare parts reach the front.</p><div class="btns"><button class="pri" data-act="startgame">Take office</button><button data-act="help">How to play</button></div>`;
+ else if(q)h=`${q.stamp?`<span class="stamp">${esc(q.stamp)}</span>`:''}<h2>${esc(q.t)}</h2>${q.b}${S.over&&S.queue.length===1?'':'<div class="btns"><button class="pri" data-act="close">Continue</button></div>'}`;
+ m.hidden=!h;b.innerHTML=h;
+}
+function contractHtml(){
+ const u=UI.modal,p=S.programs.find(p=>p.id==u.p);if(!p)return'';
+ const cd=p.cands[u.c],C=CATS[p.cat],unit=cd.cost*(u.local?1.15:1),rate=cd.rate*(u.local?.75:1),lead=cd.lead+(u.local?4:0);
+ const regs=REG.map((g,i)=>{if(C.dom==='sea'&&!(D.cnt[i].port))return'';const s=D.slots[i][C.dom],us=D.used[i][C.dom];return`<option value="${i}" ${i===u.r?'selected':''}>${g.n} (${Math.round(us)}/${s} ${C.dom} slots)</option>`}).join('');
+ return`<span class="stamp">CONTRACT</span><h2>${esc(cd.name)}</h2><p class="small">${esc(VBY[cd.v].n)} · ${esc(cd.bloc)} · ${cd.tested?'trial-verified':'<b class="bad">untested</b>'}</p>
+ <div class="field"><label for="cq">Quantity: <b id="cqv">${u.q}</b></label><input type="range" id="cq" data-chg="cq" min="1" max="${Math.ceil(C.target*1.5)}" value="${u.q}"></div>
+ <div class="field" style="margin-top:8px"><label for="cr">Station at</label>${regs?`<select id="cr" data-chg="cr">${regs}</select>`:'<p class="bad">You need a naval port first.</p>'}</div>
+ ${cd.v!=='dom'?`<p><label><input type="checkbox" id="cl" data-chg="cl" ${u.local?'checked':''}> Licence production in Varnia (+15% price, slower, but immune to embargo and creates jobs)</label></p>`:''}
+ <div id="csum">${contractSum()}</div>
+ <div class="btns"><button class="pri" data-act="sign" ${regs?'':'disabled'}>Sign contract</button><button data-act="close">Cancel</button></div>`;
+}
+function contractSum(){
+ const u=UI.modal,p=S.programs.find(p=>p.id==u.p),cd=p.cands[u.c],C=CATS[p.cat],unit=cd.cost*(u.local?1.15:1),rate=cd.rate*(u.local?.75:1),lead=cd.lead+(u.local?4:0);
+ const months=lead+Math.ceil(u.q/rate),tot=u.q*unit;
+ return`<div class="kv"><div><span>Unit price</span><b>${fm(unit)}</b></div><div><span>Total</span><b>${fm(tot)}</b></div><div><span>Due on signing</span><b class="${tot*.1>S.funds?'bad':''}">${fm(tot*.1)}</b></div><div><span>Upkeep/yr</span><b>${fm(u.q*cd.upk*(u.local?.85:1))}</b></div><div><span>Last delivery</span><b>${dstr(S.m+months)}</b></div><div><span>Crew needed</span><b>${fn(u.q*C.crew)}${C.pro?' pros':''}</b></div></div>
+ <p class="small mut">Remaining 90% is paid on delivery. FY funds left: ${fm(S.funds)}.</p>`;
+}
+const HELP=`<h2>How to play</h2>
+<p>Each turn is one month; the game runs from January 2027 to December 2036. Press <b>Next month</b> (or Space) to advance.</p>
+<h3>Goal</h3><p>Raise the <b>force index</b> above the Kastrovan <b>threat</b>, which climbs every month. The annual September inspection and a border crisis some time in years 7–9 test you. If approval drops under 10% you are dismissed.</p>
+<h3>Programmes</h3><p>Issue a requirement, wait a month for bids, run field trials on a test range to learn true performance and reliability, then sign a contract. Pay 10% up front and the rest as units arrive. Volkhov Arms is cheap and fast but oversells; Brandt-Mercer is expensive and excellent; licence production protects against embargoes.</p>
+<h3>Manpower</h3><p>Fighters, drones, ships, air defence and radar need professional crews. Ground vehicles and infantry can use conscripts, who are better trained on longer terms but longer terms cost approval. Training depots cap the draft; barracks cap everything.</p>
+<h3>Bases</h3><p>Garrisons, air bases and ports give the slots equipment needs. Workshops keep it maintained, supply depots store stock, test ranges run trials, R&amp;D centres develop domestic designs, ammunition plants cut supply costs.</p>
+<h3>Logistics</h3><p>Fuel, ammunition and parts are bought into Velgrad and naval ports, then trucked or railed to every region each month. Truck capacity comes from your truck fleet. Rail links move freight without using trucks. Regions that run short lose readiness, shown in red on the map.</p>
+<h3>Budget</h3><p>Money not committed by 31 December mostly lapses. Overspending angers Parliament.</p>
+<div class="btns"><button class="pri" data-act="close">Got it</button></div>`;
+
+/* ---------- events ---------- */
+A.startgame=()=>{S.intro=false};
+A.newprog=()=>A.prog({c:$('#newcat').value});
+A.devgo=()=>A.dev({c:$('#devcat').value});
+A.close=()=>{if(UI.modal)UI.modal=null;else if(S.queue.length)S.queue.shift()};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b.disabled)return;const f=A[b.dataset.act];if(!f)return;
+ if(b.dataset.act==='adv'||b.dataset.act==='adv3'){f(b.dataset);return}
+ f(b.dataset);save();render();
+ if(b.closest('.tabs'))$('#panel').scrollIntoView({block:'nearest'});});
+$('#b1').onclick=()=>advance(1);$('#b3').onclick=()=>advance(3);
+document.addEventListener('input',e=>{const t=e.target,c=t.dataset.chg;if(!c||(/^c[qrl]$/.test(c)&&UI.modal?.type!=='contract'))return;
+ if(c==='exempt'){S.pol.exempt=+t.value;$('#exv').textContent=t.value+'%';save();return}
+ if(c==='months'){S.logi.months=+t.value;$('#mov').textContent=t.value+' months';save();return}
+ if(c==='cq'){UI.modal.q=+t.value;$('#cqv').textContent=t.value;$('#csum').innerHTML=contractSum();return}});
+document.addEventListener('change',e=>{const t=e.target,c=t.dataset.chg;if(!c||(/^c[qrl]$/.test(c)&&UI.modal?.type!=='contract'))return;
+ if(c==='model')S.pol.model=t.value;else if(c==='term')S.pol.term=+t.value;else if(c==='pay')S.pol.pay=t.value;else if(c==='exempt'){}
+ else if(c==='months'){}else if(c==='prio')S.logi.prio=t.value;else if(c==='sel')S.sel=+t.value;
+ else if(c==='move'){const f=S.fleet.find(f=>f.id==t.dataset.f),r=+t.value;const ex=S.fleet.find(x=>x!==f&&x.m===f.m&&x.r===r);if(ex){ex.age=(ex.age*ex.q+f.age*f.q)/(ex.q+f.q);ex.q+=f.q;S.fleet=S.fleet.filter(x=>x!==f)}else f.r=r;log(`${mod(f).n} moved to ${REG[r].n}.`)}
+ else if(c==='cr'){UI.modal.r=+t.value;return}else if(c==='cl'){UI.modal.local=t.checked;$('#csum').innerHTML=contractSum();return}else if(c==='cq')return;
+ save();render()});
+document.addEventListener('keydown',e=>{if(e.target.matches('input,select,textarea'))return;
+ if(e.key==='Escape'&&!$('#modal').hidden&&!S.over){if(!S.intro){A.close();render()}}
+ else if((e.key===' '||e.key==='Enter')&&$('#modal').hidden&&!e.target.closest('button')){e.preventDefault();advance(1)}});
+
+/* ---------- boot ---------- */
+function start(data){
+ S=(data&&data.fleet&&data.routes)?data:load();
+ if(!S)newGame();
+ D=derive();render();
+}
+window.claude?.hot?.snapshot?.(()=>S);
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??null);
+window.__G={get S(){return S},tick,derive,newGame,render};
+}
+</script>
+</body>
+</html>

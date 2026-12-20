@@ -164,7 +164,7 @@ body.playing #dbtn{display:flex}
 <div id="panel">
   <div id="card">
     <h1 id="ttl">Flak night</h1>
-    <p id="ver" style="margin:-6px 0 10px;font-size:11px;opacity:.6;letter-spacing:.1em">VERSION 1.0.1</p>
+    <p id="ver" style="margin:-6px 0 10px;font-size:11px;opacity:.6;letter-spacing:.1em">VERSION 1.1.0</p>
     <p class="sub" id="sub">You are the gunner of an air-defence vehicle. Shoot down drones, swarms, jets, cruise missiles and glide bombs before they hit what you defend. Search on radar and thermal, lock the tracker and let the fire-control computer lead. Every kill is replayed, and the whole engagement is kept for the debrief and the 3D TacView replay.</p>
     <p class="res" id="res"></p>
     <div id="dbf"></div>
@@ -216,8 +216,8 @@ const $=id=>document.getElementById(id);
 const isTouch=matchMedia('(pointer:coarse)').matches||(navigator.maxTouchPoints>1&&!matchMedia('(pointer:fine)').matches);
 document.body.classList.toggle('touch',isTouch);
 $('keys').innerHTML=(isTouch
-  ?[['Left stick','aim gun'],['Tap a box','lock target'],['Drag image','fine aim'],['TRK','lock nearest'],['WPN','gun / SAM'],['Tap radar','cue a contact'],['FIRE','hold'],['ZOOM · MODE · GAIN · BRT','sensor'],['AMMO','Starburst / standard'],['Hold AMMO','revolver Starburst rate'],['2ND','place 2nd gun at crosshair'],['FREE','place anywhere you look'],['MOVE','move my gun to crosshair'],['SWAP','switch guns']]
-  :[['Mouse / WASD','aim'],['Click / Space','fire'],['Right-click / T','lock'],['R','next target'],['Wheel / Q E','zoom'],['F','sensor mode'],['B','white / black hot'],['G H','gain / brightness'],['Z','gun / SAM'],['X','Starburst / standard'],['V','revolver Starburst rate'],['N','place 2nd gun at crosshair'],['Y','free placement on/off'],['U','move my gun to crosshair'],['Tab','sensor cursor: click radar contacts'],['C','switch guns'],['P','pause']]
+  ?[['Left stick','aim gun'],['Tap a box','lock target'],['Drag image','fine aim'],['TRK','lock nearest'],['WPN','gun / SAM'],['Tap radar','cue a contact'],['FIRE','hold'],['ZOOM · MODE · GAIN · BRT','sensor'],['AMMO','Starburst / standard'],['Hold AMMO','cycle fire rate'],['2ND','place 2nd gun at crosshair'],['FREE','place anywhere you look'],['MOVE','move my gun to crosshair'],['SWAP','switch guns']]
+  :[['Mouse / WASD','aim'],['Click / Space','fire'],['Right-click / T','lock'],['R','next target'],['Wheel / Q E','zoom'],['F','sensor mode'],['B','white / black hot'],['G H','gain / brightness'],['Z','gun / SAM'],['X','Starburst / standard'],['V','cycle fire rate (current gun and ammo)'],['N','place 2nd gun at crosshair'],['Y','free placement on/off'],['U','move my gun to crosshair'],['Tab','sensor cursor: click radar contacts'],['C','switch guns'],['P','pause']]
 ).map(([k,v])=>`<span><b>${k}</b> ${v}</span>`).join('');
 let best=0;try{best=+localStorage.getItem('flaknight-best')||0}catch(e){}
 if(best)$('res').textContent='BEST '+best;
@@ -1765,16 +1765,20 @@ const GUNS={
   tw35:{id:'tw35',lab:'TWIN 35',rate:500/60,mv:1050,mag:500,reload:8,heat:.0075,spread:.0009,dmg:1.9,kick:1.7,barrels:2,sbR:14,sbD:1.1,sbCost:1,trEvery:3,fN:300,fD:.9,fL:13},
   gun57:{id:'gun57',lab:'57 mm SLOW',rate:1.15,mv:1180,mag:48,reload:10,heat:.025,spread:.00035,dmg:6.5,kick:4.8,barrels:1,sbR:18,sbD:2.2,sbCost:1,trEvery:1,fN:600,fD:1.3,fL:20}};
 let GUN=GUNS.quad,AMMO=GUN.mag,gunKey='quad';
-/* Starburst fires at half rate, except the 35 mm revolver, whose Starburst rate is selectable (menu, V, or hold AMMO) */
-const SBR=[['SLOW',600],['MEDIUM',900],['FAST',1100]];let fbL=0,cutV=0,cutP=0;try{const v=+localStorage.getItem('flaknight-fb');if(v>=0&&v<4)fbL=v|0}catch(e){}
-const FBK=[0,.4,.7,1],FBN=['OFF','LOW','MEDIUM','HIGH'];let twr=1;try{const v=+localStorage.getItem('flaknight-twr');if(v>=0&&v<4)twr=v|0}catch(e){}
-const TWR=[400,500,600,800];GUNS.tw35.rate=TWR[twr]/60;
-let sbr=0;try{const v=+localStorage.getItem('flaknight-sbr');if(v>=0&&v<3)sbr=v|0}catch(e){}
-const fireRate=(G,stb)=>stb?(G.id==='rev'?SBR[sbr][1]/60:G.id==='tw35'?G.rate:G.rate*.5):G.rate;
-function drawSbr(){}
-function drawTwr(){}
-function setTwr(i){twr=(i+4)%4;GUNS.tw35.rate=TWR[twr]/60;try{localStorage.setItem('flaknight-twr',twr)}catch(e){}drawTwr();if(state==='play'){msg(`TWIN 35  ${TWR[twr]} RPM`,1.8);sBeep(1000+twr*150,.05)}}
-function setSbr(i){sbr=(i+3)%3;try{localStorage.setItem('flaknight-sbr',sbr)}catch(e){}drawSbr();if(state==='play'){msg(`REVOLVER STARBURST  ${SBR[sbr][0]}  ${SBR[sbr][1]} RPM`,1.8);sBeep(1000+sbr*200,.05)}}
+let fbL=0,cutV=0,cutP=0;try{const v=+localStorage.getItem('flaknight-fb');if(v>=0&&v<4)fbL=v|0}catch(e){}
+const FBK=[0,.4,.7,1],FBN=['OFF','LOW','MEDIUM','HIGH'];
+/* Selectable fire rate for every gun in both ammo modes (menu, V, RATE button, or hold AMMO).
+   Rounds per minute; the starred defaults match the old fixed behaviour (Starburst = half rate, revolver 600, twin 35 as selected). */
+const RATES={quad:{STD:[[1200,1800,2400,3000],2],STB:[[600,900,1200,1500],2]},
+  gat:{STD:[[2000,3000,3960,4800],2],STB:[[1000,1500,1980,2600],2]},
+  rev:{STD:[[600,800,1000,1200],2],STB:[[600,900,1100,1300],0]},
+  tw35:{STD:[[400,500,600,800],1],STB:[[400,500,600,800],1]},
+  gun57:{STD:[[40,55,69,90],2],STB:[[25,35,50,69],1]}};
+const rtIx={};for(const k in RATES)for(const m of['STD','STB']){let v=RATES[k][m][1];try{const q=localStorage.getItem('flaknight-rt-'+k+m);if(q!==null&&+q>=0&&+q<RATES[k][m][0].length)v=+q|0}catch(e){}rtIx[k+m]=v}
+const rpm=(G,stb)=>{const t=RATES[G.id][stb?'STB':'STD'];return t[0][rtIx[G.id+(stb?'STB':'STD')]]};
+const fireRate=(G,stb)=>rpm(G,stb)/60;
+function cycRate(){const m=S.at==='STB'?'STB':'STD',k=gunKey,t=RATES[k][m][0];rtIx[k+m]=(rtIx[k+m]+1)%t.length;try{localStorage.setItem('flaknight-rt-'+k+m,rtIx[k+m])}catch(e){}
+  if(state==='play'){msg(`${GUN.lab}  ${m==='STB'?'STARBURST':'STANDARD'}  ${t[rtIx[k+m]]} RPM`,1.8);sBeep(900+rtIx[k+m]*150,.05)}tbK=''}
 let gunPick='quad';
 function setGun(k){gunKey=k;GUN=GUNS[k];AMMO=GUN.mag;BS=GUN.mv}
 function selectGun(k){gunPick=k;setGun(k);S.ammo=AMMO;S.reload=0;S.spin=0;
@@ -2067,14 +2071,14 @@ $('vfxSel').innerHTML=VFXN.map((l,i)=>`<button data-i="${i}" aria-pressed="${i==
 $('vfxSel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;vfxQ=+b.dataset.i;try{localStorage.setItem('flaknight-vfx',vfxQ)}catch(x){}$('vfxSel').querySelectorAll('button').forEach((x,i)=>x.setAttribute('aria-pressed',i===vfxQ))});
 $('fbR').value=fbL;$('fbV').textContent=FBN[fbL];
 $('fbR').addEventListener('input',e=>{fbL=+e.target.value;$('fbV').textContent=FBN[fbL];try{localStorage.setItem('flaknight-fb',fbL)}catch(x){}});
-$('bRate').onclick=()=>{if(gunKey==='tw35')setTwr(twr+1);else if(gunKey==='rev')setSbr(sbr+1)};
-$('bWpn').onclick=()=>setWpn(S.wpn==='sam'?'gun':'sam');$('bEmP').onclick=()=>emPlace();$('bEmS').onclick=()=>emSwap();$('bEmF').onclick=()=>emFreeToggle();$('bMov').onclick=()=>moveSelf();$('bTrk').onclick=()=>toggleTrack();{let hT=0,held=false;const bA=$('bAmmo');bA.addEventListener('pointerdown',()=>{held=false;clearTimeout(hT);hT=setTimeout(()=>{held=true;setSbr(sbr+1)},450)});const cl=()=>clearTimeout(hT);bA.addEventListener('pointerup',cl);bA.addEventListener('pointercancel',cl);bA.addEventListener('pointerleave',cl);bA.onclick=()=>{if(held){held=false;return}setAmmo(S.at==='STB'?'STD':'STB')}}$('bZin').onclick=()=>zoom(1);$('bZout').onclick=()=>zoom(-1);$('bMode').onclick=()=>setSensorMode(S.sm+1);$('bPol').onclick=cycGain;$('bBrt').onclick=cycBrt;
+$('bRate').onclick=cycRate;
+$('bWpn').onclick=()=>setWpn(S.wpn==='sam'?'gun':'sam');$('bEmP').onclick=()=>emPlace();$('bEmS').onclick=()=>emSwap();$('bEmF').onclick=()=>emFreeToggle();$('bMov').onclick=()=>moveSelf();$('bTrk').onclick=()=>toggleTrack();{let hT=0,held=false;const bA=$('bAmmo');bA.addEventListener('pointerdown',()=>{held=false;clearTimeout(hT);hT=setTimeout(()=>{held=true;cycRate()},450)});const cl=()=>clearTimeout(hT);bA.addEventListener('pointerup',cl);bA.addEventListener('pointercancel',cl);bA.addEventListener('pointerleave',cl);bA.onclick=()=>{if(held){held=false;return}setAmmo(S.at==='STB'?'STD':'STB')}}$('bZin').onclick=()=>zoom(1);$('bZout').onclick=()=>zoom(-1);$('bMode').onclick=()=>setSensorMode(S.sm+1);$('bPol').onclick=cycGain;$('bBrt').onclick=cycBrt;
 addEventListener('keydown',e=>{if(TV.open){tvKey(e);return}keys[e.code]=true;if(e.code==='Space'){e.preventDefault();inp.fireK=true}
   if(e.repeat)return;
   if(e.code==='KeyP'||e.code==='Escape'){state==='play'?pause():state==='paused'&&resume()}
   if(state!=='play')return;
   if(e.code==='KeyM')toggleMute();if(e.code==='KeyT')toggleTrack();if(e.code==='KeyR')cycleTrack();if(e.code==='KeyE')zoom(1);if(e.code==='KeyQ')zoom(-1);
-  if(e.code==='KeyF')setSensorMode(S.sm+1);if(e.code==='KeyG')cycGain();if(e.code==='KeyH')cycBrt();if(e.code==='KeyX')setAmmo(S.at==='STB'?'STD':'STB');if(e.code==='KeyB'&&S.sm<2)setSensorMode(1-S.sm);if(e.code==='KeyV'){if(gunKey==='tw35')setTwr(twr+1);else setSbr(sbr+1)}if(e.code==='KeyZ')setWpn(S.wpn==='sam'?'gun':'sam');if(e.code==='KeyN')emPlace();if(e.code==='KeyY')emFreeToggle();if(e.code==='KeyU')moveSelf();if(e.code==='Tab'){e.preventDefault();curMode?cursorOff():cursorOn()}if(e.code==='KeyC')emSwap();});
+  if(e.code==='KeyF')setSensorMode(S.sm+1);if(e.code==='KeyG')cycGain();if(e.code==='KeyH')cycBrt();if(e.code==='KeyX')setAmmo(S.at==='STB'?'STD':'STB');if(e.code==='KeyB'&&S.sm<2)setSensorMode(1-S.sm);if(e.code==='KeyV')cycRate();if(e.code==='KeyZ')setWpn(S.wpn==='sam'?'gun':'sam');if(e.code==='KeyN')emPlace();if(e.code==='KeyY')emFreeToggle();if(e.code==='KeyU')moveSelf();if(e.code==='Tab'){e.preventDefault();curMode?cursorOff():cursorOn()}if(e.code==='KeyC')emSwap();});
 addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='Space')inp.fireK=false});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;inp.fireK=inp.fireM=inp.fireB=false;inp.ax=inp.ay=0;if(state==='play')pause()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play')pause()});
@@ -2582,8 +2586,8 @@ let lastTxt={};const setT=(id,t)=>{if(lastTxt[id]!==t){lastTxt[id]=t;$(id).textC
 function proj(p){tD.copy(p).project(camera);if(tD.z>1)return null;const dz=finU.uDZ.value;return[(tD.x*dz+1)/2*BX.w,(1-tD.y*dz)/2*BX.h]}
 const tbs=[];for(let i=0;i<18;i++){const d=document.createElement('div');d.className='tb';d.innerHTML='<span></span>';$('tbs').appendChild(d);tbs.push(d)}
 const DETR={b:9000,f:8000};let sweep=0,sweepP=0;
-let tbK='';function tbState(){if(!isTouch)return;const em=EM.on&&EM.alive,k=[twr,!!S.trk,S.wpn,SAM.ready,S.at,sbr,gunKey,EM.gk,MODES[S.sm].lab,emKey,EM.on,EM.alive,EM.lost,EM.setup>0].join();if(k===tbK)return;tbK=k;
-  $('tRate').textContent=gunKey==='tw35'?TWR[twr]:gunKey==='rev'?SBR[sbr][1]:'—';$('bRate').disabled=gunKey!=='tw35'&&gunKey!=='rev';$('bTrk').setAttribute('aria-pressed',!!S.trk);$('bWpn').setAttribute('aria-pressed',S.wpn==='sam');$('tWpn').textContent=S.wpn==='sam'?'SAM '+SAM.ready:'GUN';$('bTrk').textContent=S.trk?'DROP TRACK':'TRACK';const rv=gunKey==='rev'||EM.on&&EM.gk==='rev';$('tAmmo').textContent=S.at==='STB'?(rv?'STB '+SBR[sbr][1]:'STARBURST'):'STD';$('bAmmo').setAttribute('aria-pressed',S.at==='STB');
+let tbK='';function tbState(){if(!isTouch)return;const em=EM.on&&EM.alive,k=[rtIx[gunKey+'STD'],rtIx[gunKey+'STB'],!!S.trk,S.wpn,SAM.ready,S.at,gunKey,EM.gk,MODES[S.sm].lab,emKey,EM.on,EM.alive,EM.lost,EM.setup>0].join();if(k===tbK)return;tbK=k;
+  $('tRate').textContent=rpm(GUN,S.at==='STB');$('bRate').disabled=false;$('bTrk').setAttribute('aria-pressed',!!S.trk);$('bWpn').setAttribute('aria-pressed',S.wpn==='sam');$('tWpn').textContent=S.wpn==='sam'?'SAM '+SAM.ready:'GUN';$('bTrk').textContent=S.trk?'DROP TRACK':'TRACK';const rv=gunKey==='rev'||EM.on&&EM.gk==='rev';$('tAmmo').textContent=S.at==='STB'?(rv?'STB '+SBR[sbr][1]:'STARBURST'):'STD';$('bAmmo').setAttribute('aria-pressed',S.at==='STB');
   $('tMode').textContent=MODES[S.sm].lab;document.body.classList.toggle('no2',emKey==='none'&&!EM.on);
   $('tEmP').textContent=EM.lost?'LOST':em?'MOVE':'PLACE';$('bEmP').disabled=EM.lost;$('bEmS').disabled=!em||EM.setup>0}
 function hud(dt){tbState();

@@ -1792,7 +1792,23 @@ function samLaunch(){
   if(fbL){const f=FBK[fbL];S.kv+=.06*f;S.kyv+=side*.03*f;glitch=Math.max(glitch,f);cutP=.4*(.5+f*.5)}
   sSamLaunch(side);S.kv+=.008;S.veil=Math.min(.6,S.veil+.05)}
 /* a direct hit destroys the target; a proximity burst only damages it, so it takes two near misses */
-function samBurst(m,e,dmin){m.dead=true;const p=m.p;boom(p.x,p.y,p.z,.45);
+/* SAM warhead: a blown-out white-hot fireball with a thin shell of fragments racing outward around it */
+function samBoom(x,y,z){
+  const s=.55;sExpl(x,y,z,s);emBlast(x,y,z,s);
+  const d=Math.max(40,camera.position.distanceTo(tA.set(x,y,z)));S.veil=Math.min(.6,S.veil+clamp(s*55/d,0,.35));
+  boomL.position.set(x,y+5,z);boomL.intensity=Math.max(boomL.intensity,18*s);
+  /* core: overlapping white-hot puffs that swell fast and cool slowly */
+  GLO.add(x,y,z,0,0,0,.18,44,56,12,12,12,6,5,3,1,0,0,5);
+  GLO.add(x,y,z,0,0,0,.95,36,64,6,5.6,5,3,2,1,1,0,0,4.5);
+  GLO.add(x,y,z,0,0,0,.6,40,52,6,6,6,3,3,2,1,0,0,5);
+  for(let i=0;i<7;i++){tA.set(rnd(-1,1),rnd(-1,1),rnd(-1,1)).normalize().multiplyScalar(rnd(3,10));GLO.add(x+tA.x,y+tA.y,z+tA.z,tA.x*.6,tA.y*.6,tA.z*.6,rnd(.5,.9),rnd(20,28),rnd(34,48),5,4.6,4,2.2,1.4,.7,.95,2,0,4)}
+  /* fragment shell: even over a sphere, so seen from the side it piles up into a bright ring around the ball */
+  const fz=Math.max(2,d*.0034);
+  for(let i=0;i<170;i++){tA.set(rnd(-1,1),rnd(-1,1),rnd(-1,1));if(tA.lengthSq()<.0001)continue;tA.normalize().multiplyScalar(rnd(88,104));
+    GLO.add(x,y,z,tA.x,tA.y,tA.z,rnd(.7,1.2),fz*rnd(.9,1.6),fz*.6,5,5,4.6,2,1.6,1,1,.5,-4,3.5)}
+  for(let i=0;i<14;i++){tA.set(rnd(-1,1),rnd(-.3,1),rnd(-1,1)).normalize().multiplyScalar(rnd(2,8));SMK.add(x,y,z,tA.x,tA.y,tA.z,rnd(2.5,4.5),9,34,.12,.11,.11,.2,.19,.19,.7,1,2,.5)}
+}
+function samBurst(m,e,dmin){m.dead=true;const p=m.p;samBoom(p.x,p.y,p.z);
   if(!e||e.dead||e.breakup)return;
   if(dmin<=e.r+SAMC.hit){breakup(e);return}
   e.samHits=(e.samHits||0)+1;

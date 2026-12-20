@@ -69,6 +69,7 @@ body.touch.playing #tbtn{display:flex}body.touch.playing #fire{display:block}
 #knob{position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px 0 0 -25px;border-radius:50%;border:1.5px solid var(--g);background:rgba(110,255,90,.15)}
 body.touch.playing #stick{display:block}
 #dbtn{position:fixed;left:50%;transform:translateX(-50%);top:calc(6px + env(safe-area-inset-top));display:none;gap:6px;pointer-events:auto}
+body.touch #curBtn{display:none}body.cur canvas{cursor:default}body.cur #rdr{outline:2px solid var(--sym);outline-offset:2px}#dbtn button[aria-pressed=true]{background:rgba(110,255,90,.3)}
 #dbtn button{height:32px;min-width:0;font-size:11px;white-space:nowrap;padding:0 7px}
 body.playing #dbtn{display:flex}
 @media(orientation:landscape){body.touch.playing #tbtn{display:flex;width:126px;top:calc(40px + env(safe-area-inset-top));transform:none}body.touch #tbtn button{height:38px!important;min-width:0;padding:0 2px;font-size:11px}body.touch #tbtn .pri{height:44px!important;font-weight:700;font-size:12px}body.touch #tbtn .tabs button{height:28px!important;font-size:10px}body.touch #tbtn .lo{height:30px!important;font-size:10px}body.touch #fire{right:calc(22px + env(safe-area-inset-right));width:84px;height:84px}}
@@ -91,7 +92,7 @@ body.playing #dbtn{display:flex}
   <div class="r" id="bc"></div>
   <div id="kc"><span class="kh"></span><span class="kt"></span><span class="kf"></span></div>
 </div>
-<div id="dbtn"><button id="pauseBtn">PAUSE</button><button id="muteBtn">SND ON</button><button id="rstBtn">RESTART</button><button id="endBtn">END ROUND</button></div>
+<div id="dbtn"><button id="pauseBtn">PAUSE</button><button id="muteBtn">SND ON</button><button id="rstBtn">RESTART</button><button id="endBtn">END ROUND</button><button id="curBtn" aria-pressed="false">CURSOR</button></div>
 <div id="tbtn" data-open="">
   <div class="row"><button id="bTrk" class="pri" aria-pressed="false">TRACK</button><button id="bWpn" class="pri" aria-pressed="false">WPN<small id="tWpn">GUN</small></button></div>
   <div class="row tabs"><button class="tab" data-g="gun" aria-pressed="false">GUN</button><button class="tab" data-g="sens" aria-pressed="false">SENSOR</button><button class="tab" data-g="pos" aria-pressed="false">UNITS</button></div>
@@ -215,7 +216,7 @@ const isTouch=matchMedia('(pointer:coarse)').matches||(navigator.maxTouchPoints>
 document.body.classList.toggle('touch',isTouch);
 $('keys').innerHTML=(isTouch
   ?[['Left stick','aim gun'],['Tap a box','lock target'],['Drag image','fine aim'],['TRK','lock nearest'],['WPN','gun / SAM'],['Tap radar','cue a contact'],['FIRE','hold'],['ZOOM · MODE · GAIN · BRT','sensor'],['AMMO','Starburst / standard'],['Hold AMMO','revolver Starburst rate'],['2ND','place 2nd gun at crosshair'],['FREE','place anywhere you look'],['MOVE','move my gun to crosshair'],['SWAP','switch guns']]
-  :[['Mouse / WASD','aim'],['Click / Space','fire'],['Right-click / T','lock'],['R','next target'],['Wheel / Q E','zoom'],['F','sensor mode'],['B','white / black hot'],['G H','gain / brightness'],['Z','gun / SAM'],['X','Starburst / standard'],['V','revolver Starburst rate'],['N','place 2nd gun at crosshair'],['Y','free placement on/off'],['U','move my gun to crosshair'],['C','switch guns'],['P','pause']]
+  :[['Mouse / WASD','aim'],['Click / Space','fire'],['Right-click / T','lock'],['R','next target'],['Wheel / Q E','zoom'],['F','sensor mode'],['B','white / black hot'],['G H','gain / brightness'],['Z','gun / SAM'],['X','Starburst / standard'],['V','revolver Starburst rate'],['N','place 2nd gun at crosshair'],['Y','free placement on/off'],['U','move my gun to crosshair'],['Tab','sensor cursor: click radar contacts'],['C','switch guns'],['P','pause']]
 ).map(([k,v])=>`<span><b>${k}</b> ${v}</span>`).join('');
 let best=0;try{best=+localStorage.getItem('flaknight-best')||0}catch(e){}
 if(best)$('res').textContent='BEST '+best;
@@ -1855,7 +1856,7 @@ function reset(){
 function victory(){state='over';stWaveEnd();rec('end',null,{txt:'AREA HELD'});sShutdown();document.body.classList.remove('playing');document.exitPointerLock&&document.exitPointerLock();
   const bonus=Math.round(hull*20+integrity()*3000);score+=bonus;if(score>best){best=score;try{localStorage.setItem('flaknight-best',best)}catch(e){}}
   $('ttl').textContent='Area held';$('sub').textContent=`All ${LEN()} waves repelled on ${WO.diff.toLowerCase()}. Survival bonus +${bonus}.`;$('res').textContent=`SCORE ${score}   BEST ${best}`;$('go').textContent='NEW ENGAGEMENT';$('panel').classList.remove('hide');showDebrief(true)}
-function gameOver(why){state='over';stWaveEnd();rec('end',camera.position,{txt:why.toUpperCase()});sShutdown();document.body.classList.remove('playing');document.exitPointerLock&&document.exitPointerLock();
+function gameOver(why){curMode=false;document.body.classList.remove('cur');state='over';stWaveEnd();rec('end',camera.position,{txt:why.toUpperCase()});sShutdown();document.body.classList.remove('playing');document.exitPointerLock&&document.exitPointerLock();
   if(score>best){best=score;try{localStorage.setItem('flaknight-best',best)}catch(e){}}
   $('ttl').textContent=why;$('sub').textContent=`Engagement ended in wave ${wave}.`;$('res').textContent=`SCORE ${score}   BEST ${best}`;$('go').textContent='RE-ENGAGE';$('pBtns').hidden=true;$('panel').classList.remove('hide');showDebrief(true)}
 
@@ -2030,7 +2031,11 @@ addEventListener('resize',layout);
 /* ================= input ================= */
 let locked=false,lockFailed=false;
 const lockIt=()=>{if(isTouch||lockFailed)return;try{const r=canvas.requestPointerLock();if(r&&r.catch)r.catch(()=>lockFailed=true)}catch(e){lockFailed=true}};
-document.addEventListener('pointerlockchange',()=>{const was=locked;locked=document.pointerLockElement===canvas;if(was&&!locked&&state==='play')pause()});
+let curMode=false;
+/* sensor cursor: frees the mouse (leaves pointer lock without pausing) so radar contacts can be clicked, then hands it back to the gun */
+function cursorOn(){if(state!=='play'||isTouch||curMode)return;curMode=true;inp.fireM=false;document.body.classList.add('cur');$('curBtn').setAttribute('aria-pressed',true);document.exitPointerLock&&document.exitPointerLock();msg('SENSOR CURSOR   click a radar contact   TAB or click the picture to aim again',3.5);sBeep(1100,.05)}
+function cursorOff(){if(!curMode)return;curMode=false;document.body.classList.remove('cur');$('curBtn').setAttribute('aria-pressed',false);if(state==='play'){lockIt();sBeep(800,.05)}}
+document.addEventListener('pointerlockchange',()=>{const was=locked;locked=document.pointerLockElement===canvas;if(was&&!locked&&state==='play'&&!curMode)pause()});
 document.addEventListener('pointerlockerror',()=>lockFailed=true);
 const hfov=()=>S.hfC/S.dzC;
 function slew(dx,dy){const k=hfov()/BX.w;if(S.trk&&S.trk.st!=='LOST'){S.sa=(S.sa||0)+Math.hypot(dx,dy);if(S.sa<60)return;dropTrack()}S.sa=0;S.ty-=dx*k;S.tp=clamp(S.tp-dy*k,-.12,1.45)}
@@ -2039,7 +2044,7 @@ const ptr=new Map();
 canvas.addEventListener('contextmenu',e=>e.preventDefault());
 canvas.addEventListener('pointerdown',e=>{
   if(state!=='play')return;
-  if(e.pointerType==='mouse'){if(e.button===2){toggleTrack();return}if(e.button!==0)return;if(!locked&&!lockFailed)lockIt();inp.fireM=true;if(!locked)ptr.set(e.pointerId,{k:'aim',x:e.clientX,y:e.clientY});canvas.setPointerCapture(e.pointerId);return}
+  if(e.pointerType==='mouse'){if(curMode){cursorOff();return}if(e.button===2){toggleTrack();return}if(e.button!==0)return;if(!locked&&!lockFailed)lockIt();inp.fireM=true;if(!locked)ptr.set(e.pointerId,{k:'aim',x:e.clientX,y:e.clientY});canvas.setPointerCapture(e.pointerId);return}
   ptr.set(e.pointerId,{k:'aim',x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,t:performance.now()});canvas.setPointerCapture(e.pointerId);
 });
 canvas.addEventListener('pointermove',e=>{const p=ptr.get(e.pointerId);if(!p)return;if(p.sx!==undefined&&Math.hypot(e.clientX-p.sx,e.clientY-p.sy)<10)return;slew(e.clientX-p.x,e.clientY-p.y);p.x=e.clientX;p.y=e.clientY});
@@ -2068,7 +2073,7 @@ addEventListener('keydown',e=>{if(TV.open){tvKey(e);return}keys[e.code]=true;if(
   if(e.code==='KeyP'||e.code==='Escape'){state==='play'?pause():state==='paused'&&resume()}
   if(state!=='play')return;
   if(e.code==='KeyM')toggleMute();if(e.code==='KeyT')toggleTrack();if(e.code==='KeyR')cycleTrack();if(e.code==='KeyE')zoom(1);if(e.code==='KeyQ')zoom(-1);
-  if(e.code==='KeyF')setSensorMode(S.sm+1);if(e.code==='KeyG')cycGain();if(e.code==='KeyH')cycBrt();if(e.code==='KeyX')setAmmo(S.at==='STB'?'STD':'STB');if(e.code==='KeyB'&&S.sm<2)setSensorMode(1-S.sm);if(e.code==='KeyV'){if(gunKey==='tw35')setTwr(twr+1);else setSbr(sbr+1)}if(e.code==='KeyZ')setWpn(S.wpn==='sam'?'gun':'sam');if(e.code==='KeyN')emPlace();if(e.code==='KeyY')emFreeToggle();if(e.code==='KeyU')moveSelf();if(e.code==='KeyC')emSwap();});
+  if(e.code==='KeyF')setSensorMode(S.sm+1);if(e.code==='KeyG')cycGain();if(e.code==='KeyH')cycBrt();if(e.code==='KeyX')setAmmo(S.at==='STB'?'STD':'STB');if(e.code==='KeyB'&&S.sm<2)setSensorMode(1-S.sm);if(e.code==='KeyV'){if(gunKey==='tw35')setTwr(twr+1);else setSbr(sbr+1)}if(e.code==='KeyZ')setWpn(S.wpn==='sam'?'gun':'sam');if(e.code==='KeyN')emPlace();if(e.code==='KeyY')emFreeToggle();if(e.code==='KeyU')moveSelf();if(e.code==='Tab'){e.preventDefault();curMode?cursorOff():cursorOn()}if(e.code==='KeyC')emSwap();});
 addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='Space')inp.fireK=false});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;inp.fireK=inp.fireM=inp.fireB=false;inp.ax=inp.ay=0;if(state==='play')pause()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play')pause()});
@@ -2082,7 +2087,7 @@ function cycGain(){S.ug=(S.ug+1)%UG.length;finU.uUG.value=UG[S.ug][0];sBeep(1200
 function cycBrt(){S.ub=(S.ub+1)%UB.length;finU.uUB.value=UB[S.ub][0];sBeep(1000,.04)}
 function toggleMute(){muted=!muted;$('muteBtn').textContent=muted?'SND OFF':'SND ON'}
 $('muteBtn').onclick=toggleMute;$('pauseBtn').onclick=()=>state==='play'?pause():resume();
-function pause(){if(state!=='play')return;state='paused';document.body.classList.remove('playing');$('ttl').textContent='Paused';$('sub').textContent='Sensor on standby.';$('res').textContent=`WAVE ${wave}   SCORE ${score}`;$('go').textContent='RESUME';$('pBtns').hidden=false;$('panel').classList.remove('hide');showDebrief(false);document.exitPointerLock&&document.exitPointerLock()}
+function pause(){if(state!=='play')return;curMode=false;document.body.classList.remove('cur');state='paused';document.body.classList.remove('playing');$('ttl').textContent='Paused';$('sub').textContent='Sensor on standby.';$('res').textContent=`WAVE ${wave}   SCORE ${score}`;$('go').textContent='RESUME';$('pBtns').hidden=false;$('panel').classList.remove('hide');showDebrief(false);document.exitPointerLock&&document.exitPointerLock()}
 function showDebrief(final){debrief(final);$('tvBtn').hidden=!REC.t;$('card').classList.toggle('db',!!REC.t)}
 function resume(){$('pBtns').hidden=true;state='play';document.body.classList.add('playing');$('panel').classList.add('hide');lockIt()}
 $('wxSel').innerHTML=Object.keys(WX).map(k=>`<button data-w="${k}" aria-pressed="${k===wxKey}">${WX[k].lab}</button>`).join('');
@@ -2103,7 +2108,7 @@ function endRound(){if(state==='play'||state==='paused')gameOver('Round ended')}
 function restartRound(){if(state==='play'||state==='paused')startRound()}
 function confirmTap(btn,fn){if(btn.dataset.arm){clearTimeout(btn._t);btn.textContent=btn.dataset.lab;delete btn.dataset.arm;fn();return}
   btn.dataset.lab=btn.textContent;btn.dataset.arm=1;btn.textContent='SURE?';btn._t=setTimeout(()=>{btn.textContent=btn.dataset.lab;delete btn.dataset.arm},2500)}
-$('rstBtn').onclick=()=>confirmTap($('rstBtn'),restartRound);$('endBtn').onclick=()=>confirmTap($('endBtn'),endRound);
+$('curBtn').onclick=()=>curMode?cursorOff():cursorOn();$('rstBtn').onclick=()=>confirmTap($('rstBtn'),restartRound);$('endBtn').onclick=()=>confirmTap($('endBtn'),endRound);
 $('rstP').onclick=restartRound;$('endP').onclick=endRound;
 
 /* ================= tracking ================= */
@@ -2122,7 +2127,7 @@ function dropTrack(){if(S.trk){S.trk=null;sBeep(500,.06)}}
 $('rdr').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(state!=='play')return;
   const r=$('rdr').getBoundingClientRect(),k=320/r.width,x=(e.clientX-r.left)*k,y=(e.clientY-r.top)*k;let best=null,bd=46;
   for(const q of enemies){if(q.dead||!q.rp||timeAll-q.rp.t>2.4)continue;const d=Math.hypot(q.rp.u-x,q.rp.v-y);if(d<bd){bd=d;best=q}}
-  if(best){startTrack(best);S.trk.cue=true;msg('RADAR CUE   '+(best.code||''),1.4)}else{sBeep(400,.08);msg('NO RADAR CONTACT THERE',1.2)}});
+  if(best){startTrack(best);S.trk.cue=true;msg('RADAR CUE   '+(best.code||''),1.4);cursorOff()}else{sBeep(400,.08);msg('NO RADAR CONTACT THERE',1.2)}});
 
 /* ================= update ================= */
 const yawE=new THREE.Euler();

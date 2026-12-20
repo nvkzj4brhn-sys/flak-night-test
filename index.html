@@ -101,7 +101,9 @@ body.playing #dbtn{display:flex}
   <div id="tvTop"><b>TACVIEW</b><span id="tvT"></span><span class="sp"></span><button id="tvCam">CAM FREE</button><button id="tvHome">HOME</button><button id="tvSideB">LIST</button><button id="tvLab">LABELS</button><button id="tvTrl">TRAILS</button><button id="tvX">CLOSE ✕</button></div>
   <div id="tvSide"><div id="tvTabs"><button data-t="ev">EVENTS</button><button data-t="obj">OBJECTS</button><button data-t="hide">◨</button></div><div id="tvInfo"></div><div id="tvList"></div>
     <div id="tvLeg"><i style="background:#ff5a3c"></i>DRONE <i style="background:#ffb020"></i>MUNITION <i style="background:#ff3c8c"></i>AIRCRAFT <i style="background:#9a9a9a"></i>DECOY <i style="background:#3cc8ff"></i>OWN <i style="background:#f0f8ff"></i>SAM · rings 1 2 4 8 km</div></div>
-  <div id="tvBot"><button id="tvPrev" title="previous event">|◀</button><button id="tvBk">−10S</button><button id="tvPlay">▶</button><button id="tvFw">+10S</button><button id="tvNext" title="next event">▶|</button><button id="tvSpd">×1</button><canvas id="tvTl"></canvas></div>
+  <div id="tvBot"><div id="tvEb"><canvas id="tvTl" aria-label="Event bar: drag to scrub, snaps to events"></canvas><div id="tvTip"></div></div>
+    <div id="tvCtl"><button id="tvPrev" title="previous event (B)">|◀</button><button id="tvBk" title="back 10 s (←)">−10S</button><button id="tvRev" title="play backwards (R)">◀</button><button id="tvPlay" title="play / pause (Space)">▶</button><button id="tvFw" title="forward 10 s (→)">+10S</button><button id="tvNext" title="next event (N)">▶|</button>
+    <span class="sp"></span><span class="tvsl">SPEED</span><button id="tvSlow" title="slower (↓)">−</button><div id="tvSpdB"></div><button id="tvFast" title="faster (↑)">+</button></div></div>
 </div>
 <style>
 #tv{position:fixed;inset:0;z-index:20;background:#04070a;display:grid;grid-template-columns:1fr 280px;grid-template-rows:auto 1fr auto;color:var(--sym);font-size:12px}
@@ -113,7 +115,12 @@ body.playing #dbtn{display:flex}
 #tvTop{padding-top:calc(6px + env(safe-area-inset-top))}#tvBot{border-top:1px solid rgba(150,255,130,.2);border-bottom:0;padding-bottom:calc(6px + env(safe-area-inset-bottom))}
 #tvTop .sp{flex:1}#tvTop b{letter-spacing:.12em}
 #tv button{height:32px;padding:0 8px;border:1px solid rgba(150,255,130,.4);background:transparent;border-radius:3px;font-size:11px;white-space:nowrap}#tv button:hover{background:rgba(150,255,130,.1)}#tv button[aria-pressed=true]{background:rgba(150,255,130,.25)}
-#tvTl{flex:1;height:32px;cursor:pointer;touch-action:none}
+#tvBot{flex-direction:column;align-items:stretch;gap:5px}
+#tvEb{position:relative;height:66px}#tvTl{width:100%;height:100%;display:block;cursor:ew-resize;touch-action:none}
+#tvTip{position:absolute;bottom:100%;margin-bottom:4px;transform:translateX(-50%);white-space:nowrap;font-size:11px;padding:3px 7px;background:#0b1410;border:1px solid rgba(150,255,130,.5);border-radius:3px;pointer-events:none;display:none;z-index:2}
+#tvCtl{display:flex;align-items:center;gap:6px;flex-wrap:wrap}#tvCtl .sp{flex:1}.tvsl{font-size:10px;color:#aab3aa}
+#tvSpdB{display:flex;gap:3px}#tvSpdB button{padding:0 6px!important;min-width:40px}
+#tvCtl button[aria-pressed=true]{background:rgba(150,255,130,.3)!important;color:#eaffe4}
 #tvSide{grid-column:2;grid-row:2;display:flex;flex-direction:column;border-left:1px solid rgba(150,255,130,.2);min-height:0;background:rgba(4,10,8,.9)}
 #tvTabs{display:flex;gap:4px;padding:6px}#tvTabs button{flex:1}#tvTabs button[data-t=hide]{flex:0}
 #tvInfo{padding:6px 10px 8px;border-bottom:1px solid rgba(150,255,130,.2);line-height:1.5;min-height:92px}#tvInfo span,#tvInfo small{color:#aab3aa}#tvInfo .tvj{margin-top:4px;height:28px}
@@ -121,7 +128,7 @@ body.playing #dbtn{display:flex}
 #tv .tve{display:grid;grid-template-columns:3.4em 1fr;gap:6px;text-align:left;height:auto!important;min-height:24px;padding:3px 6px!important;border-color:transparent!important;font-size:11px}#tv .tve.cur{border-color:rgba(150,255,130,.5)!important;background:rgba(150,255,130,.08)}#tve span:first-child{color:#aab3aa}
 #tvLeg{padding:6px 10px;font-size:10px;color:#aab3aa;line-height:1.8;border-top:1px solid rgba(150,255,130,.2)}#tvLeg i{display:inline-block;width:8px;height:8px;margin:0 3px 0 6px}
 #tv .ol{color:#aab3aa;font-size:11px;padding:4px}
-@media(max-width:760px){#tvTop{flex-wrap:wrap;row-gap:4px}#tvTop b{display:none}#tvTop .sp{flex-basis:100%;order:-1;height:0}#tvT{order:-2;flex-basis:100%}#tv{grid-template-columns:1fr 0}#tvSide{display:none}#tv.noside{grid-template-columns:1fr 230px}#tv.noside #tvSide{display:flex;grid-column:2}#tvTop button{padding:0 5px;font-size:10px}#tvBot button{padding:0 5px}#tvT{font-size:10px}}
+@media(max-width:760px){#tvSpdB button[aria-pressed=false]{display:none}.tvsl{display:none}#tvCtl .sp{flex:0}#tvCtl button{padding:0 7px}#tvTop{flex-wrap:wrap;row-gap:4px}#tvTop b{display:none}#tvTop .sp{flex-basis:100%;order:-1;height:0}#tvT{order:-2;flex-basis:100%}#tv{grid-template-columns:1fr 0}#tvSide{display:none}#tv.noside{grid-template-columns:1fr 230px}#tv.noside #tvSide{display:flex;grid-column:2}#tvTop button{padding:0 5px;font-size:10px}#tvBot button{padding:0 5px}#tvT{font-size:10px}}
 </style>
 <style>
 #panel{position:fixed;inset:0;display:flex;overflow-y:auto;padding:calc(20px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom));background:rgba(0,0,0,.55)}
@@ -2591,8 +2598,8 @@ function kcDraw(dt){const P=KC.play;if(!P)return;if(state==='play')P.t+=dt*P.sp;
    destroyed), every recorded track as a 3D symbol with a drop line to the ground, a fading trail and a label,
    the gun lines and locks of both emplacements, the rounds in flight, and bursts for kills and impacts.
    Free orbit, follow, chase and gunner's-eye cameras; a timeline with every event to jump to. */
-const TV={open:false,built:false,t:0,play:true,spd:2,sel:0,mode:'FREE',lab:1,trl:30,tgt:new THREE.Vector3(0,40,1250),dist:6500,az:.35,el:.6,cd:90,objs:new Map(),bk:-1,vis:[],lt:0,tab:'ev'};
-const TVSPD=[.25,.5,1,2,4,8,16],TVMODES=['FREE','FOLLOW','CHASE','GUNNER'],TVTRL=[0,10,30,90];
+const TV={open:false,built:false,t:0,play:true,spd:2,dir:1,scrub:false,mk:[],hov:null,sel:0,mode:'FREE',lab:1,trl:30,tgt:new THREE.Vector3(0,40,1250),dist:6500,az:.35,el:.6,cd:90,objs:new Map(),bk:-1,vis:[],lt:0,tab:'ev'};
+const TVSPD=[.1,.25,.5,1,2,4,8,16],TVMODES=['FREE','FOLLOW','CHASE','GUNNER'],TVTRL=[0,10,30,90];
 const TVC={H:0xff5a3c,M:0xffb020,A:0xff3c8c,F:0x3cc8ff,S:0xf0f8ff,D:0x9a9a9a};
 const TVS={gun:'#ffe08a','2nd':'#3cc8ff',sam:'#ffffff',other:'#8a8a8a'};
 function tvCls(tr){const k=tr.k;if(tr.side==='F')return k==='sam'?['mun',TVC.S]:['gnd',TVC.F];
@@ -2641,13 +2648,15 @@ const tvFwd=(tr,q,out)=>out.set(0,0,tr.k==='own'||tr.k==='em'?-1:1).applyQuatern
 function tvTrack(id){return REC.tracks[id-1]}
 function tvKillEv(id){return REC.ev.find(e=>e.id===id&&(e.k==='kill'||e.k==='leak'))}
 function tvOpen(t,id){if(!REC.t)return;tvBuild();TV.open=true;$('tv').hidden=false;$('panel').classList.add('hide');TV.bk=-1;
-  TV.t=t===undefined?0:clamp(t,0,REC.t);TV.play=true;if(id){TV.sel=id;if(TV.mode==='FREE')TV.mode='FOLLOW'}
+  TV.t=t===undefined?0:clamp(t,0,REC.t);TV.play=true;TV.dir=1;TV.scrub=false;if(id){TV.sel=id;if(TV.mode==='FREE')TV.mode='FOLLOW'}
   if(t===undefined){const o=tvOwn();TV.tgt.set(0,40,1250);if(o)TV.tgt.set(o.s[1],o.s[2],o.s[3])}
   tvResize();tvUI();tvList(true)}
 function tvClose(){TV.open=false;$('tv').hidden=true;$('panel').classList.remove('hide')}
 function tvResize(){if(!tvR)return;const w=$('tvc').clientWidth,h=$('tvc').clientHeight;tvR.setSize(w,h,false);tvCam.aspect=w/Math.max(h,1);tvCam.updateProjectionMatrix()}
 addEventListener('resize',()=>{if(TV.open)tvResize()});
-function tvUI(){$('tvPlay').textContent=TV.play?'❚❚':'▶';$('tvSpd').textContent='×'+TV.spd;$('tvCam').textContent='CAM '+TV.mode;$('tvLab').textContent='LABELS '+['OFF','ID','FULL'][TV.lab];$('tvTrl').textContent='TRAILS '+(TV.trl?TV.trl+'S':'OFF');
+function tvSpd(d){TV.spd=TVSPD[clamp(TVSPD.indexOf(TV.spd)+d,0,TVSPD.length-1)];tvUI()}
+function tvUI(){$('tvPlay').textContent=TV.play&&TV.dir>0?'❚❚':'▶';$('tvRev').textContent=TV.play&&TV.dir<0?'❚❚':'◀';$('tvPlay').setAttribute('aria-pressed',TV.play&&TV.dir>0);$('tvRev').setAttribute('aria-pressed',TV.play&&TV.dir<0);
+  const sb=$('tvSpdB');if(!sb.children.length)sb.innerHTML=TVSPD.map(v=>`<button data-v="${v}">×${v}</button>`).join('');sb.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===TV.spd));$('tvCam').textContent='CAM '+TV.mode;$('tvLab').textContent='LABELS '+['OFF','ID','FULL'][TV.lab];$('tvTrl').textContent='TRAILS '+(TV.trl?TV.trl+'S':'OFF');
   document.querySelectorAll('#tvTabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===TV.tab))}
 function tvJump(dir){const ev=REC.ev.filter(e=>e.k!=='sam');let best=null;
   if(dir>0){for(const e of ev)if(e.t>TV.t+.5){best=e;break}}else{for(let i=ev.length-1;i>=0;i--)if(ev[i].t<TV.t-4.5){best=ev[i];break}}
@@ -2665,11 +2674,22 @@ function tvInput(){const c=$('tvc'),P=new Map();let drag=0,pinch=0,down=0;
   c.addEventListener('pointerup',up);c.addEventListener('pointercancel',up);
   c.addEventListener('wheel',e=>{e.preventDefault();tvZoom(Math.exp(e.deltaY*.0012))},{passive:false});
   c.addEventListener('dblclick',()=>{if(TV.sel)TV.mode=TV.mode==='FREE'?'FOLLOW':TV.mode;tvUI()});
-  const tl=$('tvTl');let sc=false;const seek=e=>{const r=tl.getBoundingClientRect();TV.t=clamp((e.clientX-r.left)/r.width,0,1)*REC.t};
-  tl.addEventListener('pointerdown',e=>{sc=true;tl.setPointerCapture(e.pointerId);seek(e)});tl.addEventListener('pointermove',e=>{if(sc)seek(e)});tl.addEventListener('pointerup',()=>sc=false);
-  $('tvX').onclick=tvClose;$('tvPlay').onclick=()=>{if(TV.t>=REC.t-.05)TV.t=0;TV.play=!TV.play;tvUI()};$('tvBk').onclick=()=>TV.t=Math.max(0,TV.t-10);$('tvFw').onclick=()=>TV.t=Math.min(REC.t,TV.t+10);
+  /* event bar: drag the playhead anywhere; near an event marker it snaps onto it. A tap on a marker jumps a few seconds
+     ahead of that event and selects what it involves; hovering shows what each marker is */
+  const tl=$('tvTl');let sx=0,moved=0;
+  const near=(px,py)=>{let best=null,bd=9;for(const m of TV.mk){const d=Math.abs(m.x-px)+(py===undefined?0:Math.abs(m.y-py)*.35);if(d<bd){bd=d;best=m}}return best};
+  const at=e=>{const r=tl.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top,r.width]};
+  const seek=e=>{const[x,y,w]=at(e),m=near(x);TV.hov=m;TV.t=m?m.ev.t:clamp(x/w,0,1)*REC.t};
+  tl.addEventListener('pointerdown',e=>{TV.scrub=true;moved=0;sx=e.clientX;tl.setPointerCapture(e.pointerId);const[x,y]=at(e);TV.down=near(x,y);if(!TV.down)seek(e)});
+  tl.addEventListener('pointermove',e=>{if(TV.scrub){moved+=Math.abs(e.clientX-sx);sx=e.clientX;if(moved>3||!TV.down)seek(e)}else{const[x,y]=at(e);TV.hov=near(x,y)}});
+  const end=e=>{if(!TV.scrub)return;TV.scrub=false;const m=moved<=3&&TV.down?TV.down:TV.hov;
+    if(m&&moved<=3){const ev=m.ev;TV.t=Math.max(0,ev.t-(ev.k==='kill'||ev.k==='leak'?3:0));TV.play=true;TV.dir=1}
+    if(m&&m.ev.id&&m.ev.k!=='wave'){TV.sel=m.ev.id;if(TV.mode==='FREE')TV.mode='FOLLOW'}TV.down=null;tvUI()};
+  tl.addEventListener('pointerup',end);tl.addEventListener('pointercancel',end);tl.addEventListener('pointerleave',()=>{if(!TV.scrub)TV.hov=null});
+  $('tvSpdB').onclick=e=>{const b=e.target.closest('button');if(b){TV.spd=+b.dataset.v;tvUI()}};$('tvSlow').onclick=()=>tvSpd(-1);$('tvFast').onclick=()=>tvSpd(1);
+  $('tvRev').onclick=()=>{if(TV.play&&TV.dir<0)TV.play=false;else{if(TV.t<=.05)TV.t=REC.t;TV.play=true;TV.dir=-1}tvUI()};
+  $('tvX').onclick=tvClose;$('tvPlay').onclick=()=>{if(TV.play&&TV.dir>0)TV.play=false;else{if(TV.t>=REC.t-.05)TV.t=0;TV.play=true;TV.dir=1}tvUI()};$('tvBk').onclick=()=>TV.t=Math.max(0,TV.t-10);$('tvFw').onclick=()=>TV.t=Math.min(REC.t,TV.t+10);
   $('tvPrev').onclick=()=>tvJump(-1);$('tvNext').onclick=()=>tvJump(1);
-  $('tvSpd').onclick=()=>{TV.spd=TVSPD[(TVSPD.indexOf(TV.spd)+1)%TVSPD.length];tvUI()};
   $('tvCam').onclick=()=>{TV.mode=TVMODES[(TVMODES.indexOf(TV.mode)+1)%TVMODES.length];if(TV.mode!=='FREE'&&!TV.sel&&tvOwn())TV.sel=tvOwn().id;tvUI()};
   $('tvLab').onclick=()=>{TV.lab=(TV.lab+1)%3;tvUI()};$('tvTrl').onclick=()=>{TV.trl=TVTRL[(TVTRL.indexOf(TV.trl)+1)%TVTRL.length];tvUI()};
   $('tvHome').onclick=()=>{TV.mode='FREE';const o=tvOwn();if(o&&tvAt(o,TV.t,tvO))TV.tgt.copy(tvO.p);TV.dist=6500;TV.el=.6;tvUI()};
@@ -2681,8 +2701,8 @@ function tvZoom(k){if(TV.mode==='CHASE')TV.cd=clamp(TV.cd*k,15,3000);else TV.dis
 function tvPan(dx,dy){if(TV.mode!=='FREE'){TV.mode='FREE';tvUI()}const s=TV.dist*.0016;TV.tgt.x+=(-Math.cos(TV.az)*dx-Math.sin(TV.az)*dy)*s;TV.tgt.z+=(Math.sin(TV.az)*dx-Math.cos(TV.az)*dy)*s}
 function tvPick(x,y){const r=$('tvc').getBoundingClientRect();let best=0,bd=26;for(const v of TV.vis){const d=Math.hypot(v.x+r.left-x,v.y+r.top-y);if(d<bd){bd=d;best=v.id}}TV.sel=best;tvUI()}
 function tvKey(e){const c=e.code;if(c==='Escape'){tvClose();return}
-  if(c==='Space'){e.preventDefault();TV.play=!TV.play}if(c==='ArrowLeft')TV.t=Math.max(0,TV.t-5);if(c==='ArrowRight')TV.t=Math.min(REC.t,TV.t+5);
-  if(c==='ArrowUp')TV.spd=TVSPD[Math.min(TVSPD.length-1,TVSPD.indexOf(TV.spd)+1)];if(c==='ArrowDown')TV.spd=TVSPD[Math.max(0,TVSPD.indexOf(TV.spd)-1)];
+  if(c==='Space'){e.preventDefault();$('tvPlay').onclick()}if(c==='KeyR')$('tvRev').onclick();if(c==='Comma')tvSpd(-1);if(c==='Period')tvSpd(1);if(c==='ArrowLeft')TV.t=Math.max(0,TV.t-5);if(c==='ArrowRight')TV.t=Math.min(REC.t,TV.t+5);
+  if(c==='ArrowUp'){e.preventDefault();tvSpd(1)}if(c==='ArrowDown'){e.preventDefault();tvSpd(-1)}
   if(c==='KeyC')$('tvCam').onclick();if(c==='KeyL')$('tvLab').onclick();if(c==='KeyN')tvJump(1);if(c==='KeyB')tvJump(-1);tvUI()}
 /* side panel: event log or the objects alive at the replay time */
 function tvList(force){TV.lt-=lastDt;if(!force&&TV.lt>0)return;TV.lt=.5;const L=$('tvList');let h='';
@@ -2701,15 +2721,28 @@ function tvInfo(){const tr=TV.sel&&tvTrack(TV.sel),el=$('tvInfo');if(!tr){el.inn
     if(own&&tr!==own&&tvAt(own,TV.t,tvO2)){const dx=tvO.p.x-tvO2.p.x,dz=tvO.p.z-tvO2.p.z;h+=`<br>FROM VEH ${(Math.hypot(dx,tvO.p.y-tvO2.p.y,dz)/1000).toFixed(2)} km · BRG ${p2(deg(Math.atan2(dx,-dz)),3)}°`}}
   const k=tvKillEv(tr.id);if(k)h+=`<br><button class="tvj" data-t="${Math.max(0,k.t-4)}">${k.k==='kill'?'REPLAY KILL':'REPLAY IMPACT'} T+${mmss(k.t)}</button>`;
   h+=`<br><small>T+${mmss(tr.t0)} – T+${mmss(tr.s[(tr.n-1)*TSTR])}</small>`;if(el.dataset.h!==h){el.dataset.h=h;el.innerHTML=h;const j=el.querySelector('.tvj');if(j)j.onclick=()=>{TV.t=+j.dataset.t;TV.play=true;if(TV.mode==='FREE')TV.mode='FOLLOW';tvUI()}}}
+/* event bar: minute ticks and wave labels on top, then a lane of kills (coloured by weapon), a lane of impacts,
+   lost buildings and warnings, and the playhead */
+const TVEV={kill:1,leak:1,bld:1,warn:1,wave:1};
 function tvTimeline(){const c=$('tvTl'),w=c.clientWidth,h=c.clientHeight,dp=Math.min(devicePixelRatio,2);if(c.width!==Math.round(w*dp)||c.height!==Math.round(h*dp)){c.width=Math.round(w*dp);c.height=Math.round(h*dp)}
-  const x=c.getContext('2d'),T=REC.t||1;x.setTransform(dp,0,0,dp,0,0);x.clearRect(0,0,w,h);x.fillStyle='rgba(120,255,98,.08)';x.fillRect(0,h*.3,w,h*.4);
-  x.font='10px "B612 Mono",monospace';x.textBaseline='top';
-  for(const e of REC.ev){const u=e.t/T*w;if(e.k==='wave'){x.fillStyle='rgba(182,255,168,.6)';x.fillRect(u,0,1,h);x.fillText('W'+e.n,u+2,0)}
-    else if(e.k==='kill'){x.fillStyle=TVS[e.src];x.fillRect(u-.5,h*.3,1.5,h*.4)}else if(e.k==='leak'){x.fillStyle='#ffb020';x.fillRect(u-1,h*.2,2,h*.6)}else if(e.k==='bld'){x.fillStyle='#ff5a3c';x.fillRect(u-.5,h*.7,1.5,h*.25)}}
-  const u=TV.t/T*w;x.fillStyle='#fff';x.fillRect(u-1,0,2,h);
-  $('tvT').textContent=`T+${mmss(TV.t)} / ${mmss(REC.t)}`}
+  const x=c.getContext('2d'),T=REC.t||1,X=t=>4+t/T*(w-8),L1=32,L2=52;x.setTransform(dp,0,0,dp,0,0);x.clearRect(0,0,w,h);
+  x.fillStyle='rgba(120,255,98,.06)';x.fillRect(0,20,w,h-20);x.fillStyle='rgba(120,255,98,.12)';x.fillRect(0,L1-1,w,1);x.fillRect(0,L2-1,w,1);
+  x.font='10px "B612 Mono",monospace';x.textBaseline='top';x.fillStyle='rgba(170,179,170,.7)';
+  const step=[10,30,60,120,300,600].find(s=>s/T*w>70)||600;for(let t=0;t<=T;t+=step){const u=X(t);x.fillRect(u,0,1,5);if(u<w-30)x.fillText(mmss(t),u+3,0)}
+  const mk=TV.mk;mk.length=0;let lb=-1e9;
+  for(const e of REC.ev){if(!TVEV[e.k])continue;const u=X(e.t);
+    if(e.k==='wave'){x.fillStyle='rgba(182,255,168,.55)';x.fillRect(u,0,1,h);x.fillStyle='#b6ffa8';x.fillText('W'+e.n,u+3,10);mk.push({x:u,y:14,ev:e});continue}
+    if(e.k==='kill'){x.fillStyle=TVS[e.src];x.beginPath();x.moveTo(u-4,L1-12);x.lineTo(u+4,L1-12);x.lineTo(u,L1-3);x.fill();mk.push({x:u,y:L1-7,ev:e})}
+    else if(e.k==='leak'){x.fillStyle='#ffb020';x.beginPath();x.moveTo(u,L2-14);x.lineTo(u+5,L2-8);x.lineTo(u,L2-2);x.lineTo(u-5,L2-8);x.fill();mk.push({x:u,y:L2-8,ev:e})}
+    else if(e.k==='bld'){if(u-lb<3)continue;lb=u;x.fillStyle='#ff5a3c';x.fillRect(u-2.5,L2+2,5,5);mk.push({x:u,y:L2+5,ev:e})}
+    else if(e.k==='warn'){x.strokeStyle='#ffb020';x.lineWidth=1.5;x.beginPath();x.moveTo(u,L1+3);x.lineTo(u+4,L1+11);x.lineTo(u-4,L1+11);x.closePath();x.stroke();mk.push({x:u,y:L1+7,ev:e})}}
+  const hv=TV.hov;if(hv){x.strokeStyle='#fff';x.lineWidth=1.5;x.strokeRect(hv.x-6,hv.y-7,12,14)}
+  const u=X(TV.t);x.fillStyle='#fff';x.fillRect(u-1,0,2,h);x.beginPath();x.moveTo(u-6,0);x.lineTo(u+6,0);x.lineTo(u,7);x.fill();
+  const tip=$('tvTip');if(hv){const e=hv.ev,tx=`T+${mmss(e.t)}  `+(e.k==='kill'?`✕ ${e.code}-${e.id} · ${SRCL[e.src]} · ${(e.r/1000).toFixed(1)} km`:e.k==='leak'?`IMPACT · ${(tvTrack(e.id)||{}).code}-${e.id}`:e.k==='bld'?'BUILDING LOST':e.k==='warn'?e.txt:'WAVE '+p2(e.n));
+    if(tip.textContent!==tx)tip.textContent=tx;tip.style.display='block';tip.style.left=clamp(hv.x,90,w-90)+'px'}else tip.style.display='none';
+  $('tvT').textContent=`T+${mmss(TV.t)} / ${mmss(REC.t)}  ${TV.dir<0&&TV.play?'◀ ':''}×${TV.spd}`}
 /* draw one frame of the replay */
-function tvFrame(dt){if(TV.play){TV.t+=dt*TV.spd;if(TV.t>=REC.t){TV.t=REC.t;TV.play=false;tvUI()}}
+function tvFrame(dt){if(TV.play&&!TV.scrub){TV.t+=dt*TV.spd*TV.dir;if(TV.t>=REC.t||TV.t<=0){TV.t=clamp(TV.t,0,REC.t);TV.play=false;tvUI()}}
   const t=TV.t,cam=tvCam,cp=cam.position;
   /* buildings: alive, or burnt-out once their loss is on the record */
   let nb=0;for(const e of REC.ev)if(e.k==='bld'&&e.t<=t)nb++;

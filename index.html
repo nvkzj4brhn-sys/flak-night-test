@@ -164,7 +164,7 @@ body.playing #dbtn{display:flex}
 <div id="panel">
   <div id="card">
     <h1 id="ttl">Flak night</h1>
-    <p id="ver" style="margin:-6px 0 10px;font-size:11px;opacity:.6;letter-spacing:.1em">VERSION 1.1.0</p>
+    <p id="ver" style="margin:-6px 0 10px;font-size:11px;opacity:.6;letter-spacing:.1em">VERSION 1.1.1</p>
     <p class="sub" id="sub">You are the gunner of an air-defence vehicle. Shoot down drones, swarms, jets, cruise missiles and glide bombs before they hit what you defend. Search on radar and thermal, lock the tracker and let the fire-control computer lead. Every kill is replayed, and the whole engagement is kept for the debrief and the 3D TacView replay.</p>
     <p class="res" id="res"></p>
     <div id="dbf"></div>
@@ -1773,7 +1773,7 @@ const RATES={quad:{STD:[[1200,1800,2400,3000],2],STB:[[600,900,1200,1500],2]},
   gat:{STD:[[2000,3000,3960,4800],2],STB:[[1000,1500,1980,2600],2]},
   rev:{STD:[[600,800,1000,1200],2],STB:[[600,900,1100,1300],0]},
   tw35:{STD:[[400,500,600,800],1],STB:[[400,500,600,800],1]},
-  gun57:{STD:[[40,55,69,90],2],STB:[[25,35,50,69],1]}};
+  gun57:{STD:[[60,80,100,120],2],STB:[[40,50,65,85],2]}};
 const rtIx={};for(const k in RATES)for(const m of['STD','STB']){let v=RATES[k][m][1];try{const q=localStorage.getItem('flaknight-rt-'+k+m);if(q!==null&&+q>=0&&+q<RATES[k][m][0].length)v=+q|0}catch(e){}rtIx[k+m]=v}
 const rpm=(G,stb)=>{const t=RATES[G.id][stb?'STB':'STD'];return t[0][rtIx[G.id+(stb?'STB':'STD')]]};
 const fireRate=(G,stb)=>rpm(G,stb)/60;

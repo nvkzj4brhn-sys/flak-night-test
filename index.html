@@ -164,7 +164,7 @@ body.playing #dbtn{display:flex}
 <div id="panel">
   <div id="card">
     <h1 id="ttl">Flak night</h1>
-    <p id="ver" style="margin:-6px 0 10px;font-size:11px;opacity:.6;letter-spacing:.1em">VERSION 1.1.1</p>
+    <p id="ver" style="margin:-6px 0 10px;font-size:11px;opacity:.6;letter-spacing:.1em">VERSION 1.2.0</p>
     <p class="sub" id="sub">You are the gunner of an air-defence vehicle. Shoot down drones, swarms, jets, cruise missiles and glide bombs before they hit what you defend. Search on radar and thermal, lock the tracker and let the fire-control computer lead. Every kill is replayed, and the whole engagement is kept for the debrief and the 3D TacView replay.</p>
     <p class="res" id="res"></p>
     <div id="dbf"></div>
@@ -238,11 +238,11 @@ const DAM=MAPID==='dam';
 /* ---- Dam map: a wide, gently sloping valley running south from the dam (origin); the reservoir lies behind it to the north.
    Dam crest 113 m, water 105 m, river floor 40 m falling gently downstream, plateau about 190-250 m, valley sides 12-20 degrees. ---- */
 const DMN={wl:105,crest:113,zL:2700,half:345};
-function dcx(z){const a=sm(0,1100,Math.abs(z));return a*(300*Math.sin(z/900)+90*(Math.sin(z/420+1.3)-Math.sin(1.3)))}
+function dcx(z){const a=sm(0,1100,Math.abs(z));return a*(210*Math.sin(z/900)+60*(Math.sin(z/420+1.3)-Math.sin(1.3)))}
 function dInfo(x,z){const c=dcx(z),d=Math.abs(x-c);let fl,w,ww;
   const n1=30*fbm(z*.003,3,2),n2=80*fbm(z*.002+5,1,2);
-  if(z>=0){const k=sm(0,1300,z);fl=40*(1-Math.min(1,z/8000));w=125+300*k+n1;ww=430+420*k+n2}
-  else{const u=Math.min(1,-z/DMN.zL);fl=40+75*Math.pow(u,1.35);const k=sm(0,800,-z);w=125+520*k*(1-.7*sm(1500,2700,-z))+n1;ww=430+420*k+n2}
+  if(z>=0){const k=sm(0,1300,z);fl=40*(1-Math.min(1,z/8000));w=125+620*k+n1;ww=430+780*k+n2}
+  else{const u=Math.min(1,-z/DMN.zL);fl=40+75*Math.pow(u,1.35);const k=sm(0,800,-z);w=125+760*k*(1-.35*sm(1500,2700,-z))+n1;ww=430+780*k+n2}
   return{c,d,fl,w,ww}}
 function damTh(x,z){const{d,fl,w,ww}=dInfo(x,z);
   const pl=190+55*fbm(x*.0013+4,z*.0013+1,4)+9*fbm(x*.01,z*.01,3)+25*sm(2400,4000,Math.hypot(x,z))*fbm(x*.0006,z*.0006,2);

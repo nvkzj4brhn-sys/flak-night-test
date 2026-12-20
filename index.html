@@ -116,7 +116,7 @@ body.playing #dbtn{display:flex}
 #tvTop .sp{flex:1}#tvTop b{letter-spacing:.12em}
 #tv button{height:32px;padding:0 8px;border:1px solid rgba(150,255,130,.4);background:transparent;border-radius:3px;font-size:11px;white-space:nowrap}#tv button:hover{background:rgba(150,255,130,.1)}#tv button[aria-pressed=true]{background:rgba(150,255,130,.25)}
 #tvBot{flex-direction:column;align-items:stretch;gap:5px}
-#tvEb{position:relative;height:66px}#tvTl{width:100%;height:100%;display:block;cursor:ew-resize;touch-action:none}
+#tvEb{position:relative;height:74px}#tvTl{width:100%;height:100%;display:block;cursor:ew-resize;touch-action:none}
 #tvTip{position:absolute;bottom:100%;margin-bottom:4px;transform:translateX(-50%);white-space:nowrap;font-size:11px;padding:3px 7px;background:#0b1410;border:1px solid rgba(150,255,130,.5);border-radius:3px;pointer-events:none;display:none;z-index:2}
 #tvCtl{display:flex;align-items:center;gap:6px;flex-wrap:wrap}#tvCtl .sp{flex:1}.tvsl{font-size:10px;color:#aab3aa}
 #tvSpdB{display:flex;gap:3px}#tvSpdB button{padding:0 6px!important;min-width:40px}
@@ -128,7 +128,7 @@ body.playing #dbtn{display:flex}
 #tv .tve{display:grid;grid-template-columns:3.4em 1fr;gap:6px;text-align:left;height:auto!important;min-height:24px;padding:3px 6px!important;border-color:transparent!important;font-size:11px}#tv .tve.cur{border-color:rgba(150,255,130,.5)!important;background:rgba(150,255,130,.08)}#tve span:first-child{color:#aab3aa}
 #tvLeg{padding:6px 10px;font-size:10px;color:#aab3aa;line-height:1.8;border-top:1px solid rgba(150,255,130,.2)}#tvLeg i{display:inline-block;width:8px;height:8px;margin:0 3px 0 6px}
 #tv .ol{color:#aab3aa;font-size:11px;padding:4px}
-@media(max-width:760px){#tvSpdB button[aria-pressed=false]{display:none}.tvsl{display:none}#tvCtl .sp{flex:0}#tvCtl button{padding:0 7px}#tvTop{flex-wrap:wrap;row-gap:4px}#tvTop b{display:none}#tvTop .sp{flex-basis:100%;order:-1;height:0}#tvT{order:-2;flex-basis:100%}#tv{grid-template-columns:1fr 0}#tvSide{display:none}#tv.noside{grid-template-columns:1fr 230px}#tv.noside #tvSide{display:flex;grid-column:2}#tvTop button{padding:0 5px;font-size:10px}#tvBot button{padding:0 5px}#tvT{font-size:10px}}
+@media(max-width:760px){#tvBk,#tvFw{display:none}#tvSpdB .xs[aria-pressed=false]{display:none}#tvSpdB button{min-width:36px}.tvsl{display:none}#tvCtl .sp{flex:0}#tvCtl button{padding:0 7px}#tvTop{flex-wrap:wrap;row-gap:4px}#tvTop b{display:none}#tvTop .sp{flex-basis:100%;order:-1;height:0}#tvT{order:-2;flex-basis:100%}#tv{grid-template-columns:1fr 0}#tvSide{display:none}#tv.noside{grid-template-columns:1fr 230px}#tv.noside #tvSide{display:flex;grid-column:2}#tvTop button{padding:0 5px;font-size:10px}#tvBot button{padding:0 5px}#tvT{font-size:10px}}
 </style>
 <style>
 #panel{position:fixed;inset:0;display:flex;overflow-y:auto;padding:calc(20px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom));background:rgba(0,0,0,.55)}
@@ -826,9 +826,10 @@ const tracers=new THREE.InstancedMesh(trGeo,new THREE.ShaderMaterial({uniforms:{
   fragmentShader:'uniform float uIR;varying vec3 vC;void main(){gl_FragColor=vec4(uIR>.5?vec3(1.6*min(1.,max(vC.r,max(vC.g,vC.b))/3.)):vC,1.);}'}),BMAX+FMAX);
 tracers.frustumCulled=false;tracers.renderOrder=4;tracers.setColorAt(0,new THREE.Color());scene.add(tracers);
 const bp=new Float32Array(BMAX*3),bv=new Float32Array(BMAX*3),bl=new Float32Array(BMAX),bo=new Uint8Array(BMAX),btr=new Uint8Array(BMAX),bfz=new Float32Array(BMAX);let bn=0;
-const bgun=[];
-function addBullet(x,y,z,vx,vy,vz,own,life,tr,fz,gun){if(bn>=BMAX)return;const i=bn++;bgun[i]=gun||null;bfz[i]=fz===undefined?-1:fz;bp[i*3]=x;bp[i*3+1]=y;bp[i*3+2]=z;bv[i*3]=vx;bv[i*3+1]=vy;bv[i*3+2]=vz;bl[i]=life;bo[i]=own;btr[i]=tr?1:0}
-function killBullet(i){bn--;if(i!==bn){for(let k=0;k<3;k++){bp[i*3+k]=bp[bn*3+k];bv[i*3+k]=bv[bn*3+k]}bl[i]=bl[bn];bo[i]=bo[bn];btr[i]=btr[bn];bfz[i]=bfz[bn];bgun[i]=bgun[bn]}}
+const bgun=[],brid=new Int32Array(BMAX);
+function addBullet(x,y,z,vx,vy,vz,own,life,tr,fz,gun){if(bn>=BMAX)return;const i=bn++;bgun[i]=gun||null;brid[i]=recShot(x,y,z,vx,vy,vz,own?1:gun?2:0,fz!==undefined);bfz[i]=fz===undefined?-1:fz;bp[i*3]=x;bp[i*3+1]=y;bp[i*3+2]=z;bv[i*3]=vx;bv[i*3+1]=vy;bv[i*3+2]=vz;bl[i]=life;bo[i]=own;btr[i]=tr?1:0}
+/* why: X expired, G ground, H hit, B burst (Starburst or proximity), P hit the vehicle; x,y,z where, if not the round's own position */
+function killBullet(i,why,x,y,z){recShotEnd(brid[i],x===undefined?bp[i*3]:x,x===undefined?bp[i*3+1]:y,x===undefined?bp[i*3+2]:z,why||'X');bn--;if(i!==bn){brid[i]=brid[bn];for(let k=0;k<3;k++){bp[i*3+k]=bp[bn*3+k];bv[i*3+k]=bv[bn*3+k]}bl[i]=bl[bn];bo[i]=bo[bn];btr[i]=btr[bn];bfz[i]=bfz[bn];bgun[i]=bgun[bn]}}
 
 /* ================= aircraft ================= */
 function lathe(prof,seg){const g=new THREE.LatheGeometry(prof.map(([r,y])=>new THREE.Vector2(Math.max(r,.001),y)),seg||18);g.rotateX(Math.PI/2);return g}
@@ -2259,21 +2260,21 @@ function update0(dt){
   const G0=GUN;
   for(let i=0;i<bn;i++){const o=i*3;bl[i]-=dt;GUN=bgun[i]||G0;SRC=bgun[i]?'2nd':'gun';
     if(bfz[i]>=0){bfz[i]-=dt;if(bfz[i]<=0){const back=-bfz[i]+0;bv[o+1]-=GR*(dt-back);const bx=bp[o]+bv[o]*(dt-back),by=bp[o+1]+bv[o+1]*(dt-back),bz=bp[o+2]+bv[o+2]*(dt-back);
-      if(starburst(bx,by,bz,bv[o],bv[o+1],bv[o+2])&&bo[i]===0)stHit();killBullet(i);i--;continue}}
+      if(starburst(bx,by,bz,bv[o],bv[o+1],bv[o+2])&&bo[i]===0)stHit();killBullet(i,'B',bx,by,bz);i--;continue}}
     if(bl[i]<=0){if(bo[i]===0&&Math.random()<.4)flak(bp[o],bp[o+1],bp[o+2]);killBullet(i);i--;continue}
     const x0=bp[o],y0=bp[o+1],z0=bp[o+2];bv[o+1]-=GR*dt;bp[o]+=bv[o]*dt;bp[o+1]+=bv[o+1]*dt;bp[o+2]+=bv[o+2]*dt;const x=bp[o],y=bp[o+1],z=bp[o+2];
-    if(y<260){const gy=groundAt(x,z);if(y<gy){if(Math.random()<.25)sHit(x,gy,z,.3);GLO.add(x,gy+.5,z,0,3,0,.12,2.5,4,4,2.5,1,1,.4,.1,1,0,0,1.5);SMK.add(x,gy+1,z,0,2,0,1.5,2,7,.25,.22,.2,.35,.33,.3,.6,.5,.5,.35);killBullet(i);i--;continue}}
-    let hit=false;
+    if(y<260){const gy=groundAt(x,z);if(y<gy){if(Math.random()<.25)sHit(x,gy,z,.3);GLO.add(x,gy+.5,z,0,3,0,.12,2.5,4,4,2.5,1,1,.4,.1,1,0,0,1.5);SMK.add(x,gy+1,z,0,2,0,1.5,2,7,.25,.22,.2,.35,.33,.3,.6,.5,.5,.35);killBullet(i,'G',x,gy,z);i--;continue}}
+    let hit=false,hw='H';
     if(bo[i]===0){const dx=x-x0,dy=y-y0,dz=z-z0,dd=dx*dx+dy*dy+dz*dz;
       for(const e of enemies){if(e.dead)continue;const fx=x0-e.pos.x,fy=y0-e.pos.y,fz=z0-e.pos.z;if(fx*fx+fy*fy+fz*fz>(e.r+70)**2)continue;let t=-(fx*dx+fy*dy+fz*dz)/dd;t=t<0?0:t>1?1:t;
         const cx=fx+dx*t,cy=fy+dy*t,cz=fz+dz*t,d2=cx*cx+cy*cy+cz*cz,hx=x0+dx*t,hy=y0+dy*t,hz=z0+dz*t;
         if(e.type==='d'){
           if(d2<3600)e.nm+=.03;
           if(d2<e.r*e.r){const h=segHit(e,x0,y0,z0,dx,dy,dz,t);if(h){directHit(e,h,dx,dy,dz);hit=true;break}}
-          const pr=e.r+5;if(bfz[i]<0&&d2<pr*pr){const d=Math.sqrt(d2);if(Math.random()<.5*(1-(d-e.r)/5)){flak(hx,hy,hz);fragBurst(hx,hy,hz,dx,dy,dz,GUN.fN,GUN.fD,GUN.fL,.35,null,null,true);hit=true;break}}
+          const pr=e.r+5;if(bfz[i]<0&&d2<pr*pr){const d=Math.sqrt(d2);if(Math.random()<.5*(1-(d-e.r)/5)){hw='B';flak(hx,hy,hz);fragBurst(hx,hy,hz,dx,dy,dz,GUN.fN,GUN.fD,GUN.fL,.35,null,null,true);hit=true;break}}
         }else if(d2<e.r*e.r){const h=segHit(e,x0,y0,z0,dx,dy,dz,t);if(h){directHit(e,h,dx,dy,dz);hit=true;break}}}}
-    else{const dx=x-camera.position.x,dy=y-camera.position.y,dz=z-camera.position.z;if(dx*dx+dy*dy+dz*dz<30){hull-=3;glitch=Math.max(glitch,.7);hit=true;sHit(x,y,z,1.2)}}
-    if(hit){if(bo[i]===0)stHit();killBullet(i);i--}}
+    else{const dx=x-camera.position.x,dy=y-camera.position.y,dz=z-camera.position.z;if(dx*dx+dy*dy+dz*dz<30){hull-=3;glitch=Math.max(glitch,.7);hit=true;hw='P';sHit(x,y,z,1.2)}}
+    if(hit){if(bo[i]===0)stHit();killBullet(i,hw);i--}}
   GUN=G0;SRC='other';emUpdate(dt);
   /* aircraft and drones */
   const cp=camera.position;updGroups(dt);
@@ -2513,9 +2514,14 @@ function hud(dt){tbState();
    missile and bomb as a track sampled 5 times a second (position and attitude), the gun line and lock of both
    emplacements, a thinned sample of the rounds in flight 10 times a second, and the events (kills with the weapon
    that scored them, impacts, buildings lost, launches, warnings, waves). */
-const REC={t:0,n:0,tracks:[],ev:[],tc:[],acc:0,tcAcc:0},TSTR=10,OWN={},EMT={};let SRC='other';
+/* every round fired: start time, muzzle position and velocity, end time and position; owner and how it ended.
+   Rounds fly on gravity alone, so the replay rebuilds each flight path exactly from its start */
+const RS=11,REC={t:0,n:0,tracks:[],ev:[],acc:0,nr:0,rd:new Float32Array(RS*8192),rm:new Uint8Array(8192*3)},TSTR=10,OWN={},EMT={};let SRC='other';
 const KLAB={owa:'ATTACK DRONE',dcy:'DECOY',rec:'RECON UAV',swm:'SWARM DRONE',quad:'QUADCOPTER',hel:'HELICOPTER',car:'CARRIER UAV',cm:'CRUISE MISSILE',gb:'GLIDE BOMB',b:'BOMBER',f:'FIGHTER',sam:'SAM',bomb:'BOMB',own:'VEHICLE',em:'2ND GUN'};
-function recReset(){Object.assign(REC,{t:0,n:0,tracks:[],ev:[],tc:[],acc:0,tcAcc:0});for(const o of[OWN,EMT])delete o._rt}
+function recShot(x,y,z,vx,vy,vz,own,fz){const k=REC.nr;if((k+1)*RS>REC.rd.length){const a=new Float32Array(REC.rd.length*2),b=new Uint8Array(REC.rm.length*2);a.set(REC.rd);b.set(REC.rm);REC.rd=a;REC.rm=b}
+  const d=REC.rd,o=k*RS;d[o]=REC.t;d[o+1]=x;d[o+2]=y;d[o+3]=z;d[o+4]=vx;d[o+5]=vy;d[o+6]=vz;d[o+7]=-1;REC.rm[k*3]=own;REC.rm[k*3+1]=0;REC.rm[k*3+2]=fz?1:0;REC.nr++;return k}
+function recShotEnd(k,x,y,z,why){if(k<0||k>=REC.nr)return;const o=k*RS,d=REC.rd;d[o+7]=REC.t;d[o+8]=x;d[o+9]=y;d[o+10]=z;REC.rm[k*3+1]=why.charCodeAt(0)}
+function recReset(){Object.assign(REC,{t:0,n:0,tracks:[],ev:[],acc:0,nr:0});bn=0;for(const o of[OWN,EMT])delete o._rt}
 function recId(o,info){if(o._rt)return o._rt.id;
   const k=info?info.k:o.type==='d'?o.kind:o.type,tr={id:++REC.n,k,code:info?info.code:o.code,side:info?info.side:'H',t0:REC.t,n:0,s:new Float32Array(TSTR*32),fate:'',by:'',rt:o.rt||''};
   o._rt=tr;REC.tracks.push(tr);return tr.id}
@@ -2525,7 +2531,7 @@ function recPush(o,info,p,q,f,a){recId(o,info);const tr=o._rt;if(tr.n*TSTR>=tr.s
   if(o.code&&tr.code!==o.code)tr.code=o.code}
 function rec(k,p,o){const ev=Object.assign({t:REC.t,k,x:p?p.x:0,y:p?p.y:0,z:p?p.z:0},o||{});REC.ev.push(ev);return ev}
 function recTick(dt){
-  REC.t+=dt;REC.acc+=dt;REC.tcAcc+=dt;
+  REC.t+=dt;REC.acc+=dt;
   if(REC.acc>=.2){REC.acc%=.2;
     for(const e of enemies)recPush(e,null,e.pos,e.g.quaternion,e.dead?1:0,e.type==='d'?e.V||0:e.spd||0);
     const tk=S.trk&&S.trk.e&&S.trk.st!=='LOST'?recId(S.trk.e):0;
@@ -2533,9 +2539,7 @@ function recTick(dt){
     if(EM.on){tA.set(EM.x,th(EM.x,EM.z)+2.75,EM.z);recPush(EMT,{k:'em',code:'2ND',side:'F'},tA,recQ.setFromEuler(recE.set(EM.pitch,EM.yaw,0,'YXZ')),(EM.firing?1:0)|(EM.alive?4:0),EM.tgt&&!EM.tgt.dead?recId(EM.tgt):0)}
     for(const m of MS){tB.copy(m.v).normalize();recPush(m,{k:'sam',code:'SAM',side:'F'},m.p,recQ.setFromUnitVectors(ZAX,tB),0,m.e?recId(m.e):0)}
     for(const b of bombs)recPush(b,{k:'bomb',code:'BMB',side:'H'},b.m.position,b.m.quaternion,0,0)}
-  /* rounds in flight: up to 32, thinned evenly over all that are airborne */
-  if(REC.tcAcc>=.1&&bn){REC.tcAcc%=.1;const n=Math.min(32,bn),st=bn/n,a=new Float32Array(n*7);
-    for(let k=0;k<n;k++){const i=Math.floor(k*st),o=i*3;a.set([bp[o],bp[o+1],bp[o+2],bv[o],bv[o+1],bv[o+2],bo[i]?1:bgun[i]?2:0],k*7)}REC.tc.push({t:REC.t,a})}}
+}
 
 /* statistics: SRC names whose fire is being resolved right now (gun = the player's gun, 2nd = the AI gun, sam, other) */
 const ST={};
@@ -2598,9 +2602,10 @@ function kcDraw(dt){const P=KC.play;if(!P)return;if(state==='play')P.t+=dt*P.sp;
    destroyed), every recorded track as a 3D symbol with a drop line to the ground, a fading trail and a label,
    the gun lines and locks of both emplacements, the rounds in flight, and bursts for kills and impacts.
    Free orbit, follow, chase and gunner's-eye cameras; a timeline with every event to jump to. */
-const TV={open:false,built:false,t:0,play:true,spd:2,dir:1,scrub:false,mk:[],hov:null,sel:0,mode:'FREE',lab:1,trl:30,tgt:new THREE.Vector3(0,40,1250),dist:6500,az:.35,el:.6,cd:90,objs:new Map(),bk:-1,vis:[],lt:0,tab:'ev'};
+const TV={open:false,built:false,t:0,play:true,spd:1,dir:1,scrub:false,mk:[],hov:null,sel:0,mode:'FREE',lab:1,trl:30,tgt:new THREE.Vector3(0,40,1250),dist:6500,az:.35,el:.6,cd:90,objs:new Map(),bk:-1,vis:[],lt:0,tab:'ev'};
 const TVSPD=[.1,.25,.5,1,2,4,8,16],TVMODES=['FREE','FOLLOW','CHASE','GUNNER'],TVTRL=[0,10,30,90];
 const TVC={H:0xff5a3c,M:0xffb020,A:0xff3c8c,F:0x3cc8ff,S:0xf0f8ff,D:0x9a9a9a};
+const TVR=[[1,.85,.4],[1,.3,.2],[.35,.85,1]];
 const TVS={gun:'#ffe08a','2nd':'#3cc8ff',sam:'#ffffff',other:'#8a8a8a'};
 function tvCls(tr){const k=tr.k;if(tr.side==='F')return k==='sam'?['mun',TVC.S]:['gnd',TVC.F];
   if(k==='cm'||k==='gb'||k==='bomb')return['mun',TVC.M];if(k==='b'||k==='f')return['jet',TVC.A];if(k==='hel'||k==='quad')return['rot',TVC.H];if(k==='dcy')return['fw',TVC.D];return['fw',TVC.H]}
@@ -2629,7 +2634,7 @@ function tvBuild(){if(TV.built)return;TV.built=true;
   /* dynamic line buffers */
   const lb=(n,mat)=>{const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(n*6),3));geo.setAttribute('color',new THREE.BufferAttribute(new Float32Array(n*6),3));
     const l=new THREE.LineSegments(geo,mat||new THREE.LineBasicMaterial({vertexColors:true}));l.frustumCulled=false;tvS.add(l);l.n=0;l.max=n;return l};
-  tvTrail=lb(24000);tvDrop=lb(400,new THREE.LineBasicMaterial({vertexColors:true,transparent:true,opacity:.45}));tvTrc=lb(160);tvLines=lb(64);
+  tvTrail=lb(24000);tvDrop=lb(400,new THREE.LineBasicMaterial({vertexColors:true,transparent:true,opacity:.45}));tvTrc=lb(6000);tvLines=lb(64);
   tvLines.material=new THREE.LineBasicMaterial({vertexColors:true,depthTest:false,transparent:true});tvLines.renderOrder=5;
   /* range rings around the vehicle, 1 2 4 8 km */
   tvRings=new THREE.Group();for(const r of[1000,2000,4000,8000]){const pts=[];for(let k=0;k<=128;k++){const a=k/128*Math.PI*2;pts.push(new THREE.Vector3(Math.sin(a)*r,0,Math.cos(a)*r))}
@@ -2656,7 +2661,7 @@ function tvResize(){if(!tvR)return;const w=$('tvc').clientWidth,h=$('tvc').clien
 addEventListener('resize',()=>{if(TV.open)tvResize()});
 function tvSpd(d){TV.spd=TVSPD[clamp(TVSPD.indexOf(TV.spd)+d,0,TVSPD.length-1)];tvUI()}
 function tvUI(){$('tvPlay').textContent=TV.play&&TV.dir>0?'❚❚':'▶';$('tvRev').textContent=TV.play&&TV.dir<0?'❚❚':'◀';$('tvPlay').setAttribute('aria-pressed',TV.play&&TV.dir>0);$('tvRev').setAttribute('aria-pressed',TV.play&&TV.dir<0);
-  const sb=$('tvSpdB');if(!sb.children.length)sb.innerHTML=TVSPD.map(v=>`<button data-v="${v}">×${v}</button>`).join('');sb.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===TV.spd));$('tvCam').textContent='CAM '+TV.mode;$('tvLab').textContent='LABELS '+['OFF','ID','FULL'][TV.lab];$('tvTrl').textContent='TRAILS '+(TV.trl?TV.trl+'S':'OFF');
+  const sb=$('tvSpdB');if(!sb.children.length)sb.innerHTML=TVSPD.map(v=>`<button data-v="${v}"${[.5,1,2].includes(v)?'':' class="xs"'}>×${v}</button>`).join('');sb.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===TV.spd));$('tvCam').textContent='CAM '+TV.mode;$('tvLab').textContent='LABELS '+['OFF','ID','FULL'][TV.lab];$('tvTrl').textContent='TRAILS '+(TV.trl?TV.trl+'S':'OFF');
   document.querySelectorAll('#tvTabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===TV.tab))}
 function tvJump(dir){const ev=REC.ev.filter(e=>e.k!=='sam');let best=null;
   if(dir>0){for(const e of ev)if(e.t>TV.t+.5){best=e;break}}else{for(let i=ev.length-1;i>=0;i--)if(ev[i].t<TV.t-4.5){best=ev[i];break}}
@@ -2736,11 +2741,15 @@ function tvTimeline(){const c=$('tvTl'),w=c.clientWidth,h=c.clientHeight,dp=Math
     else if(e.k==='leak'){x.fillStyle='#ffb020';x.beginPath();x.moveTo(u,L2-14);x.lineTo(u+5,L2-8);x.lineTo(u,L2-2);x.lineTo(u-5,L2-8);x.fill();mk.push({x:u,y:L2-8,ev:e})}
     else if(e.k==='bld'){if(u-lb<3)continue;lb=u;x.fillStyle='#ff5a3c';x.fillRect(u-2.5,L2+2,5,5);mk.push({x:u,y:L2+5,ev:e})}
     else if(e.k==='warn'){x.strokeStyle='#ffb020';x.lineWidth=1.5;x.beginPath();x.moveTo(u,L1+3);x.lineTo(u+4,L1+11);x.lineTo(u-4,L1+11);x.closePath();x.stroke();mk.push({x:u,y:L1+7,ev:e})}}
+  /* firing lane: how many rounds left the muzzles at each moment, yours in yellow, the 2nd gun's in blue, enemy fire in red */
+  const hk=REC.nr+'/'+w;if(TV.hk!==hk){TV.hk=hk;const n=Math.ceil(w),H=[new Float32Array(n),new Float32Array(n),new Float32Array(n)];
+    for(let k=0;k<REC.nr;k++){const i=Math.min(n-1,Math.max(0,Math.round(X(REC.rd[k*RS])-.5)));H[REC.rm[k*3]][i]++}TV.hist=H;TV.hmax=H.map(a=>Math.max(1,...a))}
+  for(let o=0;o<3;o++){const a=TV.hist[o],m=TV.hmax[o],c=TVR[o].map(v=>Math.round(v*255)).join(','),y=h-9+o*3;for(let i=0;i<a.length;i++)if(a[i]){x.fillStyle=`rgba(${c},${.25+.75*Math.min(1,a[i]/m*1.5)})`;x.fillRect(i,y,1,3)}}
   const hv=TV.hov;if(hv){x.strokeStyle='#fff';x.lineWidth=1.5;x.strokeRect(hv.x-6,hv.y-7,12,14)}
   const u=X(TV.t);x.fillStyle='#fff';x.fillRect(u-1,0,2,h);x.beginPath();x.moveTo(u-6,0);x.lineTo(u+6,0);x.lineTo(u,7);x.fill();
   const tip=$('tvTip');if(hv){const e=hv.ev,tx=`T+${mmss(e.t)}  `+(e.k==='kill'?`✕ ${e.code}-${e.id} · ${SRCL[e.src]} · ${(e.r/1000).toFixed(1)} km`:e.k==='leak'?`IMPACT · ${(tvTrack(e.id)||{}).code}-${e.id}`:e.k==='bld'?'BUILDING LOST':e.k==='warn'?e.txt:'WAVE '+p2(e.n));
     if(tip.textContent!==tx)tip.textContent=tx;tip.style.display='block';tip.style.left=clamp(hv.x,90,w-90)+'px'}else tip.style.display='none';
-  $('tvT').textContent=`T+${mmss(TV.t)} / ${mmss(REC.t)}  ${TV.dir<0&&TV.play?'◀ ':''}×${TV.spd}`}
+  $('tvT').textContent=`T+${mmss(TV.t)} / ${mmss(REC.t)}  ${TV.dir<0&&TV.play?'◀ ':''}×${TV.spd}  ·  RDS ${TV.rds||0}  AIR ${TV.air||0}`}
 /* draw one frame of the replay */
 function tvFrame(dt){if(TV.play&&!TV.scrub){TV.t+=dt*TV.spd*TV.dir;if(TV.t>=REC.t||TV.t<=0){TV.t=clamp(TV.t,0,REC.t);TV.play=false;tvUI()}}
   const t=TV.t,cam=tvCam,cp=cam.position;
@@ -2783,9 +2792,16 @@ function tvFrame(dt){if(TV.play&&!TV.scrub){TV.t+=dt*TV.spd*TV.dir;if(TV.t>=REC.
         if(el.textContent!==tx)el.textContent=tx;el.dataset.id=tr.id;el.style.display='block';el.style.transform=`translate(${Math.round(sx+10)}px,${Math.round(sy-8)}px)`;el.style.color='#'+col.getHexString();el.classList.toggle('sel',tr.id===TV.sel)}}}
   for(;li<labs.length;li++)labs[li].style.display='none';
   /* rounds in flight, from the nearest recorded sample */
-  let nc=0;if(REC.tc.length){let lo=0,hi=REC.tc.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(REC.tc[m].t<=t)lo=m;else hi=m}const F=REC.tc[REC.tc[hi].t<=t?hi:lo];
-    if(F&&t-F.t<.16&&t>=F.t){const a=F.a,ta=tvTrc.geometry.attributes;for(let k=0;k<a.length;k+=7){const o=a[k+6],dt2=t-F.t,x=a[k]+a[k+3]*dt2,y=a[k+1]+a[k+4]*dt2,z=a[k+2]+a[k+5]*dt2;
-      nc=seg(tvTrc,ta,nc,x-a[k+3]*.06,y-a[k+4]*.06,z-a[k+5]*.06,x+a[k+3]*.04,y+a[k+4]*.04,z+a[k+5]*.04,o===1?1:o===2?.3:1,o===1?.25:o===2?.85:.85,o===1?.15:o===2?1:.4)}}}
+  /* every round in the air at this moment, rebuilt from its muzzle state; rounds that just ended leave a mark:
+     a star for a burst, a cross for a hit, a short flash where they struck the ground */
+  let nc=0;{const d=REC.rd,rm=REC.rm,N=REC.nr,ta=tvTrc.geometry.attributes,G2=GR/2;let lo=0,hi=N;while(lo<hi){const m=(lo+hi)>>1;if(d[m*RS]<t-5.8)lo=m+1;else hi=m}
+    let air=0;for(let k=lo;k<N;k++){const o=k*RS,t0=d[o];if(t0>t)break;const t1=d[o+7]<0?REC.t:d[o+7];if(t>t1+.4)continue;const w=rm[k*3],c=TVR[w];
+      if(t<=t1){air++;const a=t-t0,b=Math.max(0,a-.05),x=d[o+1]+d[o+4]*a,y=d[o+2]+d[o+5]*a-G2*a*a,z=d[o+3]+d[o+6]*a;
+        nc=seg(tvTrc,ta,nc,d[o+1]+d[o+4]*b,d[o+2]+d[o+5]*b-G2*b*b,d[o+3]+d[o+6]*b,x,y,z,c[0]*.35,c[1]*.35,c[2]*.35,c[0],c[1],c[2])}
+      else if(d[o+7]>=0){const why=rm[k*3+1],x=d[o+8],y=d[o+9],z=d[o+10],f=1-(t-t1)/.4,r=Math.max(2.5,cp.distanceTo(tA.set(x,y,z))*.006)*(why===66?2:1);if(why===88&&!rm[k*3+2])continue;
+        const cc=why===72||why===80?[1,.3,.2]:why===66?[1,.75,.3]:[.6,.5,.4];
+        for(const[u,v,q]of why===66?[[1,0,0],[0,1,0],[0,0,1],[.7,.7,0],[.7,-.7,0]]:[[1,0,0],[0,0,1]])nc=seg(tvTrc,ta,nc,x-u*r,y-v*r,z-q*r,x+u*r,y+v*r,z+q*r,cc[0]*f,cc[1]*f,cc[2]*f)}}
+    let fired=lo;while(fired<N&&d[fired*RS]<=t)fired++;TV.rds=fired;TV.air=air}
   for(const[L,n]of[[tvTrail,nt],[tvDrop,nd],[tvTrc,nc],[tvLines,nl]]){L.geometry.setDrawRange(0,n*2);L.geometry.attributes.position.needsUpdate=true;L.geometry.attributes.color.needsUpdate=true}
   /* bursts for kills, impacts and lost buildings */
   let fi=0;for(const e of REC.ev){if(e.t>t)break;const age=t-e.t;if(age>3||!(e.k==='kill'||e.k==='leak'||e.k==='bld')||fi>=tvFx.length)continue;const m=tvFx[fi++],d=cp.distanceTo(tA.set(e.x,e.y,e.z));

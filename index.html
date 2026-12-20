@@ -1112,7 +1112,10 @@ function bCM(e,dt){
   const c=e.cmd,p=e.pos,tp=munTgt(e),h=Math.hypot(tp.x-p.x,tp.z-p.z);c.v=e.D.v;
   if(e.st==='ingress'){const w=e.route[0]||tp;c.psi=Math.atan2(w.x-p.x,w.z-p.z);if(e.route[0]&&Math.hypot(w.x-p.x,w.z-p.z)<700)e.route.shift();
     let gm=groundAt(p.x,p.z);const sp=Math.sin(e.psi),cs=Math.cos(e.psi);for(const s of[.8,1.6,2.6,4])gm=Math.max(gm,groundAt(p.x+sp*e.V*s,p.z+cs*e.V*s));
-    c.gam=clamp((gm+e.D.alt-p.y)*.03,-.16,.32);
+    /* terrain following: the altitude reference is low-passed (it was a bare proportional loop with no damping, which
+       made the missile porpoise at low level) and the climb angle is a first-order lag of ~2.5 s on the height error */
+    const rf=gm+e.D.alt;e.rf=e.rf===undefined?rf:e.rf+(rf-e.rf)*Math.min(1,dt*(rf>e.rf?2.5:.8));
+    c.gam=clamp((e.rf-p.y)/(Math.max(e.V,60)*2.5),-.16,.32);
     if(!e.route.length&&h<(e.pop?2700:1500)){e.st=e.pop?'popup':'terminal';e.t=0;e.cmd.v=e.D.vmax*.95}}
   else if(e.st==='popup'){c.psi=Math.atan2(tp.x-p.x,tp.z-p.z);c.gam=.38;if(p.y-th(p.x,p.z)>e.popAlt||Math.atan2(p.y-tp.y,h)>.55){e.st='terminal';e.t=0}}
   else{c.psi=Math.atan2(tp.x-p.x,tp.z-p.z);c.gam=clamp(Math.atan2(tp.y-p.y,h)*1.08,-1.4,.3);c.v=e.D.vmax}

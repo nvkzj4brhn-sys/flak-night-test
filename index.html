@@ -99,7 +99,7 @@ body.playing #dbtn{display:flex}
 #card .sub{margin:0 0 16px;font-size:14px;color:#c9d2c9;line-height:1.5}
 #card .res{margin:0 0 12px;font-size:14px}
 .tod{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:10px}.tod.g3{grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:14px}.tod.g5{grid-template-columns:repeat(4,minmax(0,1fr))}.tod.g5 button{font-size:11px;padding:0 2px}.tod.g5x{grid-template-columns:repeat(5,minmax(0,1fr));margin-bottom:14px}.tod.g5x button{font-size:11px;padding:0 2px}
-#wopt{margin:0 0 14px;border:1px solid rgba(150,255,130,.25);border-radius:3px;padding:0 10px}#wopt summary{cursor:pointer;padding:10px 0;font-size:13px}#wopt[open]{padding-bottom:4px}.ol{margin:6px 0 5px;font-size:11px;color:#aab3aa}#wopt .tod{margin-bottom:6px}
+#wopt{margin:0 0 14px;border:1px solid rgba(150,255,130,.25);border-radius:3px;padding:0 10px}#wopt summary{cursor:pointer;padding:10px 0;font-size:13px}#wopt[open]{padding-bottom:4px}#fbR{width:100%;height:44px;margin:0 0 14px;accent-color:var(--sym)}.ol{margin:6px 0 5px;font-size:11px;color:#aab3aa}#wopt .tod{margin-bottom:6px}
 .tod button{height:44px;border:1px solid rgba(150,255,130,.35);background:transparent;border-radius:3px;font-size:13px}
 .tod button[aria-pressed=true]{background:var(--sym);color:#050605;text-shadow:none}
 #go{width:100%;height:52px;border:1px solid var(--sym);background:var(--sym);color:#050605;border-radius:3px;font:700 16px 'B612 Mono',ui-monospace,monospace;text-shadow:none}
@@ -118,6 +118,8 @@ body.playing #dbtn{display:flex}
     <div class="tod g3" id="gunSel"></div>
     <p class="ol">Revolver 35 Starburst rate · V in game</p>
     <div class="tod g3" id="sbrSel"></div>
+    <p class="ol">Firing feedback · camera shake and feed cut-outs on gun and missile fire: <b id="fbV">OFF</b></p>
+    <input type="range" id="fbR" min="0" max="3" step="1" value="0" aria-label="Firing feedback intensity">
     <p class="ol">Second emplacement, AI crewed · N places it at the crosshair, C switches</p>
     <div class="tod g5x" id="emSel"></div>
     <details id="wopt"><summary>Wave options</summary>
@@ -1334,7 +1336,8 @@ const GUNS={
   gun57:{id:'gun57',lab:'57 mm SLOW',rate:1.15,mv:1180,mag:48,reload:10,heat:.025,spread:.00035,dmg:6.5,kick:4.8,barrels:1,sbR:18,sbD:2.2,sbCost:1,trEvery:1,fN:600,fD:1.3,fL:20}};
 let GUN=GUNS.quad,AMMO=GUN.mag,gunKey='quad';
 /* Starburst fires at half rate, except the 35 mm revolver, whose Starburst rate is selectable (menu, V, or hold AMMO) */
-const SBR=[['SLOW',600],['MEDIUM',900],['FAST',1100]];let sbr=0;try{const v=+localStorage.getItem('flaknight-sbr');if(v>=0&&v<3)sbr=v|0}catch(e){}
+const SBR=[['SLOW',600],['MEDIUM',900],['FAST',1100]];let fbL=0,cutV=0,cutP=0;try{const v=+localStorage.getItem('flaknight-fb');if(v>=0&&v<4)fbL=v|0}catch(e){}
+const FBK=[0,.4,.7,1],FBN=['OFF','LOW','MEDIUM','HIGH'];let sbr=0;try{const v=+localStorage.getItem('flaknight-sbr');if(v>=0&&v<3)sbr=v|0}catch(e){}
 const fireRate=(G,stb)=>stb?(G.id==='rev'?SBR[sbr][1]/60:G.rate*.5):G.rate;
 function drawSbr(){$('sbrSel').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',i===sbr))}
 function setSbr(i){sbr=(i+3)%3;try{localStorage.setItem('flaknight-sbr',sbr)}catch(e){}drawSbr();if(state==='play'){msg(`REVOLVER STARBURST  ${SBR[sbr][0]}  ${SBR[sbr][1]} RPM`,1.8);sBeep(1000+sbr*200,.05)}}
@@ -1449,10 +1452,10 @@ const lutD=new Uint8Array(64*4);for(let i=0;i<64;i++){lutD[i*4]=lutD[i*4+1]=lutD
 const lutT=new THREE.DataTexture(lutD,64,1,THREE.RGBAFormat);lutT.magFilter=lutT.minFilter=THREE.LinearFilter;lutT.needsUpdate=true;const lutF=new Float32Array(64).map((_,i)=>i/63);
 const finU={tLut:{value:lutT},uHE:{value:.6},tS:{value:null},tD:{value:null},tB1:{value:null},tB2:{value:null},uRes:{value:new THREE.Vector2()},uIR:U.ir,uPol:{value:0},uLvl:{value:.25},uGain:{value:6},uExpo:{value:1},uTime:U.time,
   uDZ:{value:1},uFocus:{value:1500},uA:{value:1},uNear:{value:1},uFar:{value:16000},uExt:{value:1e-4},uIRExt:{value:6e-5},uIRAtm:{value:.3},uHaze:{value:new THREE.Vector3()},uShim:{value:.5},
-  uNoise:{value:.02},uDDE:{value:.8},uSharp:{value:.6},uMB:{value:new THREE.Vector2()},uFlash:{value:0},uGlitch:{value:0},uFL:{value:new THREE.Vector2()},uVeil:{value:0},uEnh:{value:0},uLLL:{value:0},uUG:{value:1},uUB:{value:0},uZB:{value:0},uSkyF:{value:0},uRain:{value:0},uWS:{value:0},uIntf:{value:new THREE.Vector2(.5,0)},uFlk:{value:0}};
+  uNoise:{value:.02},uDDE:{value:.8},uSharp:{value:.6},uMB:{value:new THREE.Vector2()},uFlash:{value:0},uGlitch:{value:0},uCut:{value:0},uFL:{value:new THREE.Vector2()},uVeil:{value:0},uEnh:{value:0},uLLL:{value:0},uUG:{value:1},uUB:{value:0},uZB:{value:0},uSkyF:{value:0},uRain:{value:0},uWS:{value:0},uIntf:{value:new THREE.Vector2(.5,0)},uFlk:{value:0}};
 for(const k of['uNear','uFar','uExt','uIRExt','uIRAtm','uSkyF','uHaze'])statMat.uniforms[k]=finU[k];
 const finMat=new THREE.ShaderMaterial({uniforms:finU,vertexShader:QV,fragmentShader:`
-uniform sampler2D tS,tD,tB1,tB2,tLut;uniform vec2 uRes,uMB,uFL,uIntf;uniform float uVeil,uEnh,uLLL,uUG,uUB,uZB,uSkyF,uRain,uWS,uFlk;uniform float uHE,uIR,uPol,uLvl,uGain,uExpo,uTime,uDZ,uFocus,uA,uNear,uFar,uExt,uIRExt,uIRAtm,uShim,uNoise,uDDE,uSharp,uFlash,uGlitch;uniform vec3 uHaze;
+uniform sampler2D tS,tD,tB1,tB2,tLut;uniform vec2 uRes,uMB,uFL,uIntf;uniform float uCut,uVeil,uEnh,uLLL,uUG,uUB,uZB,uSkyF,uRain,uWS,uFlk;uniform float uHE,uIR,uPol,uLvl,uGain,uExpo,uTime,uDZ,uFocus,uA,uNear,uFar,uExt,uIRExt,uIRAtm,uShim,uNoise,uDDE,uSharp,uFlash,uGlitch;uniform vec3 uHaze;
 varying vec2 vUv;
 ${NOISE}
 float lz(float d){return uNear*uFar/(uFar-d*(uFar-uNear));}
@@ -1491,6 +1494,7 @@ void main(){
     col+=fn*uNoise*(1.+1.6*uLLL);col=clamp((col-.5)*uUG+.5+uUB,0.,1.);col*=1.-.35*dot(c0,c0);
   }
   if(uGlitch>.01){float row=floor(vUv.y*140.);float g=step(1.-uGlitch*.45,h12(vec2(row,floor(uTime*24.))));col=mix(col,vec3(h12(gl_FragCoord.xy+uTime)),g*.7*uGlitch);}
+  if(uCut>.01){float rw=floor(vUv.y*28.+floor(uTime*30.)*7.);float cb=step(1.-uCut*.8,h12(vec2(rw,floor(uTime*30.))));float sh=(h12(vec2(rw,uTime))-.5)*.05*uCut;col=mix(col,vec3(h12(gl_FragCoord.xy*.7+uTime)*.22),cb*(.55+.45*step(.85,uCut)));col*=1.-.55*uCut*step(.5,h12(vec2(floor(uTime*40.),3.)));}
   if(uIntf.y>.01){float b=exp(-pow((vUv.y-uIntf.x)*45.,2.));col=mix(col,vec3(h12(vec2(floor(gl_FragCoord.x*.5),floor(uTime*60.)))),b*uIntf.y*.55);}
   col*=1.+uFlk;col*=.985+.015*sin(gl_FragCoord.y*3.14159);
   gl_FragColor=vec4(col,1.);}`});
@@ -1548,6 +1552,8 @@ stk.addEventListener('pointerup',stkUp);stk.addEventListener('pointercancel',stk
 const fb=$('fire');fb.addEventListener('pointerdown',e=>{e.preventDefault();inp.fireB=true;fb.classList.add('on');try{fb.setPointerCapture(e.pointerId)}catch(_){}});
 const fup=()=>{inp.fireB=false;fb.classList.remove('on')};fb.addEventListener('pointerup',fup);fb.addEventListener('pointercancel',fup);
 $('sbrSel').innerHTML=SBR.map(([l,r],i)=>`<button data-i="${i}" aria-pressed="${i===sbr}">${l} ${r}</button>`).join('');
+$('fbR').value=fbL;$('fbV').textContent=FBN[fbL];
+$('fbR').addEventListener('input',e=>{fbL=+e.target.value;$('fbV').textContent=FBN[fbL];try{localStorage.setItem('flaknight-fb',fbL)}catch(x){}});
 $('sbrSel').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setSbr(+b.dataset.i)});
 $('bWpn').onclick=()=>setWpn(S.wpn==='sam'?'gun':'sam');$('bEmP').onclick=()=>emPlace();$('bEmS').onclick=()=>emSwap();$('bTrk').onclick=()=>toggleTrack();{let hT=0,held=false;const bA=$('bAmmo');bA.addEventListener('pointerdown',()=>{held=false;clearTimeout(hT);hT=setTimeout(()=>{held=true;setSbr(sbr+1)},450)});const cl=()=>clearTimeout(hT);bA.addEventListener('pointerup',cl);bA.addEventListener('pointercancel',cl);bA.addEventListener('pointerleave',cl);bA.onclick=()=>{if(held){held=false;return}setAmmo(S.at==='STB'?'STD':'STB')}}$('bZin').onclick=()=>zoom(1);$('bZout').onclick=()=>zoom(-1);$('bMode').onclick=()=>setSensorMode(S.sm+1);$('bPol').onclick=cycGain;$('bBrt').onclick=cycBrt;
 addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Space'){e.preventDefault();inp.fireK=true}
@@ -1623,6 +1629,7 @@ function fireOne(){
   let fz;
   if(S.at==='STB'){const tr=S.trk&&S.trk.st!=='LOST'&&S.trk.r?S.trk.r:0,rng=S.lead?Math.min(tC.copy(S.lead).sub(tA).length(),5000):tr?Math.min(tr,5000):4800;S.fzR=Math.max(60,rng);fz=Math.max(40,S.fzR-GUN.fL*.6)/BS;S.fzMode=S.lead?'LOCK':tr?'TRK':'MAX'}
   addBullet(tA.x,tA.y,tA.z,tB.x,tB.y,tB.z,0,rnd(5.1,5.4),S.bi%GUN.trEvery===0,fz);
+  if(fbL){const f=FBK[fbL];S.kv+=rnd(.02,.045)*f*GUN.kick;S.kyv+=side*rnd(.004,.012)*f*GUN.kick;glitch=Math.max(glitch,f*rnd(.3,.65));if(Math.random()<.45+.4*f)cutV=Math.max(cutV,f*rnd(.3,.8))}
   S.heat+=GUN.heat;S.fire=1;if(GUN.id!=='gat')sShot(side,GUN.id);S.fl[side<0?0:1]=GUN.id==='gat'?.7:1;S.kv+=rnd(.017,.026)*GUN.kick;S.kyv+=side*rnd(.003,.007)*GUN.kick;S.veil=Math.min(.6,S.veil+(U.ir.value?.0065:.003));
   if(S.bi%3===0){tC.copy(tB).normalize();SMK.add(tA.x+tC.x*3,tA.y+tC.y*3,tA.z+tC.z*3,tC.x*7+WIND.v.x,tC.y*7+.6,tC.z*7+WIND.v.z,rnd(1.8,2.8),.5,3.6,.3,.29,.28,.42,.41,.4,.28,1.4,.4,.5)}
   if(S.ammo<=0){S.reload=GUN.reload;msg('RELOADING',2);sReload()}
@@ -1769,6 +1776,7 @@ function samLaunch(){
   /* leaves the rail slow and slightly off-axis, sagging before the motor takes hold */
   tB.x+=rnd(-.03,.03);tB.y+=rnd(-.02,.03);tB.z+=rnd(-.03,.03);tB.normalize();
   MS.push({p:tA.clone(),v:tB.clone().multiplyScalar(38),e:T.e,t:0,lp:T.e.pos.clone(),lost:0,dead:false,ph:rnd(0,6.28),f1:rnd(1.6,2.4),f2:rnd(3.1,4.2),wn:V(),sd:0});
+  if(fbL){const f=FBK[fbL];S.kv+=.06*f;S.kyv+=side*.03*f;glitch=Math.max(glitch,f);cutP=.4*(.5+f*.5)}
   sSamLaunch(side);S.kv+=.008;S.veil=Math.min(.6,S.veil+.05)}
 /* a direct hit destroys the target; a proximity burst only damages it, so it takes two near misses */
 function samBurst(m,e,dmin){m.dead=true;const p=m.p;boom(p.x,p.y,p.z,.45);
@@ -1952,7 +1960,7 @@ function sensor(dt){
   const W=WX[wxKey];finU.uExt.value=P0.ext*W.ext;finU.uHaze.value.set(...P0.haze).lerp(tC.setScalar((P0.haze[0]*.3+P0.haze[1]*.59+P0.haze[2]*.11)*.7+.16*P0.T.day+.02),W.fog);
   finU.uIRExt.value=P0.ext*.45*W.ir;finU.uIRAtm.value=P0.T.atm;finU.uSkyF.value=W.sky;finU.uRain.value=W.rain;finU.uWS.value=clamp(WIND.v.x*.03,-.35,.35);
   finU.uFlk.value=(Math.random()-.5)*.008;S.intfT-=dt;if(S.intfT<=0){S.intfT=rnd(35,75);finU.uIntf.value.set(rnd(.1,.9),1)}finU.uIntf.value.y*=Math.exp(-dt*14);
-  finU.uFlash.value=Math.max(0,finU.uFlash.value-dt*12);finU.uGlitch.value=glitch;glitch=Math.max(0,glitch-dt*2.2);
+  finU.uFlash.value=Math.max(0,finU.uFlash.value-dt*12);if(cutP>0){cutP-=dt;cutV=Math.max(cutV,(Math.floor(cutP*22)%2?1:.35)*FBK[fbL])}finU.uCut.value=fbL?cutV:0;cutV=Math.max(0,cutV-dt*9);finU.uGlitch.value=glitch;glitch=Math.max(0,glitch-dt*2.2);
   finU.uNear.value=camera.near;finU.uFar.value=camera.far;
 }
 let fr=0;

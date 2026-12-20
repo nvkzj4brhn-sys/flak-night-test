@@ -176,7 +176,9 @@ body.playing #dbtn{display:flex}
     <div class="tod g3" id="kcSel"></div>
     <p class="ol">Your position · tap or drag on the map to place your gun · <b id="psV"></b></p>
     <canvas id="psMap" width="300" height="300" aria-label="Terrain map, tap to choose start position" style="width:100%;max-width:340px;aspect-ratio:1;display:block;border:1px solid rgba(120,255,100,.5);touch-action:none;cursor:crosshair"></canvas>
-    <p class="ol" style="font-size:11px">Shading shows relief, lines every 10 m of height · grey square = city, dots = villages · north is up</p>
+    <p class="ol" style="font-size:11px">12 × 12 km · shading shows relief, lines every 10 m of height · grey square = city, dots = villages · north is up · gold star = best overview</p>
+    <button id="psBest" type="button" style="display:block;margin:4px 0;padding:8px 12px;background:rgba(0,0,0,.4);border:1px solid rgba(255,210,80,.7);color:#ffd250;border-radius:4px;font:inherit;cursor:pointer">★ Use recommended position</button>
+    <p class="ol" style="font-size:11px" id="psBestV">Calculating best overview…</p>
     <p class="ol">Second emplacement, AI crewed · N places it at the crosshair (Y / FREE: anywhere you look, no limits), C switches</p>
     <div class="tod g5x" id="emSel"></div>
     <details id="wopt"><summary>Wave options</summary>
@@ -2827,7 +2829,7 @@ $('kcSel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
 /* chosen start position of the player's gun */
 const SP0={x:0,z:1250};try{const v=JSON.parse(localStorage.getItem('flaknight-pos'));if(v&&isFinite(v.x)&&isFinite(v.z)){SP0.x=v.x;SP0.z=v.z}}catch(e){}
 {
-  const cv=$('psMap'),cx=cv.getContext('2d'),N=150,R=3000,hs=new Float32Array(N*N);let hmin=1e9,hmax=-1e9;
+  const cv=$('psMap'),cx=cv.getContext('2d'),N=200,R=6000,hs=new Float32Array(N*N);let hmin=1e9,hmax=-1e9;
   const wx=i=>(i+.5)/N*2*R-R,wz=j=>R-(j+.5)/N*2*R; /* north (-z) is up: row 0 = z -R */
   for(let j=0;j<N;j++)for(let i=0;i<N;i++){const h=th(wx(i),-wz(j));hs[j*N+i]=h;if(h<hmin)hmin=h;if(h>hmax)hmax=h}
   const img=cx.createImageData(N,N),ramp=[[0,[86,120,70]],[.25,[150,160,90]],[.5,[190,170,110]],[.75,[150,110,80]],[1,[240,238,230]]];
@@ -2838,10 +2840,27 @@ const SP0={x:0,z:1250};try{const v=JSON.parse(localStorage.getItem('flaknight-po
     const lv=Math.floor(h/10),edge=lv!==Math.floor(hl/10)||lv!==Math.floor(hu/10);if(edge)sh*=.72;
     const o=(j*N+i)*4;img.data[o]=clamp(c[0]*sh,0,255);img.data[o+1]=clamp(c[1]*sh,0,255);img.data[o+2]=clamp(c[2]*sh,0,255);img.data[o+3]=255}
   const base=document.createElement('canvas');base.width=base.height=N;base.getContext('2d').putImageData(img,0,0);
+  /* viewshed: from each flat, open candidate spot, march 24 rays out to 3.5 km over the height grid and count how much
+     of the low-flying airspace (targets 30 m above ground) can be seen. Spots nearer the city score higher, since
+     that is what the raids attack. */
+  let best=null;
+  const hAt=(x,z)=>{const i=clamp(Math.floor((x+R)/(2*R)*N),0,N-1),j=clamp(Math.floor((z+R)/(2*R)*N),0,N-1);return hs[j*N+i]};
+  function findBest(){const st=2*R/N,RAYS=24,MAXD=3500;let bs=-1;
+    for(let z=-3000;z<=3000;z+=120)for(let x=-3000;x<=3000;x+=120){
+      if(Math.abs(x)<CITY+60&&Math.abs(z)<CITY+60||bldAt(x,z))continue;
+      const h0=hAt(x,z),sl=Math.abs(hAt(x+st,z)-hAt(x-st,z))+Math.abs(hAt(x,z+st)-hAt(x,z-st));if(sl>14)continue;
+      let vis=0,tot=0;
+      for(let k=0;k<RAYS;k++){const a=k/RAYS*6.2832,dx=Math.sin(a),dz=Math.cos(a);let mx=-1e9;
+        for(let d=st;d<=MAXD;d+=st){const g=hAt(x+dx*d,z+dz*d),ang=(g-h0-4)/d;tot+=1;if((g+30-h0-4)/d>=mx)vis+=1;if(ang>mx)mx=ang}}
+      const score=vis/tot*(1-.45*Math.min(1,Math.hypot(x,z)/3000));
+      if(score>bs){bs=score;best={x,z,score:vis/tot,h:h0}}}
+    if(best){$('psBestV').textContent=`Best overview: E ${best.x} · N ${-best.z} · ${Math.round(best.h)} m high · ${Math.round(best.score*100)}% of the low airspace within 3.5 km in view`;draw()}}
+  $('psBest').onclick=()=>{if(!best)return;SP0.x=best.x;SP0.z=best.z;try{localStorage.setItem('flaknight-pos',JSON.stringify(SP0))}catch(x){}draw()};
   const px=x=>(x+R)/(2*R)*cv.width,py=z=>(z+R)/(2*R)*cv.height;
   function draw(){cx.imageSmoothingEnabled=true;cx.drawImage(base,0,0,cv.width,cv.height);
     cx.fillStyle='rgba(90,90,95,.75)';cx.fillRect(px(-CITY),py(-CITY),px(CITY)-px(-CITY),py(CITY)-py(-CITY));
     cx.fillStyle='#4a2a1a';for(const[vx,vz]of villages){cx.beginPath();cx.arc(px(vx),py(vz),3,0,6.283);cx.fill()}
+    if(best){const bx=px(best.x),by=py(best.z);cx.fillStyle='#ffd250';cx.strokeStyle='#000';cx.lineWidth=1;cx.beginPath();for(let q=0;q<10;q++){const rr=q%2?3.5:8,an=q/10*6.2832-1.5708;cx.lineTo(bx+Math.cos(an)*rr,by+Math.sin(an)*rr)}cx.closePath();cx.fill();cx.stroke()}
     const x=px(SP0.x),y=py(SP0.z);cx.strokeStyle='#fff';cx.lineWidth=2;cx.beginPath();cx.arc(x,y,7,0,6.283);cx.moveTo(x-12,y);cx.lineTo(x+12,y);cx.moveTo(x,y-12);cx.lineTo(x,y+12);cx.stroke();
     cx.strokeStyle='#000';cx.lineWidth=1;cx.beginPath();cx.arc(x,y,8.5,0,6.283);cx.stroke();
     $('psV').textContent=`E ${Math.round(SP0.x)} · N ${Math.round(-SP0.z)} · ${Math.round(th(SP0.x,SP0.z))} m high (map range ${Math.round(hmin)}–${Math.round(hmax)} m)`}
@@ -2849,7 +2868,7 @@ const SP0={x:0,z:1250};try{const v=JSON.parse(localStorage.getItem('flaknight-po
     try{localStorage.setItem('flaknight-pos',JSON.stringify(SP0))}catch(x){}draw()};
   let down=false;cv.addEventListener('pointerdown',e=>{down=true;cv.setPointerCapture(e.pointerId);pick(e)});
   cv.addEventListener('pointermove',e=>{if(down)pick(e)});cv.addEventListener('pointerup',()=>down=false);cv.addEventListener('pointercancel',()=>down=false);
-  SP0.x=clamp(SP0.x,-R,R);SP0.z=clamp(SP0.z,-R,R);draw();
+  SP0.x=clamp(SP0.x,-R,R);SP0.z=clamp(SP0.z,-R,R);draw();setTimeout(findBest,50);
 }
 /* ================= loop ================= */
 layout();setTOD(todKey);applyMode();

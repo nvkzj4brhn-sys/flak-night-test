@@ -160,23 +160,33 @@ body.playing #dbtn{display:flex}
 #dbf .kl{display:grid;grid-template-columns:5.5em 4em 1fr 5em 1.5em;gap:6px;text-align:left;height:28px;padding:0 6px;border:1px solid rgba(150,255,130,.2);background:transparent;border-radius:3px;font-size:11px}
 #dbf .kl:hover{background:rgba(150,255,130,.1)}
 #wopt,.grp{margin:0 0 8px;border:1px solid rgba(150,255,130,.25);border-radius:3px;padding:0 10px}.grp summary{cursor:pointer;padding:9px 0;font-size:13px}.grp[open]{padding-bottom:6px}#card .sub{font-size:13px;margin-bottom:10px}.tod,.tod.g3{margin-bottom:8px}#fbR{height:32px;margin:0 0 8px}
+#how{position:fixed;inset:0;z-index:30;display:flex;overflow-y:auto;padding:20px;background:rgba(0,0,0,.82)}#how[hidden],#pBtns[hidden]{display:none!important}
+#howC{margin:auto;width:min(560px,100%);border:1px solid rgba(150,255,130,.45);background:rgba(4,8,5,.96);padding:16px 18px;font-size:13px;line-height:1.5;color:#c9d2c9}
+#howC h2{margin:0 0 8px;font:700 20px 'B612 Mono',ui-monospace,monospace;color:#7dff62}#howC ol{margin:0 0 12px;padding-left:1.3em}#howC li{margin:0 0 7px}#howC b{color:#7dff62;font-weight:400}#howC .t{opacity:.7;font-size:12px;margin:0 0 12px}
+#howC button{display:block;width:100%;padding:12px;font:inherit;font-size:15px;letter-spacing:.08em;cursor:pointer;background:rgba(40,120,30,.55);border:1px solid rgba(150,255,130,.7);color:#e8ffe0;border-radius:4px}
 </style>
+<div id="how" hidden role="dialog" aria-label="How to play"><div id="howC"></div></div>
 <div id="panel">
   <div id="card">
     <h1 id="ttl">Flak night</h1>
-    <p id="ver" style="margin:-6px 0 10px;font-size:11px;opacity:.6;letter-spacing:.1em">VERSION 1.4.0</p>
+    <p id="ver" style="margin:-6px 0 10px;font-size:11px;opacity:.6;letter-spacing:.1em">VERSION 1.4.1</p>
     <p class="sub" id="sub">You are the gunner of an air-defence vehicle. Shoot down drones, swarms, jets, cruise missiles and glide bombs before they hit what you defend. Search on radar and thermal, lock the tracker and let the fire-control computer lead. Every kill is replayed, and the whole engagement is kept for the debrief and the 3D TacView replay.</p>
     <p class="res" id="res"></p>
     <div id="dbf"></div>
     <button id="tvBtn" class="sec" hidden>TACVIEW 3D REPLAY</button>
     <p id="load">Building terrain…</p>
-    <div class="tod" id="tod"></div>
-    <div class="tod" id="wxSel"></div>
+    <p class="ol">Your gun</p>
     <div class="tod g3" id="gunSel"></div>
-    <p class="ol">Map · the page reloads when you switch</p>
-    <div class="tod g3" id="mapSel"><button data-k="city" aria-pressed="false">CITY</button><button data-k="dam" aria-pressed="false">DAM VALLEY</button></div>
     <p class="ol">Second gun, AI crewed · N places it at the crosshair, C switches</p>
     <div class="tod g5x" id="emSel"></div>
+    <details class="grp" id="scnD"><summary>Scenario · <span id="scnS"></span></summary>
+    <p class="ol">Map · the page reloads when you switch</p>
+    <div class="tod g3" id="mapSel"><button data-k="city" aria-pressed="false">CITY</button><button data-k="dam" aria-pressed="false">DAM VALLEY</button></div>
+    <p class="ol">Time of day</p>
+    <div class="tod" id="tod"></div>
+    <p class="ol">Weather</p>
+    <div class="tod" id="wxSel"></div>
+    </details>
     <details class="grp" id="posD"><summary>Start position · <span id="posS"></span></summary>
     <p class="ol">Tap or drag on the map to place your gun · <b id="psV"></b></p>
     <div id="psModes" class="tod g3" style="max-width:340px;margin:2px 0 4px"><button type="button" data-m="0" aria-pressed="true">Relief</button><button type="button" data-m="1" aria-pressed="false">Viewshed</button><button type="button" data-m="2" aria-pressed="false">Dead ground</button></div>
@@ -185,17 +195,17 @@ body.playing #dbtn{display:flex}
     <button id="psBest" type="button" style="display:block;margin:4px 0;padding:8px 12px;background:rgba(0,0,0,.4);border:1px solid rgba(255,210,80,.7);color:#ffd250;border-radius:4px;font:inherit;cursor:pointer">★ Use recommended position</button>
     <p class="ol" style="font-size:11px" id="psBestV">Calculating best overview…</p>
     </details>
-    <details class="grp"><summary>Display &amp; effects</summary>
+    <details class="grp"><summary>Display, effects &amp; sound</summary>
     <p class="ol">Firing feedback · camera shake and feed cut-outs on gun and missile fire: <b id="fbV">OFF</b></p>
     <input type="range" id="fbR" min="0" max="3" step="1" value="0" aria-label="Firing feedback intensity">
     <p class="ol">Effects quality · Starburst detonations</p>
     <div class="tod g3" id="vfxSel"></div>
     <p class="ol">Kill cam · gun-camera replay of every kill in view, picture in picture</p>
     <div class="tod g3" id="kcSel"></div>
-    </details>
-    <details class="grp" id="mixD"><summary>Sound mix</summary>
+    <div id="mixD"><p class="ol" style="margin-top:10px"><b>Sound mix</b></p>
       <p class="ol">Separate levels for your gun, the second gun and explosions (Starburst pops, blasts, missile hits)</p>
       <div id="mix" style="display:grid;grid-template-columns:7.5em 1fr 3em;gap:6px 10px;align-items:center;font-size:12px;margin:4px 0 8px"></div>
+    </div>
     </details>
     <details id="wopt"><summary>Wave options</summary>
       <p class="ol">Difficulty</p><div class="tod" data-o="diff"></div>
@@ -210,8 +220,9 @@ body.playing #dbtn{display:flex}
        <p class="ol">Your damage</p><div class="tod g5" data-o="dmg"></div>
     </details>
     <button id="go">START</button>
+    <button id="howBtn" class="sec" type="button" style="margin-top:8px;display:block;width:100%;padding:10px">HOW TO PLAY</button>
     <div class="tod" id="pBtns" hidden style="grid-template-columns:1fr 1fr;margin-top:8px"><button id="rstP">RESTART ROUND</button><button id="endP">END ROUND</button></div>
-    <div class="keys" id="keys"></div>
+    <details class="grp" id="keysD" style="margin-top:10px"><summary>All controls</summary><div class="keys" id="keys"></div></details>
   </div>
 </div>
 
@@ -2168,6 +2179,21 @@ function drawWO(){document.querySelectorAll('#wopt .tod').forEach(r=>{const o=r.
 function updSum(){const sm=$('wopt').querySelector('summary');sm.textContent=`Wave options · ${WO.diff.toLowerCase()} · ${WO.len==='ENDLESS'?'endless':WO.len+' waves'}${WO.ehp!=='1×'?' · health '+WO.ehp:''}${WO.dmg!=='1×'?' · damage '+WO.dmg:''}`}
 $('wopt').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const o=b.closest('.tod').dataset.o,k=b.dataset.k;
   if(o==='types'){WO.types[k]=WO.types[k]?0:1;if(!Object.values(WO.types).some(v=>v))WO.types[k]=1}else WO[o]=k;saveWO();drawWO()});
+/* first-run how-to: shown once, reopened from the menu */
+function howHTML(){const T=isTouch;return `<h2>How to play</h2><p class="t">You are the gunner of an air-defence vehicle. Stop everything that flies at what you defend.</p><ol>
+<li><b>Aim</b> · ${T?'left stick, or drag the picture for fine aim. ZOOM + and − change magnification':'mouse or WASD. Wheel or Q / E zooms'}. Radar (top right) shows where contacts are; ${T?'tap a radar blip':'press Tab, then click a blip'} to swing the sensor onto it.</li>
+<li><b>Lock</b> · targets inside the sensor get a box. ${T?'Tap a box, or press TRACK for the nearest':'Right-click or T locks the nearest, R picks the next'}. Wait for <b>TRK</b>: a lead marker then shows where to shoot.</li>
+<li><b>Fire</b> · hold ${T?'FIRE':'the mouse button or Space'} with the lead marker on the target. Heat builds with fire and you reload when the magazine is empty.</li>
+<li><b>Starburst</b> · ${T?'AMMO':'X'} switches to a shell that bursts at the locked range and sprays fragments, so near misses count. It costs two rounds per shot. ${T?'RATE (or hold AMMO)':'V'} changes the fire rate for your current gun and ammo.</li>
+<li><b>Second gun</b> · ${T?'2ND GUN (UNITS tab)':'N'} puts an AI-crewed gun at the crosshair. ${T?'SWAP':'C'} switches control between it and your own gun.</li>
+<li><b>SAM site</b> · ${T?'SAM SITE':'J'} places an AI missile battery: four ready missiles, reloading, no lock needed from you. For your own missiles press ${T?'WPN':'Z'}, lock a target and fire.</li>
+<li><b>Orders</b> · ${T?'ORDERS':'O'} sets what the second gun and SAM site shoot first (threat, nearest, missiles, drones). ${T?'HOLD':'L'} makes them stop firing.</li>
+<li><b>Win or lose</b> · enemies attack buildings, the dam and your emplacements. Lose your vehicle or the defended area and the round ends. Every kill is replayed in the TACVIEW after the round.</li></ol>
+<button id="howOk" type="button">GOT IT</button>`}
+function howShow(){$('howC').innerHTML=howHTML();$('how').hidden=false;$('howOk').onclick=()=>{$('how').hidden=true;try{localStorage.setItem('flaknight-how','1')}catch(e){}}}
+$('howBtn').onclick=howShow;
+$('scnS').textContent=(DAM?'Dam valley':'City')+' · time, weather';
+try{if(!localStorage.getItem('flaknight-how'))setTimeout(howShow,400)}catch(e){}
 drawWO();
 $('mix').innerHTML=[['gun','YOUR GUN'],['em','2ND GUN'],['exp','EXPLOSIONS']].map(([k,l])=>`<span>${l}</span><input type="range" min="0" max="150" step="5" value="${Math.round(VOL[k]*100)}" data-v="${k}" aria-label="${l} volume"><span id="mv-${k}">${Math.round(VOL[k]*100)}%</span>`).join('');
 $('mix').addEventListener('input',e=>{const k=e.target.dataset.v;if(!k)return;setVol(k,e.target.value/100);$('mv-'+k).textContent=e.target.value+'%'});

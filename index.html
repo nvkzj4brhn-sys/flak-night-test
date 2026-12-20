@@ -139,13 +139,13 @@ body.playing #dbtn{display:flex}
 <style>
 #panel{position:fixed;inset:0;display:flex;overflow-y:auto;padding:calc(20px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom));background:rgba(0,0,0,.55)}
 #panel.hide{display:none}
-#card{margin:auto;width:min(560px,100%);border:1px solid rgba(150,255,130,.35);background:rgba(4,6,5,.82);padding:22px 22px 18px;text-shadow:var(--glow)}
+#card{margin:auto;width:min(560px,100%);border:1px solid rgba(150,255,130,.35);background:rgba(4,6,5,.82);padding:16px 18px 14px;text-shadow:var(--glow)}
 #card h1{margin:0 0 4px;font:700 clamp(26px,6vw,40px)/1.05 'B612 Mono',ui-monospace,monospace;letter-spacing:.02em}
 #card .sub{margin:0 0 16px;font-size:14px;color:#c9d2c9;line-height:1.5}
 #card .res{margin:0 0 12px;font-size:14px}
 .tod{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:10px}.tod.g3{grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:14px}.tod.g5{grid-template-columns:repeat(4,minmax(0,1fr))}.tod.g5 button{font-size:11px;padding:0 2px}.tod.g5x{grid-template-columns:repeat(5,minmax(0,1fr));margin-bottom:14px}.tod.g5x button{font-size:11px;padding:0 2px}
 #wopt{margin:0 0 14px;border:1px solid rgba(150,255,130,.25);border-radius:3px;padding:0 10px}#wopt summary{cursor:pointer;padding:10px 0;font-size:13px}#wopt[open]{padding-bottom:4px}#fbR{width:100%;height:44px;margin:0 0 14px;accent-color:var(--sym)}.ol{margin:6px 0 5px;font-size:11px;color:#aab3aa}#wopt .tod{margin-bottom:6px}
-.tod button{height:44px;border:1px solid rgba(150,255,130,.35);background:transparent;border-radius:3px;font-size:13px}
+.tod button{height:38px;border:1px solid rgba(150,255,130,.35);background:transparent;border-radius:3px;font-size:13px}
 .tod button[aria-pressed=true]{background:var(--sym);color:#050605;text-shadow:none}
 #go{width:100%;height:52px;border:1px solid var(--sym);background:var(--sym);color:#050605;border-radius:3px;font:700 16px 'B612 Mono',ui-monospace,monospace;text-shadow:none}
 .keys{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:14px;font-size:12px;color:#aab3aa}
@@ -158,11 +158,12 @@ body.playing #dbtn{display:flex}
 #dbf .klog{display:flex;flex-direction:column;gap:3px;margin-bottom:12px;max-height:220px;overflow-y:auto}
 #dbf .kl{display:grid;grid-template-columns:5.5em 4em 1fr 5em 1.5em;gap:6px;text-align:left;height:28px;padding:0 6px;border:1px solid rgba(150,255,130,.2);background:transparent;border-radius:3px;font-size:11px}
 #dbf .kl:hover{background:rgba(150,255,130,.1)}
+#wopt,.grp{margin:0 0 8px;border:1px solid rgba(150,255,130,.25);border-radius:3px;padding:0 10px}.grp summary{cursor:pointer;padding:9px 0;font-size:13px}.grp[open]{padding-bottom:6px}#card .sub{font-size:13px;margin-bottom:10px}.tod,.tod.g3{margin-bottom:8px}#fbR{height:32px;margin:0 0 8px}
 </style>
 <div id="panel">
   <div id="card">
     <h1 id="ttl">Flak night</h1>
-    <p class="sub" id="sub">You are the gunner of an air-defence vehicle on the outskirts of the city. Pick your gun: the quad 23, a Gatling or a 35 mm revolver cannon. Attack drones, reconnaissance UAVs, swarms and quadcopters are coming for the city and for you; from wave 4 terrain-hugging cruise missiles, from wave 6 glide bombs, both announced by early warning on the radar. Optionally field a second, AI-crewed gun: place it where the crosshair meets open ground and switch into it whenever you like. Search on radar and thermal, lock the tracker, let the fire-control computer lead, and shoot them down before they reach the rooftops. Every kill in view is replayed from the gun camera, and the whole engagement is recorded for the debrief and the 3D TacView replay (pause menu or end screen).</p>
+    <p class="sub" id="sub">You are the gunner of an air-defence vehicle. Shoot down drones, swarms, jets, cruise missiles and glide bombs before they hit what you defend. Search on radar and thermal, lock the tracker and let the fire-control computer lead. Every kill is replayed, and the whole engagement is kept for the debrief and the 3D TacView replay.</p>
     <p class="res" id="res"></p>
     <div id="dbf"></div>
     <button id="tvBtn" class="sec" hidden>TACVIEW 3D REPLAY</button>
@@ -170,26 +171,26 @@ body.playing #dbtn{display:flex}
     <div class="tod" id="tod"></div>
     <div class="tod" id="wxSel"></div>
     <div class="tod g3" id="gunSel"></div>
-    <p class="ol">Twin 35 rate of fire, standard and Starburst · V or RATE button in game</p>
-    <div class="tod" id="twSel"></div>
-    <p class="ol">Revolver 35 Starburst rate · V in game</p>
-    <div class="tod g3" id="sbrSel"></div>
+    <p class="ol">Map · the page reloads when you switch</p>
+    <div class="tod g3" id="mapSel"><button data-k="city" aria-pressed="false">CITY</button><button data-k="dam" aria-pressed="false">DAM VALLEY</button></div>
+    <p class="ol">Second gun, AI crewed · N places it at the crosshair, C switches</p>
+    <div class="tod g5x" id="emSel"></div>
+    <details class="grp" id="posD"><summary>Start position · <span id="posS"></span></summary>
+    <p class="ol">Tap or drag on the map to place your gun · <b id="psV"></b></p>
+    <div id="psModes" class="tod g3" style="max-width:340px;margin:2px 0 4px"><button type="button" data-m="0" aria-pressed="true">Relief</button><button type="button" data-m="1" aria-pressed="false">Viewshed</button><button type="button" data-m="2" aria-pressed="false">Dead ground</button></div>
+    <canvas id="psMap" width="300" height="300" aria-label="Terrain map, tap to choose start position" style="width:100%;max-width:340px;aspect-ratio:1;display:block;border:1px solid rgba(120,255,100,.5);touch-action:none;cursor:crosshair"></canvas>
+    <p class="ol" style="font-size:11px" id="psLeg">12 × 12 km · shading shows relief, lines every 10 m of height · grey square = city, dots = villages · north is up · gold star = best overview · <b>Viewshed</b>: green spots see much of the low airspace, red spots little · <b>Dead ground</b>: dark areas are hidden from your position (a 30 m missile can hide there)</p>
+    <button id="psBest" type="button" style="display:block;margin:4px 0;padding:8px 12px;background:rgba(0,0,0,.4);border:1px solid rgba(255,210,80,.7);color:#ffd250;border-radius:4px;font:inherit;cursor:pointer">★ Use recommended position</button>
+    <p class="ol" style="font-size:11px" id="psBestV">Calculating best overview…</p>
+    </details>
+    <details class="grp"><summary>Display &amp; effects</summary>
     <p class="ol">Firing feedback · camera shake and feed cut-outs on gun and missile fire: <b id="fbV">OFF</b></p>
     <input type="range" id="fbR" min="0" max="3" step="1" value="0" aria-label="Firing feedback intensity">
     <p class="ol">Effects quality · Starburst detonations</p>
     <div class="tod g3" id="vfxSel"></div>
     <p class="ol">Kill cam · gun-camera replay of every kill in view, picture in picture</p>
     <div class="tod g3" id="kcSel"></div>
-    <p class="ol">Map · the page reloads when you switch</p>
-    <div class="tod" id="mapSel"><button data-k="city" aria-pressed="false">CITY</button><button data-k="dam" aria-pressed="false">DAM VALLEY · PROTECT THE DAM</button></div>
-    <p class="ol">Your position · tap or drag on the map to place your gun · <b id="psV"></b></p>
-    <div id="psModes" class="tod g3" style="max-width:340px;margin:2px 0 4px"><button type="button" data-m="0" aria-pressed="true">Relief</button><button type="button" data-m="1" aria-pressed="false">Viewshed</button><button type="button" data-m="2" aria-pressed="false">Dead ground</button></div>
-    <canvas id="psMap" width="300" height="300" aria-label="Terrain map, tap to choose start position" style="width:100%;max-width:340px;aspect-ratio:1;display:block;border:1px solid rgba(120,255,100,.5);touch-action:none;cursor:crosshair"></canvas>
-    <p class="ol" style="font-size:11px" id="psLeg">12 × 12 km · shading shows relief, lines every 10 m of height · grey square = city, dots = villages · north is up · gold star = best overview · <b>Viewshed</b>: green spots see much of the low airspace, red spots little · <b>Dead ground</b>: dark areas are hidden from your position (a 30 m missile can hide there)</p>
-    <button id="psBest" type="button" style="display:block;margin:4px 0;padding:8px 12px;background:rgba(0,0,0,.4);border:1px solid rgba(255,210,80,.7);color:#ffd250;border-radius:4px;font:inherit;cursor:pointer">★ Use recommended position</button>
-    <p class="ol" style="font-size:11px" id="psBestV">Calculating best overview…</p>
-    <p class="ol">Second emplacement, AI crewed · N places it at the crosshair (Y / FREE: anywhere you look, no limits), C switches</p>
-    <div class="tod g5x" id="emSel"></div>
+    </details>
     <details id="wopt"><summary>Wave options</summary>
       <p class="ol">Difficulty</p><div class="tod" data-o="diff"></div>
       <p class="ol">Waves</p><div class="tod" data-o="len"></div>
@@ -1766,8 +1767,8 @@ const FBK=[0,.4,.7,1],FBN=['OFF','LOW','MEDIUM','HIGH'];let twr=1;try{const v=+l
 const TWR=[400,500,600,800];GUNS.tw35.rate=TWR[twr]/60;
 let sbr=0;try{const v=+localStorage.getItem('flaknight-sbr');if(v>=0&&v<3)sbr=v|0}catch(e){}
 const fireRate=(G,stb)=>stb?(G.id==='rev'?SBR[sbr][1]/60:G.id==='tw35'?G.rate:G.rate*.5):G.rate;
-function drawSbr(){$('sbrSel').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',i===sbr))}
-function drawTwr(){$('twSel').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',i===twr))}
+function drawSbr(){}
+function drawTwr(){}
 function setTwr(i){twr=(i+4)%4;GUNS.tw35.rate=TWR[twr]/60;try{localStorage.setItem('flaknight-twr',twr)}catch(e){}drawTwr();if(state==='play'){msg(`TWIN 35  ${TWR[twr]} RPM`,1.8);sBeep(1000+twr*150,.05)}}
 function setSbr(i){sbr=(i+3)%3;try{localStorage.setItem('flaknight-sbr',sbr)}catch(e){}drawSbr();if(state==='play'){msg(`REVOLVER STARBURST  ${SBR[sbr][0]}  ${SBR[sbr][1]} RPM`,1.8);sBeep(1000+sbr*200,.05)}}
 let gunPick='quad';
@@ -2054,14 +2055,10 @@ const stkUp=e=>{if(e.pointerId!==stkId)return;stkId=null;inp.ax=inp.ay=0;knob.st
 stk.addEventListener('pointerup',stkUp);stk.addEventListener('pointercancel',stkUp);
 const fb=$('fire');fb.addEventListener('pointerdown',e=>{e.preventDefault();inp.fireB=true;fb.classList.add('on');try{fb.setPointerCapture(e.pointerId)}catch(_){}});
 const fup=()=>{inp.fireB=false;fb.classList.remove('on')};fb.addEventListener('pointerup',fup);fb.addEventListener('pointercancel',fup);
-$('twSel').innerHTML=TWR.map((r,i)=>`<button data-i="${i}" aria-pressed="${i===twr}">${r} RPM</button>`).join('');
-$('twSel').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setTwr(+b.dataset.i)});
-$('sbrSel').innerHTML=SBR.map(([l,r],i)=>`<button data-i="${i}" aria-pressed="${i===sbr}">${l} ${r}</button>`).join('');
 $('vfxSel').innerHTML=VFXN.map((l,i)=>`<button data-i="${i}" aria-pressed="${i===vfxQ}">${l}</button>`).join('');
 $('vfxSel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;vfxQ=+b.dataset.i;try{localStorage.setItem('flaknight-vfx',vfxQ)}catch(x){}$('vfxSel').querySelectorAll('button').forEach((x,i)=>x.setAttribute('aria-pressed',i===vfxQ))});
 $('fbR').value=fbL;$('fbV').textContent=FBN[fbL];
 $('fbR').addEventListener('input',e=>{fbL=+e.target.value;$('fbV').textContent=FBN[fbL];try{localStorage.setItem('flaknight-fb',fbL)}catch(x){}});
-$('sbrSel').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setSbr(+b.dataset.i)});
 $('bRate').onclick=()=>{if(gunKey==='tw35')setTwr(twr+1);else if(gunKey==='rev')setSbr(sbr+1)};
 $('bWpn').onclick=()=>setWpn(S.wpn==='sam'?'gun':'sam');$('bEmP').onclick=()=>emPlace();$('bEmS').onclick=()=>emSwap();$('bEmF').onclick=()=>emFreeToggle();$('bMov').onclick=()=>moveSelf();$('bTrk').onclick=()=>toggleTrack();{let hT=0,held=false;const bA=$('bAmmo');bA.addEventListener('pointerdown',()=>{held=false;clearTimeout(hT);hT=setTimeout(()=>{held=true;setSbr(sbr+1)},450)});const cl=()=>clearTimeout(hT);bA.addEventListener('pointerup',cl);bA.addEventListener('pointercancel',cl);bA.addEventListener('pointerleave',cl);bA.onclick=()=>{if(held){held=false;return}setAmmo(S.at==='STB'?'STD':'STB')}}$('bZin').onclick=()=>zoom(1);$('bZout').onclick=()=>zoom(-1);$('bMode').onclick=()=>setSensorMode(S.sm+1);$('bPol').onclick=cycGain;$('bBrt').onclick=cycBrt;
 addEventListener('keydown',e=>{if(TV.open){tvKey(e);return}keys[e.code]=true;if(e.code==='Space'){e.preventDefault();inp.fireK=true}
@@ -2994,7 +2991,7 @@ const SPK='flaknight-pos'+(DAM?'-dam':''),SP0={x:DAM?400:0,z:DAM?90:1250};try{co
     if(best){const bx=px(best.x),by=py(best.z);cx.fillStyle='#ffd250';cx.strokeStyle='#000';cx.lineWidth=1;cx.beginPath();for(let q=0;q<10;q++){const rr=q%2?3.5:8,an=q/10*6.2832-1.5708;cx.lineTo(bx+Math.cos(an)*rr,by+Math.sin(an)*rr)}cx.closePath();cx.fill();cx.stroke()}
     const x=px(SP0.x),y=py(SP0.z);cx.strokeStyle='#fff';cx.lineWidth=2;cx.beginPath();cx.arc(x,y,7,0,6.283);cx.moveTo(x-12,y);cx.lineTo(x+12,y);cx.moveTo(x,y-12);cx.lineTo(x,y+12);cx.stroke();
     cx.strokeStyle='#000';cx.lineWidth=1;cx.beginPath();cx.arc(x,y,8.5,0,6.283);cx.stroke();
-    $('psV').textContent=`E ${Math.round(SP0.x)} · N ${Math.round(-SP0.z)} · ${Math.round(th(SP0.x,SP0.z))} m high (map range ${Math.round(hmin)}–${Math.round(hmax)} m)`}
+    $('psV').textContent=`E ${Math.round(SP0.x)} · N ${Math.round(-SP0.z)} · ${Math.round(th(SP0.x,SP0.z))} m high`;$('posS').textContent=`E ${Math.round(SP0.x)} N ${Math.round(-SP0.z)}`}
   const pick=e=>{const r=cv.getBoundingClientRect();SP0.x=clamp(MCX+Math.round(((e.clientX-r.left)/r.width*2-1)*R/10)*10,MCX-R,MCX+R);SP0.z=clamp(MCZ+Math.round(((e.clientY-r.top)/r.height*2-1)*R/10)*10,MCZ-R,MCZ+R);
     try{localStorage.setItem(SPK,JSON.stringify(SP0))}catch(x){}draw()};
   let down=false;cv.addEventListener('pointerdown',e=>{down=true;cv.setPointerCapture(e.pointerId);pick(e)});

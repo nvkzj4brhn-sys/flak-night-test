@@ -190,7 +190,7 @@ body.camp #emSel,body.camp #emLab,body.camp #scnD,body.camp #posD,body.camp #wop
 <div id="panel">
   <div id="card">
     <h1 id="ttl">Flak night</h1>
-    <p id="ver" style="margin:-6px 0 10px;font-size:11px;opacity:.6;letter-spacing:.1em">VERSION 1.8.3</p>
+    <p id="ver" style="margin:-6px 0 10px;font-size:11px;opacity:.6;letter-spacing:.1em">VERSION 1.8.4</p>
     <p class="sub" id="sub">You are the gunner of an air-defence vehicle. Shoot down drones, swarms, jets, cruise missiles and glide bombs before they hit what you defend. Search on radar and thermal, lock the tracker and let the fire-control computer lead. Every kill is replayed, and the whole engagement is kept for the debrief and the 3D TacView replay.</p>
     <p class="res" id="res"></p>
     <div id="camp" hidden></div>
@@ -2355,7 +2355,7 @@ function selectGun(k){gunPick=k;setGun(k);S.ammo=AMMO;S.reload=0;S.spin=0;
   document.querySelectorAll('#gunSel button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.g===k))}
 const S={yaw:0,pitch:.06,ty:0,tp:.06,vy:0,vp:0,z:0,trk:null,focus:1500,ff:1500,nuc:0,nucT:rnd(50,80),fire:0,heat:0,over:false,shotT:0,bi:0,lead:null,ammo:AMMO,reload:0,tof:0,at:'STD',sm:0,ug:0,ub:0,hfC:28*Math.PI/180,dzC:1,zs:0,intfT:rnd(35,70),spin:0,firingNow:false,kp:0,kv:0,ky:0,kyv:0,veil:0,fl:[0,0],rf:0,feed:0,fzR:0,fzMode:'',bursts:0};
 /* every channel zooms optically and gets the same picture resolution: name, field of view in degrees, crop (1 = none) */
-const ZOOMS=[['WFOV',28,1],['MFOV',9.5,1],['NFOV',3.2,1],['NFOV ×2',1.6,1],['NFOV ×4',.8,1],['NFOV ×8',.4,1],['XNFOV',1.6,1],['HR1',.8,1],['HR2',.4,1],['HR3',.2,1]];
+const ZOOMS=[['WFOV',28,1],['MFOV',9.5,1],['NFOV',3.2,1],['XNFOV',1.6,1],['HR1',.8,1],['HR2',.4,1],['HR3',.2,1]];
 /* picture resolution steps: the first play starts at the second, adapt() moves up or down, and the step that suited this device is remembered */
 const RQ=[1.75,1.5,1.25,1,.86,.74,.62];let rq=1;try{const v=parseInt(localStorage.getItem('flaknight-res'));if(v>=0&&v<RQ.length)rq=v}catch(e){}
 

@@ -190,7 +190,7 @@ body.camp #emSel,body.camp #emLab,body.camp #scnD,body.camp #posD,body.camp #wop
 <div id="panel">
   <div id="card">
     <h1 id="ttl">Flak night</h1>
-    <p id="ver" style="margin:-6px 0 10px;font-size:11px;opacity:.6;letter-spacing:.1em">VERSION 1.8.2</p>
+    <p id="ver" style="margin:-6px 0 10px;font-size:11px;opacity:.6;letter-spacing:.1em">VERSION 1.8.3</p>
     <p class="sub" id="sub">You are the gunner of an air-defence vehicle. Shoot down drones, swarms, jets, cruise missiles and glide bombs before they hit what you defend. Search on radar and thermal, lock the tracker and let the fire-control computer lead. Every kill is replayed, and the whole engagement is kept for the debrief and the 3D TacView replay.</p>
     <p class="res" id="res"></p>
     <div id="camp" hidden></div>
@@ -2354,8 +2354,10 @@ function setGun(k){gunKey=k;GUN=GUNS[k];AMMO=GUN.mag;BS=GUN.mv}
 function selectGun(k){gunPick=k;setGun(k);S.ammo=AMMO;S.reload=0;S.spin=0;
   document.querySelectorAll('#gunSel button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.g===k))}
 const S={yaw:0,pitch:.06,ty:0,tp:.06,vy:0,vp:0,z:0,trk:null,focus:1500,ff:1500,nuc:0,nucT:rnd(50,80),fire:0,heat:0,over:false,shotT:0,bi:0,lead:null,ammo:AMMO,reload:0,tof:0,at:'STD',sm:0,ug:0,ub:0,hfC:28*Math.PI/180,dzC:1,zs:0,intfT:rnd(35,70),spin:0,firingNow:false,kp:0,kv:0,ky:0,kyv:0,veil:0,fl:[0,0],rf:0,feed:0,fzR:0,fzMode:'',bursts:0};
-const ZOOMS=[['WFOV',28,1],['MFOV',9.5,1],['NFOV',3.2,1],['NFOV',3.2,2],['NFOV',3.2,4],['NFOV',3.2,8],['XNFOV',1.6,1],['HR1',.8,1,1.25],['HR2',.4,1,1.5],['HR3',.2,1,1.75]];
-let rsK=1,rq=1;const RQ=[1.5,1.25,1,.86,.74,.62]; /* picture resolution steps; play starts at the second and adapt() moves up or down */
+/* every channel zooms optically and gets the same picture resolution: name, field of view in degrees, crop (1 = none) */
+const ZOOMS=[['WFOV',28,1],['MFOV',9.5,1],['NFOV',3.2,1],['NFOV ×2',1.6,1],['NFOV ×4',.8,1],['NFOV ×8',.4,1],['XNFOV',1.6,1],['HR1',.8,1],['HR2',.4,1],['HR3',.2,1]];
+/* picture resolution steps: the first play starts at the second, adapt() moves up or down, and the step that suited this device is remembered */
+const RQ=[1.75,1.5,1.25,1,.86,.74,.62];let rq=1;try{const v=parseInt(localStorage.getItem('flaknight-res'));if(v>=0&&v<RQ.length)rq=v}catch(e){}
 
 const inp={ax:0,ay:0,fireK:false,fireM:false,fireB:false};const keys={};
 const integrity=()=>CM?CM.def():DAM?Math.max(0,1-damLoss/3):Math.max(0,1-dead/(TOTAL*.35));
@@ -2604,8 +2606,8 @@ const BX={x:0,y:0,w:1,h:1};let rtW=640,rtH=480;
 function buildRTs(){
   for(const k in RT)RT[k].dispose();
   const ba=BX.w/BX.h,b0=isTouch?768:1024,scr=Math.max(BX.w,BX.h)*Math.min(devicePixelRatio||1,2),
-    /* no more than the screen can show, except at the long-range zooms, where the extra pixels are detail */
-    LS=Math.min(2304,Math.round(Math.max(b0*(rq<3?Math.max(rsK,Math.min(RQ[rq],Math.max(1,scr/b0))):rsK*RQ[rq]))));
+    /* at most a quarter more than the screen can show: beyond that nothing is gained */
+    LS=Math.min(2304,Math.round(Math.min(b0*RQ[rq],Math.max(b0*Math.min(RQ[rq],1),scr*1.25))));
   if(ba>=1){rtW=LS;rtH=Math.round(LS/ba)}else{rtH=LS;rtW=Math.round(LS*ba)}
   RT.s=mkRT(rtW,rtH,true);RT.p0=mkRT(rtW,rtH);RT.p1=mkRT(rtW,rtH);RT.a=mkRT(rtW>>1,rtH>>1);RT.b=mkRT(rtW>>1,rtH>>1);RT.c=mkRT(rtW>>2,rtH>>2);RT.d=mkRT(rtW>>2,rtH>>2);RT.w1=mkRT(rtW>>4,rtH>>4);RT.w2=mkRT(rtW>>4,rtH>>4);RT.i1=mkRT(rtW,rtH);RT.i2=mkRT(rtW,rtH);
   finU.uRes.value.set(rtW,rtH);
@@ -2688,7 +2690,7 @@ addEventListener('keydown',e=>{if(TV.open){tvKey(e);return}keys[e.code]=true;if(
 addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='Space')inp.fireK=false});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;inp.fireK=inp.fireM=inp.fireB=false;inp.ax=inp.ay=0;if(state==='play')pause()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play')pause()});
-function zoom(d){const z=clamp(S.z+d,0,ZOOMS.length-1);if(z!==S.z){S.z=z;const k=ZOOMS[z][3]||1;if(k!==rsK){rsK=k;buildRTs()}}}
+function zoom(d){const z=clamp(S.z+d,0,ZOOMS.length-1);S.z=z}
 function setMode(ir){S.agc=1.2;U.ir.value=ir?1:0;applyMode();buildRTs();S.nuc=0;sBeep(700,.05)}
 const MODES=[{lab:'IR WHT',ir:1},{lab:'IR BLK',ir:1,pol:1},{lab:'IR ENH',ir:1,enh:1},{lab:'EO DAY',ir:0},{lab:'EO NIGHT',ir:0,lll:1}];
 const UG=[[1,'AUTO'],[1.35,'+1'],[1.8,'+2'],[.75,'-1']],UB=[[0,'0'],[.07,'+1'],[.14,'+2'],[-.07,'-1']];
@@ -3866,7 +3868,7 @@ function frame(now){
   if(TV.open){tvFrame(dt);return}
   if(state!=='paused'){timeAll+=dt;U.time.value=timeAll;clockS+=dt}
   if(state==='play')update(dt);
-  else if(state==='menu'||state==='over'){S.ty=(CM&&CM.yaw||0)+Math.sin(timeAll*.05)*.35;S.tp=.035+Math.sin(timeAll*.07)*.02;if(state==='menu'){S.z=1;if(rsK!==1){rsK=1;buildRTs()}}}
+  else if(state==='menu'||state==='over'){S.ty=(CM&&CM.yaw||0)+Math.sin(timeAll*.05)*.35;S.tp=.035+Math.sin(timeAll*.07)*.02;if(state==='menu')S.z=1}
   if(state!=='paused')world(dt);
   if(U.ir.value&&state!=='paused'){S.nucT-=dt;S.nucAge=(S.nucAge===undefined?30:S.nucAge)+dt;if(S.nucT<=0){S.nuc=.35;S.nucT=rnd(55,90);S.nucAge=0;sBeep(260,.03)}if(S.nuc>0)S.nuc-=dt}
   if(S.agc>0)S.agc-=dt;updAudio(dt);sensor(dt);drawTracers();PSYS.forEach(p=>p.flush());render();kcCapture(dt);kcDraw(dt);if(state==='play'||state==='paused')hud(dt);else hud(0);
@@ -3875,8 +3877,8 @@ function frame(now){
 }
 /* adaptive quality: if the game stays under 45 frames a second, step the picture resolution down. If two steps in a row bring
    nothing (a 30 Hz display or power saving), they are taken back and nothing more is tried */
-const AQ={t:0,n:0,bad:0,w:3,f0:0,k:0,off:false,good:0,up:0,noUp:false};
-function setRQ(q){rq=q;const l=q>2;if(l!==lowQ){lowQ=l;renderer.setPixelRatio(l?1:Math.min(devicePixelRatio,2))}layout()}
+const AQ={t:0,n:0,bad:0,w:3,f0:0,k:0,r0:0,off:false,good:0,up:0,noUp:false};
+function setRQ(q){rq=q;try{localStorage.setItem('flaknight-res',q)}catch(e){}const l=q>3;if(l!==lowQ){lowQ=l;renderer.setPixelRatio(l?1:Math.min(devicePixelRatio,2))}layout()}
 function adapt(dt){if(AQ.off||dt>.4)return;if(AQ.w>0){AQ.w-=dt;return}
   AQ.t+=dt;AQ.n++;if(AQ.t<2)return;const f=AQ.n/AQ.t;AQ.t=AQ.n=0;
   /* running smoothly: try the next sharper step, keep it only if the frame rate holds */
@@ -3884,10 +3886,11 @@ function adapt(dt){if(AQ.off||dt>.4)return;if(AQ.w>0){AQ.w-=dt;return}
   if(f>=57&&rq>0&&!AQ.noUp){if(++AQ.good>=3){AQ.good=0;AQ.up=f;AQ.w=.6;setRQ(rq-1)}return}
   AQ.good=0;
   if(AQ.k&&f>AQ.f0*1.07)AQ.k=0;
-  if(f>=45){AQ.bad=0;return}
-  if(AQ.k>2&&f>24){AQ.off=true;setRQ(rq-AQ.k);return}
+  if(f>=50){AQ.bad=0;return}
+  if(AQ.k>2&&f>24){AQ.off=true;setRQ(AQ.r0);return}
   if(rq>=RQ.length-1){AQ.off=true;return}
-  if(!AQ.k&&++AQ.bad<2&&f>28)return;AQ.bad=0;AQ.noUp=true;if(!AQ.k)AQ.f0=f;AQ.k++;AQ.w=.6;setRQ(rq+1)}
+  if(!AQ.k&&++AQ.bad<2&&f>28)return;AQ.bad=0;AQ.noUp=true;if(!AQ.k){AQ.f0=f;AQ.r0=rq}AQ.k++;AQ.w=.6;setRQ(Math.min(RQ.length-1,rq+(f<=32?2:1)))}
+if(rq>3)setRQ(rq);
 requestAnimationFrame(frame);
 }
 </script>

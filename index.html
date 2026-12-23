@@ -190,7 +190,7 @@ body.camp #emSel,body.camp #emLab,body.camp #scnD,body.camp #posD,body.camp #wop
 <div id="panel">
   <div id="card">
     <h1 id="ttl">Flak night</h1>
-    <p id="ver" style="margin:-6px 0 10px;font-size:11px;opacity:.6;letter-spacing:.1em">VERSION 1.8.1</p>
+    <p id="ver" style="margin:-6px 0 10px;font-size:11px;opacity:.6;letter-spacing:.1em">VERSION 1.8.2</p>
     <p class="sub" id="sub">You are the gunner of an air-defence vehicle. Shoot down drones, swarms, jets, cruise missiles and glide bombs before they hit what you defend. Search on radar and thermal, lock the tracker and let the fire-control computer lead. Every kill is replayed, and the whole engagement is kept for the debrief and the 3D TacView replay.</p>
     <p class="res" id="res"></p>
     <div id="camp" hidden></div>
@@ -2355,7 +2355,7 @@ function selectGun(k){gunPick=k;setGun(k);S.ammo=AMMO;S.reload=0;S.spin=0;
   document.querySelectorAll('#gunSel button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.g===k))}
 const S={yaw:0,pitch:.06,ty:0,tp:.06,vy:0,vp:0,z:0,trk:null,focus:1500,ff:1500,nuc:0,nucT:rnd(50,80),fire:0,heat:0,over:false,shotT:0,bi:0,lead:null,ammo:AMMO,reload:0,tof:0,at:'STD',sm:0,ug:0,ub:0,hfC:28*Math.PI/180,dzC:1,zs:0,intfT:rnd(35,70),spin:0,firingNow:false,kp:0,kv:0,ky:0,kyv:0,veil:0,fl:[0,0],rf:0,feed:0,fzR:0,fzMode:'',bursts:0};
 const ZOOMS=[['WFOV',28,1],['MFOV',9.5,1],['NFOV',3.2,1],['NFOV',3.2,2],['NFOV',3.2,4],['NFOV',3.2,8],['XNFOV',1.6,1],['HR1',.8,1,1.25],['HR2',.4,1,1.5],['HR3',.2,1,1.75]];
-let rsK=1,rq=0;const RQ=[1,.86,.74,.62]; /* resolution steps for slower devices */
+let rsK=1,rq=1;const RQ=[1.5,1.25,1,.86,.74,.62]; /* picture resolution steps; play starts at the second and adapt() moves up or down */
 
 const inp={ax:0,ay:0,fireK:false,fireM:false,fireB:false};const keys={};
 const integrity=()=>CM?CM.def():DAM?Math.max(0,1-damLoss/3):Math.max(0,1-dead/(TOTAL*.35));
@@ -2511,15 +2511,16 @@ void main(){
     vec3 bl=texture2D(tB1,uv).rgb*.3+texture2D(tB2,uv).rgb*.45;
     float vb=clamp((base+bl.r*.35+gl*.9-uLvl)*uGain,0.,1.);{float wd=clamp((texture2D(tWide,uv).r-uLvl)*uGain,0.,1.),dl=vb-wd,near=exp(-dl*dl*130.);
     /* near its surround: even out the level and stretch the local detail. Standing out from it (a target): push it further out, no halo */
-    vb=clamp(vb+uLoc*max(.5-vb,0.)*.35+near*uLoc*(min(.5-wd,0.)*.95*step(.5,vb)+dl*.45-.09*smoothstep(.15,.5,vb))+smoothstep(.2,.45,abs(dl))*sign(dl)*uLoc*.22,0.,1.);}
+    vb=clamp(vb+uLoc*max(.5-vb,0.)*.18+near*uLoc*(min(.5-wd,0.)*.95*step(.5,vb)+dl*.45-.09*smoothstep(.15,.5,vb))+smoothstep(.42,.68,abs(dl))*sign(dl)*uLoc*.24,0.,1.2);}
     vb=mix(vb,.45+.5*vb,uVeil);
-    float he=min(.92,uHE*(1.+.5*uEnh));float vm=mix(vb,texture2D(tLut,vec2(vb*.996+.002,.5)).r,he);
+    float he=min(.92,uHE*(1.+.5*uEnh));float vm=mix(vb,texture2D(tLut,vec2(min(vb,1.)*.996+.002,.5)).r+max(vb-1.,0.),he*mix(1.,.45,smoothstep(.55,.85,vb)));
     float d=(full-base)*uGain,ns=uNsig*uGain;
     d*=mix(.45,1.,smoothstep(.8*ns,2.4*ns,abs(d)))*uDDE*(1.8+1.6*uEnh);d=d/(1.+abs(d)*2.);
     float v=vm+d;
     v-=rainL(uv,170.,9.)*.05*uRain;
     float r2=dot(c0,c0);v*=mix(1.,1./((1.+r2*1.2)*(1.+r2*1.2)),.5);
-    v=clamp(v,0.,1.);if(uPol>.5)v=1.-v;v=clamp((v-.5)*uUG+.5+uUB,0.,1.);
+    v=max(v,0.);v=v>.6?.6+.4*(1.-exp((.6-v)/.4)):v;v=min(v*1.09,1.); /* highlights roll off, so warm walls keep their detail */
+    if(uPol>.5)v=1.-v;v=clamp((v-.5)*uUG+.5+uUB,0.,1.);
     v=mix(v,v*v*(3.-2.*v),.18);v=pow(v,.94);col=vec3(v);
   }else{
     uv=.5+c0/uDZ;vec2 q=uv-.5;uv=.5+q*(1.-.035*dot(q,q));
@@ -2543,7 +2544,7 @@ void main(){
   if(uGlitch>.01){float row=floor(vUv.y*140.);float g=step(1.-uGlitch*.45,h12(vec2(row,floor(uTime*24.))));col=mix(col,vec3(h12(gl_FragCoord.xy+uTime)),g*.7*uGlitch);}
   if(uCut>.01){float rw=floor(vUv.y*28.+floor(uTime*30.)*7.);float cb=step(1.-uCut*.8,h12(vec2(rw,floor(uTime*30.))));float sh=(h12(vec2(rw,uTime))-.5)*.05*uCut;col=mix(col,vec3(h12(gl_FragCoord.xy*.7+uTime)*.22),cb*(.55+.45*step(.85,uCut)));col*=1.-.55*uCut*step(.5,h12(vec2(floor(uTime*40.),3.)));}
   if(uIntf.y>.01){float b=exp(-pow((vUv.y-uIntf.x)*45.,2.));col=mix(col,vec3(h12(vec2(floor(gl_FragCoord.x*.5),floor(uTime*60.)))),b*uIntf.y*.55);}
-  col*=1.+uFlk;col*=.985+.015*sin(gl_FragCoord.y*3.14159);
+  col*=1.+uFlk;if(uIR<.5)col*=.985+.015*sin(gl_FragCoord.y*3.14159);
   gl_FragColor=vec4(col,1.);}`});
 /* ---- thermal sensor formation, run at the detector's own resolution ----
    radiance through the atmosphere (transmission and path radiance), barrel distortion, heat shimmer,
@@ -2564,10 +2565,10 @@ void main(){
   float sh=uShim*smoothstep(250.,4000.,z);
   uv+=(vec2(vn(uv*vec2(55.,85.)+vec2(0.,uTime*2.3)),vn(uv*vec2(70.,60.)-vec2(uTime*1.9,uTime*.4)))-.5)*sh*px;
   float coc=clamp(uA*abs(1.-uFocus/max(z,1.))+uZB,0.,3.6),tb=uTurb*smoothstep(400.,6000.,z);
-  float sg=.62,R=sqrt(coc*coc+tb*tb),rr=1.7*sg+R,fdk=clamp(R/1.4,0.,1.);
+  float sg=.5,R=sqrt(coc*coc+tb*tb),rr=1.7*sg+R,fdk=clamp(R/1.4,0.,1.);
   float rot=h12(gl_FragCoord.xy*.71+fract(uFrame*.6180339)*vec2(91.,37.))*6.283;
   float c0=rad(uv),acc=c0*1.2,ws=1.2,mn=c0,mx=c0;
-  for(int i=0;i<7;i++){float fi=float(i),a=fi*2.39996+rot,r=sqrt((fi+.5)/7.);
+  for(int i=0;i<7;i++){if(i>4&&R<.3)break;float fi=float(i),a=fi*2.39996+rot,r=sqrt((fi+.5)/7.);
     float w=mix(exp(-r*r*rr*rr/(2.*sg*sg)),1.,fdk);
     float s=rad(uv+vec2(cos(a),sin(a))*r*rr*px+uMB*(fi/6.-.5));mn=min(mn,s);mx=max(mx,s);acc+=s*w;ws+=w;}
   float T=acc/ws;
@@ -2602,7 +2603,9 @@ const blitMat=new THREE.ShaderMaterial({uniforms:{tS:{value:null}},vertexShader:
 const BX={x:0,y:0,w:1,h:1};let rtW=640,rtH=480;
 function buildRTs(){
   for(const k in RT)RT[k].dispose();
-  const ba=BX.w/BX.h,LS=Math.min(2304,Math.round((U.ir.value?(isTouch?768:1024):(isTouch?960:1280))*rsK*RQ[rq]));
+  const ba=BX.w/BX.h,b0=isTouch?768:1024,scr=Math.max(BX.w,BX.h)*Math.min(devicePixelRatio||1,2),
+    /* no more than the screen can show, except at the long-range zooms, where the extra pixels are detail */
+    LS=Math.min(2304,Math.round(Math.max(b0*(rq<3?Math.max(rsK,Math.min(RQ[rq],Math.max(1,scr/b0))):rsK*RQ[rq]))));
   if(ba>=1){rtW=LS;rtH=Math.round(LS/ba)}else{rtH=LS;rtW=Math.round(LS*ba)}
   RT.s=mkRT(rtW,rtH,true);RT.p0=mkRT(rtW,rtH);RT.p1=mkRT(rtW,rtH);RT.a=mkRT(rtW>>1,rtH>>1);RT.b=mkRT(rtW>>1,rtH>>1);RT.c=mkRT(rtW>>2,rtH>>2);RT.d=mkRT(rtW>>2,rtH>>2);RT.w1=mkRT(rtW>>4,rtH>>4);RT.w2=mkRT(rtW>>4,rtH>>4);RT.i1=mkRT(rtW,rtH);RT.i2=mkRT(rtW,rtH);
   finU.uRes.value.set(rtW,rtH);
@@ -3872,15 +3875,19 @@ function frame(now){
 }
 /* adaptive quality: if the game stays under 45 frames a second, step the picture resolution down. If two steps in a row bring
    nothing (a 30 Hz display or power saving), they are taken back and nothing more is tried */
-const AQ={t:0,n:0,bad:0,w:3,f0:0,k:0,off:false};
-function setRQ(q){rq=q;const l=q>1;if(l!==lowQ){lowQ=l;renderer.setPixelRatio(l?1:Math.min(devicePixelRatio,2))}layout()}
+const AQ={t:0,n:0,bad:0,w:3,f0:0,k:0,off:false,good:0,up:0,noUp:false};
+function setRQ(q){rq=q;const l=q>2;if(l!==lowQ){lowQ=l;renderer.setPixelRatio(l?1:Math.min(devicePixelRatio,2))}layout()}
 function adapt(dt){if(AQ.off||dt>.4)return;if(AQ.w>0){AQ.w-=dt;return}
   AQ.t+=dt;AQ.n++;if(AQ.t<2)return;const f=AQ.n/AQ.t;AQ.t=AQ.n=0;
+  /* running smoothly: try the next sharper step, keep it only if the frame rate holds */
+  if(AQ.up){const u=AQ.up;AQ.up=0;if(f<u*.93){AQ.noUp=true;AQ.w=.6;setRQ(rq+1);return}}
+  if(f>=57&&rq>0&&!AQ.noUp){if(++AQ.good>=3){AQ.good=0;AQ.up=f;AQ.w=.6;setRQ(rq-1)}return}
+  AQ.good=0;
   if(AQ.k&&f>AQ.f0*1.07)AQ.k=0;
   if(f>=45){AQ.bad=0;return}
-  if(AQ.k>1&&f>24){AQ.off=true;setRQ(rq-AQ.k);return}
+  if(AQ.k>2&&f>24){AQ.off=true;setRQ(rq-AQ.k);return}
   if(rq>=RQ.length-1){AQ.off=true;return}
-  if(!AQ.k&&++AQ.bad<2&&f>28)return;AQ.bad=0;if(!AQ.k)AQ.f0=f;AQ.k++;AQ.w=.6;setRQ(rq+1)}
+  if(!AQ.k&&++AQ.bad<2&&f>28)return;AQ.bad=0;AQ.noUp=true;if(!AQ.k)AQ.f0=f;AQ.k++;AQ.w=.6;setRQ(rq+1)}
 requestAnimationFrame(frame);
 }
 </script>

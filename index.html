@@ -22,9 +22,9 @@ button:focus-visible{outline:1px solid var(--sym);outline-offset:2px}
 <canvas id="c"></canvas>
 
 <style>
-#box{position:fixed;pointer-events:none;overflow:hidden;color:var(--g);text-shadow:0 0 3px rgba(110,255,90,.45),0 0 1px #000;letter-spacing:.03em;--rr:90px;--rd:118px}
+#box{position:fixed;pointer-events:none;overflow:hidden;color:var(--g);text-shadow:0 0 3px rgba(110,255,90,.45),0 0 1px #000;letter-spacing:.03em;--rr:90px;--rd0:118px;--rd:118px;--rt:10px;--rs:0px}
 #box .r{position:absolute;white-space:pre;line-height:1.45}
-#tl{left:12px;top:10px}#tr{right:12px;top:calc(var(--rd) + 18px);text-align:right}
+#tl{left:12px;top:10px}#tr{right:12px;top:calc(var(--rt) + var(--rd) + var(--rs) + 8px);text-align:right}
 #bl{left:12px;bottom:10px}#bc{right:12px;bottom:10px;text-align:right}
 .ln{position:absolute;background:var(--g);box-shadow:0 0 3px rgba(110,255,90,.55)}
 #lL,#lR{top:50%;height:2px;margin-top:-1px;width:calc(50% - var(--rr) - 8px)}#lL{left:0}#lR{right:0}
@@ -59,7 +59,13 @@ button:focus-visible{outline:1px solid var(--sym);outline-offset:2px}
 #kc span{position:absolute;font-size:10px;white-space:nowrap;background:rgba(0,0,0,.55);padding:1px 4px}#kc .kh{left:0;top:-17px}#kc .kt{right:0;top:-17px}#kc .kf{left:0;bottom:-17px}
 #kc::before,#kc::after{content:'';position:absolute;left:50%;top:50%;background:var(--g);opacity:.7}#kc::before{width:14px;height:1px;margin-left:-7px}#kc::after{width:1px;height:14px;margin-top:-7px}
 #kc .kh::before{content:'● ';color:#ff6a4a;animation:bk 1s steps(2) infinite}
-#rdr{position:absolute;right:10px;top:10px;width:var(--rd);height:var(--rd);pointer-events:auto;cursor:pointer;touch-action:none}
+#rdr{position:absolute;right:10px;top:var(--rt);width:var(--rd);height:var(--rd);pointer-events:auto;cursor:pointer;touch-action:none}
+/* radar size: slider row under the scope, opened by the corner button (touch) or by the sensor cursor (mouse) */
+#rsz{position:absolute;right:10px;top:calc(var(--rt) + var(--rd) + 4px);width:max(var(--rd),176px);height:34px;display:none;align-items:center;gap:5px;pointer-events:auto}#box.rs #rsz{display:flex}#box.rs{--rs:38px!important}
+#rsz button,#rsB{background:rgba(0,0,0,.55);border:1px solid rgba(120,255,100,.5);color:var(--g);border-radius:4px;padding:0;font-size:17px;line-height:1;touch-action:manipulation}#rsz button{flex:0 0 36px;height:34px}#rsz input{flex:1;min-width:0;height:34px;margin:0;accent-color:var(--g);touch-action:none}#rsz span{flex:0 0 2.9em;font-size:10px;text-align:right}
+#rsB{position:absolute;right:calc(var(--rd) - 14px);top:calc(var(--rt) + var(--rd) - 20px);width:30px;height:26px;font-size:14px;display:none;pointer-events:auto}#rsB::after{content:'';position:absolute;inset:-9px}#box.rs #rsB{background:rgba(110,255,90,.3)}body.touch.playing #rsB{display:block}
+#box.rl #tr{background:rgba(0,0,0,.5);padding:1px 5px;margin-right:-3px}#box.rl #msg{left:8px;right:calc(var(--rd) + 18px);white-space:pre-wrap}
+#radR{width:100%;height:32px;margin:0 0 8px;accent-color:var(--sym)}
 #tbtn{position:fixed;display:none;pointer-events:auto;gap:5px;flex-direction:column;right:calc(8px + env(safe-area-inset-right));top:50%;transform:translateY(-50%)}#tbtn .row{display:flex;flex-wrap:wrap;gap:5px;justify-content:center}#tbtn .grp{display:none}#tbtn[data-open=gun] .grp[data-g=gun],#tbtn[data-open=sens] .grp[data-g=sens],#tbtn[data-open=pos] .grp[data-g=pos]{display:flex}#tbtn .tabs button{flex:1 1 0;height:28px!important;min-width:0;font-size:10px;padding:0 4px;opacity:.85}#tbtn .row button{flex:1 1 56px}
 #tbtn button{height:40px!important;line-height:1.1}#tbtn{gap:5px!important}#tbtn small{display:block;font-size:9px;opacity:.75;letter-spacing:0}#tbtn .lo{height:30px!important;font-size:10px!important;opacity:.8}#tbtn .pos{border-style:dashed}#tbtn button[aria-pressed=true]{background:rgba(110,255,90,.3);color:#eaffe4}#tbtn button:disabled{opacity:.35}#tbtn button:active{background:rgba(110,255,90,.22)}body.no2 #tbtn .em{display:none}
 #tbtn button,#fire,#dbtn button{background:rgba(0,0,0,.4);border:1px solid rgba(120,255,100,.5);color:var(--g);border-radius:4px;min-width:56px;height:44px;padding:0 8px;font-size:12px;text-shadow:0 0 3px rgba(110,255,90,.45)}
@@ -76,8 +82,8 @@ body.touch #curBtn{display:none}body.cur canvas{cursor:default}body.cur #rdr{out
 body.playing #dbtn{display:flex}
 @media(orientation:landscape){body.touch.playing #tbtn{display:flex;width:126px;top:calc(40px + env(safe-area-inset-top));transform:none}body.touch #tbtn button{height:38px!important;min-width:0;padding:0 2px;font-size:11px}body.touch #tbtn .pri{height:44px!important;font-weight:700;font-size:12px}body.touch #tbtn .tabs button{height:28px!important;font-size:10px}body.touch #tbtn .lo{height:30px!important;font-size:10px}body.touch #fire{right:calc(22px + env(safe-area-inset-right));width:84px;height:84px}}
 @media(orientation:portrait){body.touch #tbtn{width:min(380px,96vw);top:auto;bottom:calc(160px + env(safe-area-inset-bottom));right:auto;left:50%;transform:translateX(-50%)}body.touch #tbtn button{min-width:54px;padding:0 3px;font-size:10px}body.touch #tbtn .pri{font-weight:700}body.touch #tbtn .tabs button{height:30px!important}#stick::before{display:none}}
-@media(max-height:520px){#box{--rd:86px}}
-@media(max-width:620px){#box{font-size:10px;--rd:84px}#abar{height:104px;width:24px}#anum{font-size:11px}}
+@media(max-height:520px){#box{--rd0:86px}}
+@media(max-width:620px){#box{font-size:10px;--rd0:84px}#abar{height:104px;width:24px}#anum{font-size:11px}}
 </style>
 <div id="box">
   <div class="ln" id="lL"></div><div class="ln" id="lR"></div><div class="ln" id="lT"></div><div class="ln" id="lB"></div>
@@ -87,6 +93,8 @@ body.playing #dbtn{display:flex}
   <div id="pip"></div>
   <div class="r" id="tl"></div>
   <canvas id="rdr" width="320" height="320"></canvas>
+  <button id="rsB" type="button" aria-label="Radar size" aria-expanded="false">⤢</button>
+  <div id="rsz"><button id="rsM" type="button" aria-label="Smaller radar">−</button><input type="range" id="rsR" min="70" max="300" step="5" value="100" aria-label="Radar size"><button id="rsP" type="button" aria-label="Larger radar">+</button><span id="rsV">100%</span></div>
   <div class="r" id="tr"></div>
   <div id="ammo"><div id="abar"><i id="afill"></i><b id="anum">100</b></div><div id="abr">}</div><div id="art"></div></div>
   <div class="r" id="msg"></div>
@@ -182,7 +190,7 @@ body.camp #emSel,body.camp #emLab,body.camp #scnD,body.camp #posD,body.camp #wop
 <div id="panel">
   <div id="card">
     <h1 id="ttl">Flak night</h1>
-    <p id="ver" style="margin:-6px 0 10px;font-size:11px;opacity:.6;letter-spacing:.1em">VERSION 1.7.0</p>
+    <p id="ver" style="margin:-6px 0 10px;font-size:11px;opacity:.6;letter-spacing:.1em">VERSION 1.8.0</p>
     <p class="sub" id="sub">You are the gunner of an air-defence vehicle. Shoot down drones, swarms, jets, cruise missiles and glide bombs before they hit what you defend. Search on radar and thermal, lock the tracker and let the fire-control computer lead. Every kill is replayed, and the whole engagement is kept for the debrief and the 3D TacView replay.</p>
     <p class="res" id="res"></p>
     <div id="camp" hidden></div>
@@ -213,6 +221,8 @@ body.camp #emSel,body.camp #emLab,body.camp #scnD,body.camp #posD,body.camp #wop
     <details class="grp"><summary>Display, effects &amp; sound</summary>
     <p class="ol">Firing feedback · camera shake and feed cut-outs on gun and missile fire: <b id="fbV">OFF</b></p>
     <input type="range" id="fbR" min="0" max="3" step="1" value="0" aria-label="Firing feedback intensity">
+    <p class="ol">Radar size · also while playing: <span id="radH"></span> · <b id="radV">100%</b></p>
+    <input type="range" id="radR" min="70" max="300" step="5" value="100" aria-label="Radar size">
     <p class="ol">Effects quality · Starburst detonations</p>
     <div class="tod g3" id="vfxSel"></div>
     <p class="ol">Kill cam · gun-camera replay of every kill in view, picture in picture</p>
@@ -251,8 +261,8 @@ const $=id=>document.getElementById(id);
 const isTouch=matchMedia('(pointer:coarse)').matches||(navigator.maxTouchPoints>1&&!matchMedia('(pointer:fine)').matches);
 document.body.classList.toggle('touch',isTouch);
 $('keys').innerHTML=(isTouch
-  ?[['Left stick','aim gun'],['Tap a box','lock target'],['Drag image','fine aim'],['TRK','lock nearest'],['WPN','gun / SAM'],['Tap radar','cue a contact'],['FIRE','hold'],['ZOOM · MODE · GAIN · BRT','sensor'],['AMMO','Starburst / standard'],['Hold AMMO','cycle fire rate'],['2ND','place 2nd gun at crosshair'],['SAM SITE','place AI SAM battery'],['TAGS','radar tags: ID / speed / height'],['ORDERS · HOLD','AI target priority / hold fire'],['FREE','place anywhere you look'],['MOVE','move my gun to crosshair'],['SWAP','switch guns']]
-  :[['Mouse / WASD','aim'],['Click / Space','fire'],['Right-click / T','lock'],['R','next target'],['Wheel / Q E','zoom'],['F','sensor mode'],['B','white / black hot'],['G H','gain / brightness'],['Z','gun / SAM'],['X','Starburst / standard'],['V','cycle fire rate (current gun and ammo)'],['N','place 2nd gun at crosshair'],['J','place AI SAM site at crosshair'],['K','radar tags: ID / speed / height'],['O','AI orders: target priority'],['L','AI hold fire on / off'],['Y','free placement on/off'],['U','move my gun to crosshair'],['Tab','sensor cursor: click radar contacts'],['C','switch guns'],['P','pause']]
+  ?[['Left stick','aim gun'],['Tap a box','lock target'],['Drag image','fine aim'],['TRK','lock nearest'],['WPN','gun / SAM'],['Tap radar','cue a contact'],['⤢ on radar','radar size'],['FIRE','hold'],['ZOOM · MODE · GAIN · BRT','sensor'],['AMMO','Starburst / standard'],['Hold AMMO','cycle fire rate'],['2ND','place 2nd gun at crosshair'],['SAM SITE','place AI SAM battery'],['TAGS','radar tags: ID / speed / height'],['ORDERS · HOLD','AI target priority / hold fire'],['FREE','place anywhere you look'],['MOVE','move my gun to crosshair'],['SWAP','switch guns']]
+  :[['Mouse / WASD','aim'],['Click / Space','fire'],['Right-click / T','lock'],['R','next target'],['Wheel / Q E','zoom'],['+ −','radar size'],['F','sensor mode'],['B','white / black hot'],['G H','gain / brightness'],['Z','gun / SAM'],['X','Starburst / standard'],['V','cycle fire rate (current gun and ammo)'],['N','place 2nd gun at crosshair'],['J','place AI SAM site at crosshair'],['K','radar tags: ID / speed / height'],['O','AI orders: target priority'],['L','AI hold fire on / off'],['Y','free placement on/off'],['U','move my gun to crosshair'],['Tab','sensor cursor: click radar contacts'],['C','switch guns'],['P','pause']]
 ).map(([k,v])=>`<span><b>${k}</b> ${v}</span>`).join('');
 let best=0;try{best=+localStorage.getItem('flaknight-best')||0}catch(e){}
 if(best)$('res').textContent='BEST '+best;
@@ -2313,6 +2323,7 @@ const GUNS={
   tw35:{id:'tw35',lab:'TWIN 35',rate:1100/60,mv:1050,mag:500,reload:8,heat:.004,spread:.0009,dmg:1.9,kick:1.7,barrels:2,sbR:14,sbD:1.1,sbCost:1,trEvery:3,fN:300,fD:.9,fL:13},
   gun57:{id:'gun57',lab:'57 mm SLOW',rate:1.15,mv:1180,mag:48,reload:10,heat:.025,spread:.00035,dmg:6.5,kick:4.8,barrels:1,sbR:32,sbD:2.8,sbCost:2,trEvery:1,fN:1000,fD:1.8,fL:34,sbReload:16,prox:30}};
 let GUN=GUNS.quad,AMMO=GUN.mag,gunKey='quad';
+let radK=100;try{const v=+localStorage.getItem('flaknight-radar');if(v>=70&&v<=500)radK=v}catch(e){}
 let fbL=0,cutV=0,cutP=0;try{const v=+localStorage.getItem('flaknight-fb');if(v>=0&&v<4)fbL=v|0}catch(e){}
 const FBK=[0,.4,.7,1],FBN=['OFF','LOW','MEDIUM','HIGH'];
 /* Selectable fire rate for every gun in both ammo modes (menu, V, RATE button, or hold AMMO).
@@ -2590,8 +2601,20 @@ function layout(){
   const rail=isTouch&&!port?132:0;if(rail&&w>W-rail){w=W-rail;h=w/ba}
   BX.w=Math.round(w);BX.h=Math.round(h);BX.x=Math.round(rail?Math.max(0,Math.min((W-w)/2,W-rail-w)):(W-w)/2);BX.y=port?48:Math.round((H-h)/2);
   Object.assign($('box').style,{left:BX.x+'px',top:BX.y+'px',width:BX.w+'px',height:BX.h+'px'});$('box').style.setProperty('--rr',clamp(Math.min(BX.w,BX.h)*.15,48,110)+'px');
-  renderer.setSize(W,H,false);camera.aspect=BX.w/BX.h;buildRTs();$('box').style.setProperty('--ka',BX.w+'/'+BX.h);
+  renderer.setSize(W,H,false);camera.aspect=BX.w/BX.h;buildRTs();$('box').style.setProperty('--ka',BX.w+'/'+BX.h);radLay();
 }
+/* radar size, in percent of the standard scope for this screen. The top end keeps it clear of the aiming circle; the scope
+   drops below the button bar when it would grow under it, and is drawn at the screen's own resolution so it stays sharp */
+function radLay(){
+  const box=$('box'),b0=parseFloat(getComputedStyle(box).getPropertyValue('--rd0'))||118,max=Math.max(100,Math.floor(Math.min(BX.w,BX.h)*.42/b0*20)*5),k=Math.min(radK,max),d=Math.round(b0*k/100);
+  const q=$('dbtn').getBoundingClientRect(),under=k>100&&q.width&&BX.x+BX.w-10-d<q.right+4&&q.bottom>BX.y+10;
+  box.style.setProperty('--rd',d+'px');box.style.setProperty('--rt',(under?Math.round(q.bottom-BX.y+6):10)+'px');
+  box.classList.toggle('rl',k>115);
+  const c=$('rdr'),w=Math.max(320,Math.round(d*Math.min(devicePixelRatio||1,2)));if(c.width!==w){c.width=c.height=w;c.getContext('2d').setTransform(w/320,0,0,w/320,0,0)}
+  for(const i of['rsR','radR']){$(i).max=max;$(i).value=k}$('rsV').textContent=$('radV').textContent=k+'%';$('rsM').disabled=k<=70;$('rsP').disabled=k>=max;return k}
+function radSet(v,say){radK=clamp(Math.round(v/5)*5,70,+$('rsR').max);const k=radLay();try{localStorage.setItem('flaknight-radar',k)}catch(e){}if(say)msg('RADAR SIZE  '+k+'%',1.2)}
+const radStep=(n,say)=>radSet(Math.min(radK,+$('rsR').max)+n*10,say);
+let rsT=0;function rsOpen(on){clearTimeout(rsT);$('box').classList.toggle('rs',on);$('rsB').setAttribute('aria-expanded',on);if(on&&isTouch)rsT=setTimeout(()=>rsOpen(false),5000)}
 addEventListener('resize',layout);
 
 /* ================= input ================= */
@@ -2599,8 +2622,8 @@ let locked=false,lockFailed=false;
 const lockIt=()=>{if(isTouch||lockFailed)return;try{const r=canvas.requestPointerLock();if(r&&r.catch)r.catch(()=>lockFailed=true)}catch(e){lockFailed=true}};
 let curMode=false;
 /* sensor cursor: frees the mouse (leaves pointer lock without pausing) so radar contacts can be clicked, then hands it back to the gun */
-function cursorOn(){if(state!=='play'||isTouch||curMode)return;curMode=true;inp.fireM=false;document.body.classList.add('cur');$('curBtn').setAttribute('aria-pressed',true);document.exitPointerLock&&document.exitPointerLock();msg('SENSOR CURSOR   click a radar contact   TAB or click the picture to aim again',3.5);sBeep(1100,.05)}
-function cursorOff(){if(!curMode)return;curMode=false;document.body.classList.remove('cur');$('curBtn').setAttribute('aria-pressed',false);if(state==='play'){lockIt();sBeep(800,.05)}}
+function cursorOn(){if(state!=='play'||isTouch||curMode)return;curMode=true;inp.fireM=false;document.body.classList.add('cur');$('curBtn').setAttribute('aria-pressed',true);rsOpen(true);document.exitPointerLock&&document.exitPointerLock();msg('SENSOR CURSOR   click a radar contact   TAB or click the picture to aim again',3.5);sBeep(1100,.05)}
+function cursorOff(){if(!curMode)return;curMode=false;document.body.classList.remove('cur');$('curBtn').setAttribute('aria-pressed',false);rsOpen(false);if(state==='play'){lockIt();sBeep(800,.05)}}
 document.addEventListener('pointerlockchange',()=>{const was=locked;locked=document.pointerLockElement===canvas;if(was&&!locked&&state==='play'&&!curMode)pause()});
 document.addEventListener('pointerlockerror',()=>lockFailed=true);
 const hfov=()=>S.hfC/S.dzC;
@@ -2633,8 +2656,14 @@ $('vfxSel').addEventListener('click',e=>{const b=e.target.closest('button');if(!
 $('fbR').value=fbL;$('fbV').textContent=FBN[fbL];
 $('fbR').addEventListener('input',e=>{fbL=+e.target.value;$('fbV').textContent=FBN[fbL];try{localStorage.setItem('flaknight-fb',fbL)}catch(x){}});
 $('bRate').onclick=cycRate;
+$('radH').textContent=isTouch?'the ⤢ button on the radar':'+ and − keys, or Tab for a slider';
+$('radR').addEventListener('input',e=>radSet(+e.target.value));$('rsR').addEventListener('input',e=>{radSet(+e.target.value);rsOpen(true)});$('rsR').addEventListener('change',e=>e.target.blur());
+for(const[i,n]of[['rsM',-1],['rsP',1]])$(i).onclick=()=>{radStep(n);rsOpen(true);$(i).blur()};
+$('rsB').onclick=()=>{rsOpen(!$('box').classList.contains('rs'));$('rsB').blur()};
+$('rdr').addEventListener('wheel',e=>{e.preventDefault();radStep(e.deltaY<0?1:-1)},{passive:false});
 $('bWpn').onclick=()=>setWpn(S.wpn==='sam'?'gun':'sam');$('bEmP').onclick=()=>emPlace();$('bSb').onclick=()=>sbPlace();$('bOrd').onclick=ordCycle;$('bHold').onclick=ordHold;$('bEmS').onclick=()=>emSwap();$('bEmF').onclick=()=>emFreeToggle();$('bMov').onclick=()=>moveSelf();$('bTrk').onclick=()=>toggleTrack();{let hT=0,held=false;const bA=$('bAmmo');bA.addEventListener('pointerdown',()=>{held=false;clearTimeout(hT);hT=setTimeout(()=>{held=true;cycRate()},450)});const cl=()=>clearTimeout(hT);bA.addEventListener('pointerup',cl);bA.addEventListener('pointercancel',cl);bA.addEventListener('pointerleave',cl);bA.onclick=()=>{if(held){held=false;return}setAmmo(S.at==='STB'?'STD':'STB')}}$('bZin').onclick=()=>zoom(1);$('bZout').onclick=()=>zoom(-1);$('bMode').onclick=()=>setSensorMode(S.sm+1);$('bPol').onclick=cycGain;$('bTag').onclick=radTag;$('bBrt').onclick=cycBrt;
 addEventListener('keydown',e=>{if(TV.open){tvKey(e);return}keys[e.code]=true;if(e.code==='Space'){e.preventDefault();inp.fireK=true}
+  if(state==='play'&&!e.ctrlKey&&!e.metaKey&&!e.altKey){const n=e.key==='+'||e.code==='NumpadAdd'||e.code==='Equal'?1:e.key==='-'||e.code==='NumpadSubtract'||e.code==='Minus'?-1:0;if(n){radStep(n,true);return}}
   if(e.repeat)return;
   if(e.code==='KeyP'||e.code==='Escape'){state==='play'?pause():state==='paused'&&resume()}
   if(state!=='play')return;
@@ -2675,7 +2704,7 @@ $('wopt').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
   if(o==='types'){WO.types[k]=WO.types[k]?0:1;if(!Object.values(WO.types).some(v=>v))WO.types[k]=1}else WO[o]=k;saveWO();drawWO()});
 /* first-run how-to: shown once, reopened from the menu */
 function howHTML(){const T=isTouch;return `<h2>How to play</h2><p class="t">You are the gunner of an air-defence vehicle. Stop everything that flies at what you defend.</p><ol>
-<li><b>Aim</b> · ${T?'left stick, or drag the picture for fine aim. ZOOM + and − change magnification':'mouse or WASD. Wheel or Q / E zooms'}. Radar (top right) shows where contacts are; ${T?'tap a radar blip':'press Tab, then click a blip'} to swing the sensor onto it.</li>
+<li><b>Aim</b> · ${T?'left stick, or drag the picture for fine aim. ZOOM + and − change magnification':'mouse or WASD. Wheel or Q / E zooms'}. Radar (top right) shows where contacts are; ${T?'tap a radar blip':'press Tab, then click a blip'} to swing the sensor onto it. ${T?'The ⤢ button on the radar makes':'+ and − make'} it bigger or smaller.</li>
 <li><b>Lock</b> · targets inside the sensor get a box. ${T?'Tap a box, or press TRACK for the nearest':'Right-click or T locks the nearest, R picks the next'}. Wait for <b>TRK</b>: a lead marker then shows where to shoot.</li>
 <li><b>Fire</b> · hold ${T?'FIRE':'the mouse button or Space'} with the lead marker on the target. Heat builds with fire and you reload when the magazine is empty.</li>
 <li><b>Starburst</b> · ${T?'AMMO':'X'} switches to a shell that bursts at the locked range and sprays fragments, so near misses count. It costs two rounds per shot. ${T?'RATE (or hold AMMO)':'V'} changes the fire rate for your current gun and ammo.</li>
@@ -2695,7 +2724,7 @@ $('mix').addEventListener('input',e=>{const k=e.target.dataset.v;if(!k)return;se
 $('gunSel').innerHTML=Object.values(GUNS).filter(g=>!CM||CM.guns.includes(g.id)).map(g=>`<button data-g="${g.id}" aria-pressed="${g.id===gunPick}">${g.lab}</button>`).join('');
 $('gunSel').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&state!=='paused'&&state!=='play')selectGun(b.dataset.g)});
 $('tod').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&state!=='paused')setTOD(b.dataset.k)});
-function startRound(){if(CM&&!cmOpen(CI))return;$('camp').hidden=true;$('cmpF').hidden=true;initAudio();reset();$('pBtns').hidden=true;$('dbf').innerHTML='';$('tvBtn').hidden=true;sStartup();state='play';document.body.classList.add('playing');$('panel').classList.add('hide');lockIt();msg('SENSOR ONLINE   '+P0.lab,3);if(emKey!=='none')setTimeout(()=>{if(state==='play'&&!EM.on)msg('2ND GUN '+GUNS[emKey].lab+'   '+(isTouch?'2ND GUN':'N')+' TO PLACE AT CROSSHAIR',3.5)},3200)}
+function startRound(){if(CM&&!cmOpen(CI))return;$('camp').hidden=true;$('cmpF').hidden=true;initAudio();reset();$('pBtns').hidden=true;$('dbf').innerHTML='';$('tvBtn').hidden=true;sStartup();state='play';document.body.classList.add('playing');$('panel').classList.add('hide');radLay();lockIt();msg('SENSOR ONLINE   '+P0.lab,3);if(emKey!=='none')setTimeout(()=>{if(state==='play'&&!EM.on)msg('2ND GUN '+GUNS[emKey].lab+'   '+(isTouch?'2ND GUN':'N')+' TO PLACE AT CROSSHAIR',3.5)},3200)}
 $('go').addEventListener('click',()=>{initAudio();if(state==='paused'){resume();return}if(CM&&MIS.next){goMap(MIS.next);return}startRound()});
 /* restart / end round: the in-game buttons ask for a second tap, the pause-menu ones act at once */
 function endRound(){if(state==='play'||state==='paused'){if(CM)misEnd(false,'Mission aborted');else gameOver('Round ended')}}

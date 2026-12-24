@@ -183,14 +183,24 @@ body.playing #dbtn{display:flex}
 .ms b{font-weight:700;font-size:15px}.ms i{grid-row:1/3;font-style:normal;font-size:22px;line-height:1.5;color:var(--g)}.ms small{font-size:11px;color:#aab3aa}.ms u{text-decoration:none;font-size:14px;color:#ffd97a;letter-spacing:.08em}
 #camp .br{font-size:13px;line-height:1.55;color:#dbe4db;margin:0 0 9px}#camp ul{margin:0 0 10px;padding:0;list-style:none;font-size:12.5px;line-height:1.6}#camp li::before{content:'◂ ';color:var(--g)}#camp li.s{color:#aab3aa}#camp li.s::before{content:'○ '}#cmpG{display:grid;grid-template-columns:minmax(0,1fr) 190px;gap:14px;align-items:start}#cmpMap{width:100%;aspect-ratio:1;border:1px solid rgba(150,255,130,.35);display:block}@media(max-width:520px){#cmpG{grid-template-columns:1fr}#cmpMap{max-width:240px}}
 #camp .st{font-size:22px;letter-spacing:.12em;color:#ffd97a;margin:0 0 6px}#cmpBtn,#cmpF button{display:block;width:100%;padding:11px;border:1px solid var(--sym);background:transparent;border-radius:3px}#cmpBtn{margin:0 0 12px;text-align:left}#cmpBtn small{display:block;color:#aab3aa;font-size:11px;margin-top:2px}#cmpF{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
-body.camp #emSel,body.camp #emLab,body.camp #scnD,body.camp #posD,body.camp #wopt{display:none}body.camp:not(.cem) #tbtn .em:not(#bSb){display:none}body.camp:not(.csam) #bSb{display:none}
+body.camp #upSel,body.camp #upLab,body.camp #emSel,body.camp #emLab,body.camp #scnD,body.camp #posD,body.camp #wopt{display:none}body.camp:not(.cem) #tbtn .em:not(#bSb){display:none}body.camp:not(.csam) #bSb{display:none}
 </style>
 <div id="cmpD" hidden role="dialog" aria-label="Campaign"><div></div></div>
+<style>
+#upg{position:fixed;inset:0;z-index:15;display:flex;overflow-y:auto;padding:calc(12px + env(safe-area-inset-top)) 14px calc(12px + env(safe-area-inset-bottom));background:rgba(0,0,0,.5)}#upg[hidden]{display:none}
+#upgC{margin:auto;width:min(760px,100%);border:1px solid rgba(150,255,130,.45);background:rgba(4,8,5,.92);padding:14px 16px;color:#c9d2c9;font-size:12.5px;line-height:1.45}
+#upgC h2{margin:0;font:700 20px 'B612 Mono',ui-monospace,monospace;color:var(--g)}#upgC .us{margin:2px 0 10px;white-space:pre-wrap;color:#aab3aa;font-size:12px}#upgC .us b{color:var(--g)}
+#upgO{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}#upgC button{border:1px solid rgba(150,255,130,.45);border-radius:3px;background:transparent;touch-action:manipulation}#upgC button:hover:not(:disabled){background:rgba(150,255,130,.13)}#upgC button:disabled{opacity:.42;cursor:default}
+#upgO button{display:flex;flex-direction:column;gap:4px;text-align:left;padding:10px 11px;line-height:1.4}#upgO b{font-size:14px;color:var(--g)}#upgO i{font-style:normal;letter-spacing:.15em;color:#ffd97a}#upgO span{color:#dbe4db}#upgO u{text-decoration:none;margin-top:auto;color:#ffd97a}
+#upgB{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}#upgB button{height:42px;font-size:12px;padding:0 6px}
+@media(max-width:560px){#upgO{grid-template-columns:1fr}#upgO button{display:grid;grid-template-columns:1fr auto;gap:2px 10px}#upgO span{grid-column:1}#upgO u{margin:0;text-align:right}}
+</style>
+<div id="upg" hidden role="dialog" aria-label="Upgrade"><div id="upgC"><h2>UPGRADE</h2><p class="us" id="upgS"></p><div id="upgO"></div><div id="upgB"><button id="upgR" type="button"></button><button id="upgK" type="button"></button></div></div></div>
 <div id="how" hidden role="dialog" aria-label="How to play"><div id="howC"></div></div>
 <div id="panel">
   <div id="card">
     <h1 id="ttl">Flak night</h1>
-    <p id="ver" style="margin:-6px 0 10px;font-size:11px;opacity:.6;letter-spacing:.1em">VERSION 1.9.0</p>
+    <p id="ver" style="margin:-6px 0 10px;font-size:11px;opacity:.6;letter-spacing:.1em">VERSION 1.10.0</p>
     <p class="sub" id="sub">You are the gunner of an air-defence vehicle. Shoot down drones, swarms, jets, cruise missiles and glide bombs before they hit what you defend. Search on radar and thermal, lock the tracker and let the fire-control computer lead. Every kill is replayed, and the whole engagement is kept for the debrief and the 3D TacView replay.</p>
     <p class="res" id="res"></p>
     <div id="camp" hidden></div>
@@ -202,6 +212,8 @@ body.camp #emSel,body.camp #emLab,body.camp #scnD,body.camp #posD,body.camp #wop
     <div class="tod g3" id="gunSel"></div>
     <p class="ol" id="emLab">Second gun, AI crewed · N places it at the crosshair, C switches</p>
     <div class="tod g5x" id="emSel"></div>
+    <p class="ol" id="upLab">Upgrades between waves · kills earn points, pick one of three after each wave</p>
+    <div class="tod" id="upSel" style="grid-template-columns:1fr 1fr"><button type="button" data-k="0">OFF</button><button type="button" data-k="1">ON</button></div>
     <details class="grp" id="scnD"><summary>Scenario · <span id="scnS"></span></summary>
     <p class="ol">Map · the page reloads when you switch</p>
     <div class="tod g3" id="mapSel"><button data-k="city" aria-pressed="false">CITY</button><button data-k="dam" aria-pressed="false">DAM VALLEY</button></div>
@@ -1645,7 +1657,7 @@ function directHit(e,h,dx,dy,dz){partDamage(e,h.p,GUN.dmg*(e.type==='d'?1.2:1),h
 function pickPart(e){let tot=0;for(const p of e.parts)if(!p.lost)tot+=p.def.area;let r=Math.random()*tot;for(const p of e.parts){if(p.lost)continue;r-=p.def.area;if(r<=0)return p}return null}
 const PLAB={wing:'WING OFF',fins:'FINS OFF',tail:'TAIL OFF',eng:'ENGINE OUT',rotor:'ROTOR OFF',arm:'ARM OFF'};
 function partDamage(e,p,dmg,x,y,z){
-  dmg*=WOPT.dmg[WO.dmg]||1;
+  dmg*=(WOPT.dmg[WO.dmg]||1)*(SRC==='gun'?UM.dmg:SRC==='2nd'?UM.dmg2:1);
   if(!p||p.lost||e.breakup)return;
   if(e.boss){if(p.def.k!=='eng')dmg*=.03} /* only its engines can be hurt, and only losing all of them brings it down */
   else e.hp-=Math.min(dmg,Math.max(p.hp,0))*.6;
@@ -1705,7 +1717,7 @@ function detonate(e,y,onTarget){
   if(mun)emBlast(p.x,y,p.z,2.2);
   if(big||onTarget&&e.kind==='swm'){const R=mun?(e.kind==='gb'?30:24):big?15:6;for(const q of B)if(q.alive){const dx=Math.max(0,Math.abs(p.x-q.x)-q.w/2),dz=Math.max(0,Math.abs(p.z-q.z)-q.d/2);if(dx*dx+dz*dz<R*R&&(big||Math.random()<.35))destroyBuilding(q)}}
   const d=Math.hypot(p.x-cp.x,p.y-cp.y,p.z-cp.z),lr=mun?65:big?45:e.kind==='swm'?16:8;
-  if(d<lr){hull-=(mun?60:big?55:e.kind==='swm'?34:12)*(1-d/lr*.6);glitch=1}else if(d<700)glitch=Math.max(glitch,.25*(1-d/700));
+  if(d<lr){hull-=UM.arm*(mun?60:big?55:e.kind==='swm'?34:12)*(1-d/lr*.6);glitch=1}else if(d<700)glitch=Math.max(glitch,.25*(1-d/700));
 }
 function droneUpdate(e,i,dt){
   const cp=camera.position;e.t+=dt;e.cool-=dt;
@@ -2359,7 +2371,51 @@ const fireRate=(G,stb)=>rpm(G,stb)/60;
 function cycRate(){const m=S.at==='STB'?'STB':'STD',k=gunKey,t=RATES[k][m][0];rtIx[k+m]=(rtIx[k+m]+1)%t.length;try{localStorage.setItem('flaknight-rt-'+k+m,rtIx[k+m])}catch(e){}
   if(state==='play'){msg(`${GUN.lab}  ${m==='STB'?'STARBURST':'STANDARD'}  ${t[rtIx[k+m]]} RPM`,1.8);sBeep(900+rtIx[k+m]*150,.05)}tbK=''}
 let gunPick=CM?CM.guns[0]:'quad';
-function setGun(k){gunKey=k;GUN=GUNS[k];AMMO=GUN.mag;BS=GUN.mv}
+/* ---- upgrades between waves (skirmish, optional). A wave pays 40 points for holding and up to 60 for the share of its raiders shot
+   down, so the income is the same on every difficulty. One of three offers can be bought after each wave; points left over are kept.
+   They belong to the vehicle you control. UM holds the resulting factors, all 1 in the campaign or with upgrades off. */
+const UPC=[50,80,120],UPR=15,UM={},UPG={pts:0,lv:{},t:0,open:false,offer:[],gain:0,rr:false,armT:0};
+const pc=v=>Math.round(v)+'%';
+const UPS={
+  load:{n:'FAST LOADER',m:3,d:l=>`Reload ${(GUN.reload*.8**l).toFixed(1)} → ${(GUN.reload*.8**(l+1)).toFixed(1)} s`},
+  cool:{n:'BARREL COOLING',m:3,d:l=>`Heat per shot ${pc(100*.8**l)} → ${pc(100*.8**(l+1))}, cools down faster`},
+  acc:{n:'MATCHED BARRELS',m:3,d:l=>`Shot spread ${pc(100*.8**l)} → ${pc(100*.8**(l+1))}`},
+  dmg:{n:'HEAVY SHELLS',m:3,d:l=>`Gun damage ${pc(100+15*l)} → ${pc(115+15*l)}`},
+  mag:{n:'BIGGER MAGAZINE',m:3,d:l=>`Magazine ${Math.round(GUN.mag*(1+.25*l))} → ${Math.round(GUN.mag*(1.25+.25*l))} rounds`},
+  sam:{n:'EXTRA MISSILES',m:3,d:l=>`Ready missiles on your vehicle ${4+2*l} → ${6+2*l}`},
+  arm:{n:'ARMOUR PLATES',m:3,d:l=>`Damage to your vehicle ${pc(100*.8**l)} → ${pc(100*.8**(l+1))}`},
+  set:{n:'FAST JACKS',m:2,d:l=>`Setting up after a drive or a MOVE takes ${pc(100/(1+.6*l))} → ${pc(100/(1.6+.6*l))} of the time`},
+  eng:{n:'UPRATED ENGINE',m:2,d:l=>`Top speed ${pc(100+15*l)} → ${pc(115+15*l)}, pulls away and climbs better`},
+  site:{n:'SAM SITE RACKS',m:3,d:l=>`Missiles at the SAM site ${4+2*l} → ${6+2*l}, reloads faster`},
+  crew:{n:'2ND GUN CREW',m:3,ok:()=>emKey!=='none',d:l=>`Second gun damage ${pc(100+20*l)} → ${pc(120+20*l)}, reload ${pc(100*.8**l)} → ${pc(100*.8**(l+1))}`}};
+const upLv=k=>UPG.lv[k]||0,upOn=()=>!CM&&!!WO.up;
+function upApply(){const L=upLv;Object.assign(UM,{load:.8**L('load'),heat:.8**L('cool'),cool:1+.25*L('cool'),acc:.8**L('acc'),dmg:1+.15*L('dmg'),mag:1+.25*L('mag'),arm:.8**L('arm'),set:1+.6*L('set'),spd:1+.15*L('eng'),pow:1+.25*L('eng'),dmg2:1+.2*L('crew'),load2:.8**L('crew')});
+  AMMO=Math.round(GUN.mag*UM.mag);SAMC.max=4+2*L('sam');SBC.max=4+2*L('site');SBC.reload=7*.8**L('site')}
+function upReset(){Object.assign(UPG,{pts:0,lv:{},t:0,open:false,offer:[],gain:0,rr:false});$('upg').hidden=true;upApply()}
+const upList=()=>Object.keys(UPG.lv).map(k=>UPS[k].n.toLowerCase()+' '+'I'.repeat(UPG.lv[k])).join(', ');
+/* called as a wave ends: the choice opens a moment later, so the last kill can still be seen */
+function upWave(){if(!upOn())return;const c=ST.cur,k=c?c.kills:0,l=c?c.leak:0;UPG.gain=40+Math.round(60*(k+l?k/(k+l):1));UPG.pts+=UPG.gain;UPG.t=2.4;UPG.sum=waveSummary()}
+function upRoll(){const all=Object.keys(UPS).filter(k=>upLv(k)<UPS[k].m&&(!UPS[k].ok||UPS[k].ok()));let p=all.filter(k=>!UPG.offer.includes(k));if(p.length<3)p=all;
+  const o=[];while(o.length<3&&p.length)o.push(p.splice(Math.random()*p.length|0,1)[0]);UPG.offer=o}
+function upOpen(){
+  upRoll();if(!UPG.offer.length)return; /* everything is fitted */
+  /* the round is paused underneath; nothing held down carries over */
+  if(curMode){curMode=false;document.body.classList.remove('cur');$('curBtn').setAttribute('aria-pressed',false);rsOpen(false)}
+  UPG.open=true;UPG.rr=false;state='paused';document.body.classList.remove('playing');for(const k in keys)keys[k]=false;inp.fireK=inp.fireM=inp.fireB=false;inp.ax=inp.ay=0;
+  document.exitPointerLock&&document.exitPointerLock();$('upg').hidden=false;$('upg').scrollTop=0;UPG.armT=performance.now()+600;upDraw();setTimeout(()=>{if(UPG.open)upDraw()},620)}
+function upDraw(){const cold=performance.now()<UPG.armT-5,key=n=>isTouch?'':n+' · ';
+  $('upgS').innerHTML=`WAVE ${p2(wave)} REPELLED   +${UPG.gain} POINTS\n${UPG.sum}\n<b>${UPG.pts} POINTS</b>   pick one`;
+  $('upgO').innerHTML=UPG.offer.map((k,i)=>{const u=UPS[k],l=upLv(k),c=UPC[l];return`<button type="button" data-k="${k}" ${cold||UPG.pts<c?'disabled':''}><b>${key(i+1)}${u.n}</b><i aria-label="level ${l} of ${u.m}">${'■'.repeat(l)+'□'.repeat(u.m-l)}</i><span>${u.d(l)}</span><u>${c} POINTS</u></button>`}).join('');
+  $('upgR').textContent=key(4)+(UPG.rr?'OFFERS ALREADY CHANGED':`OTHER OFFERS · ${UPR} POINTS`);$('upgR').disabled=cold||UPG.rr||UPG.pts<UPR;$('upgK').textContent=key(5)+'KEEP POINTS, NEXT WAVE';$('upgK').disabled=cold}
+function upClose(t){UPG.open=false;$('upg').hidden=true;resume();if(t)msg(t,2.5)}
+function upBuy(k){if(!UPG.open||performance.now()<UPG.armT||!UPG.offer.includes(k))return;const l=upLv(k),c=UPC[l];if(UPG.pts<c){sBeep(400,.1);return}
+  UPG.pts-=c;UPG.lv[k]=l+1;upApply();if(k==='sam')SAM.ready=Math.min(SAMC.max,SAM.ready+2);if(k==='site'&&SB.on&&SB.alive)SB.ready=SBC.max;if(k==='mag'&&S.reload<=0)S.ammo=AMMO;
+  upClose(`${UPS[k].n} ${'I'.repeat(l+1)} FITTED`);sBeep(1200,.08)}
+function upReroll(){if(!UPG.open||UPG.rr||UPG.pts<UPR||performance.now()<UPG.armT)return;UPG.pts-=UPR;UPG.rr=true;upRoll();upDraw()}
+function upKeep(){if(UPG.open&&performance.now()>=UPG.armT)upClose('')}
+$('upgO').addEventListener('click',e=>{const b=e.target.closest('button');if(b)upBuy(b.dataset.k)});$('upgR').onclick=upReroll;$('upgK').onclick=upKeep;
+function upKey(e){const n=/^(Digit|Numpad)[1-5]$/.test(e.code)?+e.code.slice(-1):0;if(!n||e.repeat)return;if(n<4){if(UPG.offer[n-1])upBuy(UPG.offer[n-1])}else n===4?upReroll():upKeep()}
+function setGun(k){gunKey=k;GUN=GUNS[k];AMMO=Math.round(GUN.mag*(UM.mag||1));BS=GUN.mv}
 function selectGun(k){gunPick=k;setGun(k);S.ammo=AMMO;S.reload=0;S.spin=0;
   document.querySelectorAll('#gunSel button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.g===k))}
 const S={yaw:0,pitch:.06,ty:0,tp:.06,vy:0,vp:0,z:0,trk:null,focus:1500,ff:1500,nuc:0,nucT:rnd(50,80),fire:0,heat:0,over:false,shotT:0,bi:0,lead:null,ammo:AMMO,reload:0,tof:0,at:'STD',sm:0,ug:0,ub:0,hfC:28*Math.PI/180,dzC:1,zs:0,intfT:rnd(35,70),spin:0,firingNow:false,kp:0,kv:0,ky:0,kyv:0,veil:0,fl:[0,0],rf:0,feed:0,fzR:0,fzMode:'',bursts:0};
@@ -2438,6 +2494,7 @@ function spawnFighter(q){
   enemies.push(Object.assign(makePlane('f'),{type:'f',code:'FTR',pos,vel,spd:q.spd,r:9,dead:false,bank:0,roll:0,spin:0,st:'run',stT:0,fireT:0,brk:V(),smT:0,exT:0,thr:1,nm:0}));
 }
 function reset(){
+  upReset();
   while(enemies.length)removeEnemy(0);groups.length=0;for(const d of debris){scene.remove(d.m);dual.delete(d.m)}debris.length=0;for(const b of bombs){scene.remove(b.m);dual.delete(b.m)}bombs.length=0;bn=0;PSYS.forEach(p=>p.clear());fn=0;EMB.length=0;SBF.clear();SBS.clear();SWL.length=0;fires.length=0;
   for(const b of B){b.alive=true;b.fall=0;b.m.scale.y=1;b.m.position.x=b.x;b.hp=b.hp0||1;b.ht=-9;setMats(b.eo||facEO[b.s][b.v],b.ir||facIR[b.s][b.v],b.m)}
   renderer.shadowMap.needsUpdate=true;
@@ -2448,10 +2505,10 @@ function reset(){
 }
 function victory(){state='over';stWaveEnd();rec('end',null,{txt:'AREA HELD'});sShutdown();document.body.classList.remove('playing');document.exitPointerLock&&document.exitPointerLock();
   const bonus=Math.round(hull*20+integrity()*3000);score+=bonus;if(score>best){best=score;try{localStorage.setItem('flaknight-best',best)}catch(e){}}
-  $('ttl').textContent='Area held';$('sub').textContent=`All ${LEN()} waves repelled on ${WO.diff.toLowerCase()}. Survival bonus +${bonus}.`;$('res').textContent=`SCORE ${score}   BEST ${best}`;$('go').textContent='NEW ENGAGEMENT';$('panel').classList.remove('hide');showDebrief(true)}
+  $('ttl').textContent='Area held';$('sub').textContent=`All ${LEN()} waves repelled on ${WO.diff.toLowerCase()}. Survival bonus +${bonus}.`+(upOn()&&upList()?` Fitted: ${upList()}.`:'');$('res').textContent=`SCORE ${score}   BEST ${best}`;$('go').textContent='NEW ENGAGEMENT';$('panel').classList.remove('hide');showDebrief(true)}
 function gameOver(why){curMode=false;document.body.classList.remove('cur');state='over';stWaveEnd();rec('end',camera.position,{txt:why.toUpperCase()});sShutdown();document.body.classList.remove('playing');document.exitPointerLock&&document.exitPointerLock();
   if(score>best){best=score;try{localStorage.setItem('flaknight-best',best)}catch(e){}}
-  $('ttl').textContent=why;$('sub').textContent=`Engagement ended in wave ${wave}.`;$('res').textContent=`SCORE ${score}   BEST ${best}`;$('go').textContent='RE-ENGAGE';$('pBtns').hidden=true;$('panel').classList.remove('hide');showDebrief(true)}
+  $('ttl').textContent=why;$('sub').textContent=`Engagement ended in wave ${wave}.`+(upOn()&&upList()?` Fitted: ${upList()}.`:'');$('res').textContent=`SCORE ${score}   BEST ${best}`;$('go').textContent='RE-ENGAGE';$('pBtns').hidden=true;$('panel').classList.remove('hide');showDebrief(true)}
 
 /* ================= time of day ================= */
 function setTOD(k){
@@ -2689,7 +2746,7 @@ for(const[i,n]of[['rsM',-1],['rsP',1]])$(i).onclick=()=>{radStep(n);rsOpen(true)
 $('rsB').onclick=()=>{rsOpen(!$('box').classList.contains('rs'));$('rsB').blur()};
 $('rdr').addEventListener('wheel',e=>{e.preventDefault();radStep(e.deltaY<0?1:-1)},{passive:false});
 $('bWpn').onclick=()=>setWpn(S.wpn==='sam'?'gun':'sam');$('bEmP').onclick=()=>emPlace();$('bSb').onclick=()=>sbPlace();$('bOrd').onclick=ordCycle;$('bHold').onclick=ordHold;$('bEmS').onclick=()=>emSwap();$('bEmF').onclick=()=>emFreeToggle();$('bMov').onclick=()=>moveSelf();$('bDrv').onclick=()=>driveToggle();$('drvBtn').onclick=()=>{$('drvBtn').blur();cursorOff();driveToggle()};$('bTrk').onclick=()=>toggleTrack();{let hT=0,held=false;const bA=$('bAmmo');bA.addEventListener('pointerdown',()=>{held=false;clearTimeout(hT);hT=setTimeout(()=>{held=true;cycRate()},450)});const cl=()=>clearTimeout(hT);bA.addEventListener('pointerup',cl);bA.addEventListener('pointercancel',cl);bA.addEventListener('pointerleave',cl);bA.onclick=()=>{if(held){held=false;return}setAmmo(S.at==='STB'?'STD':'STB')}}$('bZin').onclick=()=>zoom(1);$('bZout').onclick=()=>zoom(-1);$('bMode').onclick=()=>setSensorMode(S.sm+1);$('bPol').onclick=cycGain;$('bTag').onclick=radTag;$('bBrt').onclick=cycBrt;
-addEventListener('keydown',e=>{if(TV.open){tvKey(e);return}keys[e.code]=true;if(e.code==='Space'){e.preventDefault();inp.fireK=true}
+addEventListener('keydown',e=>{if(TV.open){tvKey(e);return}if(UPG.open){upKey(e);return}keys[e.code]=true;if(e.code==='Space'){e.preventDefault();inp.fireK=true}
   if(state==='play'&&!e.ctrlKey&&!e.metaKey&&!e.altKey){const n=e.key==='+'||e.code==='NumpadAdd'||e.code==='Equal'?1:e.key==='-'||e.code==='NumpadSubtract'||e.code==='Minus'?-1:0;if(n){radStep(n,true);return}}
   if(e.repeat)return;
   if(e.code==='KeyP'||e.code==='Escape'){state==='play'?pause():state==='paused'&&resume()}
@@ -2710,9 +2767,9 @@ function cycBrt(){S.ub=(S.ub+1)%UB.length;finU.uUB.value=UB[S.ub][0];sBeep(1000,
 function setVol(k,v){VOL[k]=v;if(k==='gun'&&AU.gun)AU.gun.forEach(n=>n.gain.value=v);try{localStorage.setItem('flaknight-vol',JSON.stringify(VOL))}catch(e){}}
 function toggleMute(){muted=!muted;$('muteBtn').textContent=muted?'SND OFF':'SND ON'}
 $('muteBtn').onclick=toggleMute;$('pauseBtn').onclick=()=>state==='play'?pause():resume();
-function pause(){if(state!=='play')return;curMode=false;document.body.classList.remove('cur');state='paused';document.body.classList.remove('playing');$('ttl').textContent='Paused';$('sub').textContent='Sensor on standby.';$('res').textContent=`WAVE ${wave}   SCORE ${score}`;$('go').textContent='RESUME';if(CM)misPause();$('pBtns').hidden=false;$('panel').classList.remove('hide');showDebrief(false);document.exitPointerLock&&document.exitPointerLock()}
+function pause(){if(state!=='play')return;curMode=false;document.body.classList.remove('cur');state='paused';document.body.classList.remove('playing');$('ttl').textContent='Paused';$('sub').textContent='Sensor on standby.'+(upOn()?` ${UPG.pts} upgrade points. ${upList()?'Fitted: '+upList()+'.':'No upgrades fitted yet.'}`:'');$('res').textContent=`WAVE ${wave}   SCORE ${score}`;$('go').textContent='RESUME';if(CM)misPause();$('pBtns').hidden=false;$('panel').classList.remove('hide');showDebrief(false);document.exitPointerLock&&document.exitPointerLock()}
 function showDebrief(final){debrief(final);$('tvBtn').hidden=!REC.t;$('card').classList.toggle('db',!!REC.t)}
-function resume(){$('camp').hidden=true;$('pBtns').hidden=true;state='play';document.body.classList.add('playing');$('panel').classList.add('hide');lockIt()}
+function resume(){if(UPG.open)return;$('camp').hidden=true;$('pBtns').hidden=true;state='play';document.body.classList.add('playing');$('panel').classList.add('hide');lockIt()}
 $('wxSel').innerHTML=Object.keys(WX).map(k=>`<button data-w="${k}" aria-pressed="${k===wxKey}">${WX[k].lab}</button>`).join('');
 $('wxSel').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&state!=='paused'&&state!=='play'){wxKey=b.dataset.w;setTOD(todKey)}});
 const CUS=[['c','ENEMY NUMBERS',.25,3,.05],['hp','ENEMY HEALTH',.25,3,.05],['sp','ARRIVAL SPACING',.4,2,.05]];
@@ -2726,6 +2783,8 @@ function drawInfo(){const D=D_(),x=v=>(Math.round(v*100)/100)+'×';
 function drawWO(){document.querySelectorAll('#wopt .tod').forEach(r=>{const o=r.dataset.o,src=WOPT[o];
   r.innerHTML=Object.keys(src).map(k=>`<button data-k="${k}" aria-pressed="${o==='types'?!!WO.types[k]:WO[o]===k}">${o==='types'?src[k]:k}</button>`).join('')});
   drawInfo();drawCustom();updSum()}
+function drawUp(){document.querySelectorAll('#upSel button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.k===(WO.up?1:0)))}
+drawUp();$('upSel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||state==='play'||state==='paused')return;WO.up=+b.dataset.k;saveWO();drawUp()});
 function updSum(){const sm=$('wopt').querySelector('summary');sm.textContent=`Wave options · ${WO.diff.toLowerCase()} · ${WO.len==='ENDLESS'?'endless':WO.len+' waves'}${WO.ehp!=='1×'?' · health '+WO.ehp:''}${WO.dmg!=='1×'?' · damage '+WO.dmg:''}`}
 $('wopt').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const o=b.closest('.tod').dataset.o,k=b.dataset.k;
   if(o==='types'){WO.types[k]=WO.types[k]?0:1;if(!Object.values(WO.types).some(v=>v))WO.types[k]=1}else WO[o]=k;saveWO();drawWO()});
@@ -2740,6 +2799,7 @@ function howHTML(){const T=isTouch;return `<h2>How to play</h2><p class="t">You 
 <li><b>SAM site</b> · ${T?'SAM SITE':'J'} places an AI missile battery: four ready missiles, reloading, no lock needed from you. For your own missiles press ${T?'WPN':'Z'}, lock a target and fire.</li>
 <li><b>Orders</b> · ${T?'ORDERS':'O'} sets what the second gun and SAM site shoot first (threat, nearest, missiles, drones). ${T?'HOLD':'L'} makes them stop firing.</li>
 <li><b>Radar and RF</b> · contacts held for two sweeps become tracks with an ID tag (${T?'TAGS':'K'} adds speed or height). It covers 8 km at every altitude, but a low cruise missile stays hidden while hills or buildings mask it. Chevrons on the rim are the RF detector: bearings of jets and cruise missiles, even before the radar sees them.</li>
+<li><b>Upgrades</b> · switch them on in the menu (skirmish only). Holding a wave and shooting down more of it earns points; after each wave you may buy one of three offers for your vehicle, missiles or emplacements, or keep the points.</li>
 <li><b>Win or lose</b> · enemies attack buildings, the dam and your emplacements. Lose your vehicle or the defended area and the round ends. Every kill is replayed in the TACVIEW after the round.</li></ol>
 <button id="howOk" type="button">GOT IT</button>`}
 function howShow(){$('howC').innerHTML=howHTML();$('how').hidden=false;$('howOk').onclick=()=>{$('how').hidden=true;try{localStorage.setItem('flaknight-how','1')}catch(e){}}}
@@ -2860,7 +2920,7 @@ function driveStep(dt){
   /* longitudinal: brakes against the direction of travel, otherwise engine power up to the grip limit and the governor */
   let a=0;const brk=d.st!=='DRIVE'?4.6:thr*d.v<-.05?5.4*Math.abs(thr):0;
   if(brk)a=-s0*Math.min(brk,mu*9.4);
-  else if(d.thr){const vm=(d.thr>0?sf.vm:5)*Math.max(.12,Math.abs(d.thr));a=Math.sign(d.thr)*Math.min(10.5/Math.max(sp,1.7),mu*8)*clamp((vm-d.v*Math.sign(d.thr))/1.4,0,1);const ov=sp-vm;if(ov>0&&s0===Math.sign(d.thr))a-=s0*Math.min(5,ov*2.5)} /* retarder on the way down */
+  else if(d.thr){const vm=(d.thr>0?sf.vm*UM.spd:5)*Math.max(.12,Math.abs(d.thr));a=Math.sign(d.thr)*Math.min(10.5*UM.pow/Math.max(sp,1.7),mu*8)*clamp((vm-d.v*Math.sign(d.thr))/1.4,0,1);const ov=sp-vm;if(ov>0&&s0===Math.sign(d.thr))a-=s0*Math.min(5,ov*2.5)} /* retarder on the way down */
   const res=sf.rr*9.81+.001*sp*sp+(d.thr||brk?0:.7)+Math.abs(d.w)*sp*.22;
   let v=d.v+(a-9.81*Math.sin(gr))*dt;{const k=res*dt;v=Math.abs(v)<=k&&!d.thr?0:v-Math.sign(v)*Math.min(k,Math.abs(v))}
   if(brk&&v*s0<0&&s0)v=0;if(!thr&&Math.abs(v)<.35&&Math.abs(d.thr)<.05)v=0; /* parking brake */
@@ -2881,7 +2941,7 @@ function driveStep(dt){
   /* the sight: in the wide fields without a lock it is slaved to the hull; zoomed in or locked it holds its bearing in space */
   d.fw=0;if((!S.trk||S.trk.st==='LOST')&&S.z<2&&d.st==='DRIVE'){S.yaw+=dh;S.ty+=dh;d.fw=d.w;const ds=(d.tilt-d.sl)*(1-Math.exp(-dt/.9));d.sl+=ds;S.tp=clamp(S.tp+ds,elLo(),elHi())}else d.sl=d.tilt;
   /* engine speed through a five-speed box */
-  {const sv=Math.abs(d.v),T=[3.4,6.5,10,14,18.6];if(sv>T[d.gear]*.97&&d.gear<4)d.gear++;else if(d.gear>0&&sv<T[d.gear-1]*.72)d.gear--;
+  {const sv=Math.abs(d.v),T=[3.4,6.5,10,14,18.6].map(v=>v*UM.spd);if(sv>T[d.gear]*.97&&d.gear<4)d.gear++;else if(d.gear>0&&sv<T[d.gear-1]*.72)d.gear--;
     const q=d.t<.75&&d.st==='DRIVE'&&d.rpm<700?250+rnd(0,120):Math.max(780+(Math.abs(d.w)>.1&&sv<2?700:0),sv/T[d.gear]*2300,780+Math.abs(d.thr)*(sv<1.5?700:0));d.rpm+=(q-d.rpm)*(1-Math.exp(-dt/.16))}
   /* dust and exhaust */
   const sv=Math.abs(d.v),W=WIND.v,day=.35+.65*P0.T.day,sn=sf===SURF.snow,c=sn?[.62,.66,.72]:sf===SURF.sand?[.55,.45,.31]:[.33,.29,.23];
@@ -2899,7 +2959,7 @@ function drivePose(dt){
   const run=state==='play',h=P.hd,fx=-Math.sin(h),fz=-Math.cos(h),rx=-fz,rz=fx,a=d.sf?d.sf.a:.02;
   if(run){
     const g=(l,s)=>{const x=P.x+fx*l+rx*s,z=P.z+fz*l+rz*s;return meshY(x,z)+(onBridge(x,z)?0:bumps(x,z,a))},A=g(2.3,-1.3),B=g(2.3,1.3),C=g(-2.3,-1.3),D=g(-2.3,1.3);
-    d.lev=clamp(d.lev+(d.st==='LEVEL'?dt/2.4:-dt/.9),0,1);d.lo=clamp(d.lo+(d.st==='DRIVE'||d.st==='STOP'?-.4:.1)*dt,-.3,-.12);
+    d.lev=clamp(d.lev+(d.st==='LEVEL'?dt/2.4*UM.set:-dt/.9),0,1);d.lo=clamp(d.lo+(d.st==='DRIVE'||d.st==='STOP'?-.4:.1*UM.set)*dt,-.3,-.12);
     const L=1-d.lev*d.lev*(3-2*d.lev),e=[(A+B+C+D)/4,Math.atan((A+B-C-D)/9.2),Math.atan((B+D-A-C)/5.2)],o=d.ex||[d.y,0,0],n=Math.ceil(dt/.008),q=dt/n;
     /* dives under braking, squats under power, leans out of turns */
     const tp=e=>e[1]*L+clamp(d.acc,-6,6)*.009,tr=e=>e[2]*L-clamp(d.v*d.w,-5,5)*.011;
@@ -2938,14 +2998,14 @@ function fireOne(){
   const k=S.bi++%4,quad=GUN.barrels===4,twin=GUN.barrels===2,side=quad?(k<2?-1:1):twin?(k%2?1:-1):1,ox=quad?side*1.15:twin?side*.55:1.1,oy=quad?(k%2?-.25:.1):(GUN.id==='gat'?-.2:.05);
   yawE.set(0,S.yaw,0,'YXZ');tA.set(ox,oy,0).applyEuler(yawE);tA.add(camera.position);tA.y-=.6;
   if(S.lead){tB.copy(S.lead).sub(tA).normalize()}else{camera.getWorldDirection(tB);tB.multiplyScalar(1800).add(camera.position).sub(tA).normalize()}
-  const sp=GUN.spread+DV.disp;tB.x+=rnd(-sp,sp);tB.y+=rnd(-sp,sp);tB.z+=rnd(-sp,sp);tB.normalize().multiplyScalar(BS).add(DV.vel); /* rounds keep the vehicle's own speed */
+  const sp=GUN.spread*UM.acc+DV.disp;tB.x+=rnd(-sp,sp);tB.y+=rnd(-sp,sp);tB.z+=rnd(-sp,sp);tB.normalize().multiplyScalar(BS).add(DV.vel); /* rounds keep the vehicle's own speed */
   let fz;
   if(S.at==='STB'){const tr=S.trk&&S.trk.st!=='LOST'&&S.trk.r?S.trk.r:0,rng=S.lead?Math.min(tC.copy(S.lead).sub(tA).length(),5000):tr?Math.min(tr,5000):4800;S.fzR=Math.max(60,rng);fz=Math.max(40,S.fzR-GUN.fL*.6)/BS;S.fzMode=S.lead?'LOCK':tr?'TRK':'MAX'}
   addBullet(tA.x,tA.y,tA.z,tB.x,tB.y,tB.z,0,rnd(5.1,5.4),S.bi%GUN.trEvery===0,fz);ST.shots.gun++;if(ST.cur)ST.cur.shots++;
   if(fbL){const f=FBK[fbL];S.kv+=rnd(.02,.045)*f*GUN.kick;S.kyv+=side*rnd(.004,.012)*f*GUN.kick;glitch=Math.max(glitch,f*rnd(.3,.65));if(Math.random()<.45+.4*f)cutV=Math.max(cutV,f*rnd(.3,.8))}
-  S.heat+=GUN.heat;S.fire=1;if(GUN.id!=='gat')sShot(side,GUN.id);S.fl[side<0?0:1]=GUN.id==='gat'?.7:1;S.kv+=rnd(.017,.026)*GUN.kick;S.kyv+=side*rnd(.003,.007)*GUN.kick;S.veil=Math.min(.6,S.veil+(U.ir.value?.0065:.003));
+  S.heat+=GUN.heat*UM.heat;S.fire=1;if(GUN.id!=='gat')sShot(side,GUN.id);S.fl[side<0?0:1]=GUN.id==='gat'?.7:1;S.kv+=rnd(.017,.026)*GUN.kick;S.kyv+=side*rnd(.003,.007)*GUN.kick;S.veil=Math.min(.6,S.veil+(U.ir.value?.0065:.003));
   if(S.bi%3===0){tC.copy(tB).normalize();SMK.add(tA.x+tC.x*3,tA.y+tC.y*3,tA.z+tC.z*3,tC.x*7+WIND.v.x,tC.y*7+.6,tC.z*7+WIND.v.z,rnd(1.8,2.8),.5,3.6,.3,.29,.28,.42,.41,.4,.28,1.4,.4,.5)}
-  if(S.ammo<=0){S.reload=GUN.reload*(S.at==='STB'&&GUN.sbReload?GUN.sbReload/GUN.reload:1);msg('RELOADING',2);sReload()}
+  if(S.ammo<=0){S.reload=S.rlT=GUN.reload*UM.load*(S.at==='STB'&&GUN.sbReload?GUN.sbReload/GUN.reload:1);msg('RELOADING',2);sReload()}
 }
 function hitEnemy(e,x,y,z,p){partDamage(e,p||pickPart(e),GUN.dmg,x,y,z)}
 /* ================= second emplacement ================= */
@@ -3021,7 +3081,7 @@ function moveSelf(){
   if(!emFree&&(bldAt(hx,hz)||inLake(hx,hz)||slope>5)){msg('CANNOT MOVE THERE',1.6);sBeep(400,.1);return}
   if(EM.on&&EM.alive&&Math.hypot(hx-EM.x,hz-EM.z)<12){msg('2ND GUN IS THERE',1.6);sBeep(400,.1);return}
   const d=Math.round(Math.hypot(hx-P.x,hz-P.z));
-  P.hd=Math.atan2(-(hx-P.x),-(hz-P.z));P.x=hx;P.z=hz;DV.y=null;S.trk=null;S.lead=null;S.feed=Math.max(S.feed,3+Math.min(5,d/400));glitch=Math.max(glitch,.8);S.agc=1;
+  P.hd=Math.atan2(-(hx-P.x),-(hz-P.z));P.x=hx;P.z=hz;DV.y=null;S.trk=null;S.lead=null;S.feed=Math.max(S.feed,(3+Math.min(5,d/400))/UM.set);glitch=Math.max(glitch,.8);S.agc=1;
   msg(`MOVING   ${d} M   GUN READY IN ${Math.ceil(S.feed)} S`,2.5);sBeep(900,.08);if(AC_&&!muted)clunk(AC_.currentTime,.5)}
 
 function emSwap(forced){
@@ -3071,7 +3131,7 @@ function emFire(G,mx,my,mz,dx,dy,dz){
   const big=G.id==='gun57'?2.2:G.id==='rev'||G.id==='tw35'?1.5:1;GLO.add(mx+rx,my,mz+rz,0,0,0,.05,1.6*big,2.6*big,6,4,2,2,1,.3,1,0,0,2);
   if(EM.bi%(G.id==='gat'?3:G.id==='quad'?2:1)===0)sEmShot(mx,my,mz,G.id);
   if(EM.bi%4===0)SMK.add(mx+dx*3,my+dy*3,mz+dz*3,dx*6+WIND.v.x,dy*6+.6,dz*6+WIND.v.z,rnd(1.8,2.8)*big,.5,3.6,.3,.29,.28,.42,.41,.4,.28,1.4,.4,.5);
-  if(EM.ammo<=0){EM.ammo=0;EM.reload=stb&&G.sbReload?G.sbReload:G.reload}}
+  if(EM.ammo<=0){EM.ammo=0;EM.reload=(stb&&G.sbReload?G.sbReload:G.reload)*UM.load2}}
 function emUpdate(dt){
   if(!EM.on)return;const M=emShow(),gy=th(EM.x,EM.z);M.g.position.set(EM.x,gy,EM.z);M.g.rotation.y=EM.hd;
   if(!EM.alive){EM.smT-=dt;if(EM.smT<=0){EM.smT=.12;SMK.add(EM.x+rnd(-1,1),gy+2.5,EM.z+rnd(-1,1),rnd(-1,1)+WIND.v.x*.5,rnd(3,6),rnd(-1,1)+WIND.v.z*.5,rnd(3,5),6,30,.05,.045,.045,.14,.13,.14,.6,.15,.5,.55);
@@ -3280,7 +3340,7 @@ function update0(dt){
   if(GUN.spinUp)S.spin=clamp(S.spin+(firing&&!S.over?dt/GUN.spinUp:-dt/1.4),0,1);else S.spin=canFire?1:0;
   const rate=fireRate(GUN,S.at==='STB')*(GUN.spinUp?S.spin:1);S.firingNow=canFire&&rate>GUN.rate*.15;
   if(S.firingNow){S.shotT-=dt;let g=0;while(S.shotT<=0&&g++<8){S.shotT+=1/rate;fireOne()}}else S.shotT=Math.min(S.shotT,0)*0;
-  S.heat=Math.max(0,S.heat-dt*(firing&&!S.over?.02:.18));if(S.heat>=1){S.over=true;sOverheat()}if(S.over&&S.heat<.3)S.over=false;
+  S.heat=Math.max(0,S.heat-dt*(firing&&!S.over?.02:.18)*UM.cool);if(S.heat>=1){S.over=true;sOverheat()}if(S.over&&S.heat<.3)S.over=false;
   /* rounds: direct hits, proximity-fuzed bursts near small drones, ground and building impacts */
   const G0=GUN;
   for(let i=0;i<bn;i++){const o=i*3;bl[i]-=dt;GUN=bgun[i]||G0;SRC=bgun[i]?'2nd':'gun';
@@ -3302,7 +3362,7 @@ function update0(dt){
           const pr=e.r+5;if(bfz[i]<0&&d2<pr*pr){const d=Math.sqrt(d2);if(Math.random()<.5*(1-(d-e.r)/5)){hw='B';flak(hx,hy,hz);fragBurst(hx,hy,hz,dx,dy,dz,GUN.fN,GUN.fD,GUN.fL,.35,null,null,true);hit=true;break}}
         }else if(d2<e.r*e.r){const h=segHit(e,x0,y0,z0,dx,dy,dz,t);if(h){directHit(e,h,dx,dy,dz);hit=true;break}}}}
     else if(UNITS.length&&unitGun(x,y,z)){hit=true;hw='P';sHit(x,y,z,.8)}
-    else{const dx=x-camera.position.x,dy=y-camera.position.y,dz=z-camera.position.z;if(dx*dx+dy*dy+dz*dz<30){hull-=3;glitch=Math.max(glitch,.7);hit=true;hw='P';sHit(x,y,z,1.2)}}
+    else{const dx=x-camera.position.x,dy=y-camera.position.y,dz=z-camera.position.z;if(dx*dx+dy*dy+dz*dz<30){hull-=UM.arm*3;glitch=Math.max(glitch,.7);hit=true;hw='P';sHit(x,y,z,1.2)}}
     if(hit){if(bo[i]===0)stHit();killBullet(i,hw);i--}}
   GUN=G0;SRC='other';emUpdate(dt);sbUpdate(dt);
   /* aircraft and drones */
@@ -3315,7 +3375,7 @@ function update0(dt){
       e.smT-=dt;if(e.smT<=0){e.smT=.035;SMK.add(e.pos.x,e.pos.y,e.pos.z,rnd(-2,2),rnd(0,3),rnd(-2,2),rnd(4,7),5,26,.06,.055,.06,.2,.19,.2,.8,.4,1.2,.55);FIRE.add(e.pos.x,e.pos.y,e.pos.z,0,0,0,.5,7,3,6,2.6,.8,1,.2,.05,1,0,0,1.8)}
       const gy=groundAt(e.pos.x,e.pos.z);
       if(e.pos.y<=gy){boom(e.pos.x,gy+2,e.pos.z,e.boss?6:e.type==='b'?3:1.8);if(e.boss)for(let k=0;k<7;k++)setTimeout(()=>boom(e.pos.x+rnd(-45,45),gy+rnd(2,14),e.pos.z+rnd(-30,30),rnd(1.5,3.4)),k*260);sBoom(Math.max(.1,1-e.pos.distanceTo(cp)/4000));const b=bldAt(e.pos.x,e.pos.z);if(b&&e.type==='b')destroyBuilding(b);
-        if(Math.hypot(e.pos.x-cp.x,e.pos.z-cp.z)<30){hull-=35;glitch=1}removeEnemy(i);continue}
+        if(Math.hypot(e.pos.x-cp.x,e.pos.z-cp.z)<30){hull-=UM.arm*35;glitch=1}removeEnemy(i);continue}
     }else if(e.fly){e.fly(e,dt);if(e.gone){removeEnemy(i);continue}
     }else if(e.type==='b'){
       e.pos.addScaledVector(e.vel,dt);
@@ -3343,20 +3403,21 @@ function update0(dt){
   for(let i=bombs.length-1;i>=0;i--){const b=bombs[i];b.v.y-=GR*dt;b.v.multiplyScalar(1-(b.small?.05:0)*dt);b.m.position.addScaledVector(b.v,dt);b.m.quaternion.setFromUnitVectors(ZAX,tA.copy(b.v).normalize());
     const p=b.m.position,gy=groundAt(p.x,p.z);
     if(p.y<=gy){const d=Math.hypot(p.x-cp.x,p.z-cp.z);
-      if(b.small){boom(p.x,gy+.5,p.z,.55);sBoom(Math.max(.1,1-d/1500)*.5);if(d<14){hull-=26*(1-d/20);glitch=1}}
+      if(b.small){boom(p.x,gy+.5,p.z,.55);sBoom(Math.max(.1,1-d/1500)*.5);if(d<14){hull-=UM.arm*26*(1-d/20);glitch=1}}
       else{boom(p.x,gy+1,p.z,2.4);sBoom(Math.max(.1,1-d/3000));
         for(const q of B)if(q.alive){const dx=Math.max(0,Math.abs(p.x-q.x)-q.w/2),dz=Math.max(0,Math.abs(p.z-q.z)-q.d/2);if(dx*dx+dz*dz<18*18)destroyBuilding(q)}
-        if(d<40){hull-=45*(1-d/40);glitch=1}else if(d<900)glitch=Math.max(glitch,.25*(1-d/900))}
+        if(d<40){hull-=UM.arm*45*(1-d/40);glitch=1}else if(d<900)glitch=Math.max(glitch,.25*(1-d/900))}
       scene.remove(b.m);dual.delete(b.m);bombs.splice(i,1)}}
   /* waves */
   if(CM)misUpdate(dt);
   else if(inter>0){inter-=dt;if(inter<=0)startWave(nextWave)}
   else{waveClock+=dt;while(queue.length&&queue[0].t<=waveClock)spawnQ(queue.shift());
-    if(!queue.length&&!enemies.length&&!groups.length&&wave>0){const bonus=250*wave;score+=bonus;hull=Math.min(100,hull+30);msg(`WAVE ${String(wave).padStart(2,'0')} REPELLED   +${bonus}\n${waveSummary()}`,5);stWaveEnd();inter=WOPT.pace[WO.pace];nextWave=wave+1;emWaveEnd();if(LEN()&&wave>=WOPT.start[WO.start]+LEN()-1)victory()}}
+    if(!queue.length&&!enemies.length&&!groups.length&&wave>0){const bonus=250*wave;score+=bonus;hull=Math.min(100,hull+30);msg(`WAVE ${String(wave).padStart(2,'0')} REPELLED   +${bonus}\n${waveSummary()}`,5);stWaveEnd();inter=WOPT.pace[WO.pace];nextWave=wave+1;emWaveEnd();if(LEN()&&wave>=WOPT.start[WO.start]+LEN()-1)victory();else upWave()}}
   updBuzz();updWarn(dt);
   if(hull<=0&&EM.on&&EM.alive&&EM.setup<=0){emSwap(true);emKill();msg('VEHICLE KNOCKED OUT   CONTROL TRANSFERRED TO 2ND GUN',3.5)}
   if(CM)misPost();
   else if(hull<=0){hull=0;gameOver('Vehicle knocked out')}else if(integrity()<=0)gameOver(DAM?'Dam breached':'Defended area lost');
+  else if(UPG.t>0&&(UPG.t-=dt)<=0)upOpen();
 }
 function world(dt){
   let falling=false;
@@ -3536,7 +3597,7 @@ function hud(dt){tbState();
   $('bc').classList.toggle('blink',S.over||S.reload>0);
   if(msgT>0){msgT-=dt;if(msgT<=0)$('msg').style.opacity=0}
   /* ammunition bar with range / time of flight bracket */
-  const ap=S.reload>0?1-S.reload/GUN.reload:S.ammo/AMMO;$('afill').style.height=(ap*100).toFixed(1)+'%';setT('anum',S.reload>0?'RLD':String(Math.round(S.ammo/AMMO*100)));
+  const ap=S.reload>0?1-S.reload/Math.max(S.rlT||GUN.reload,S.reload):Math.min(1,S.ammo/AMMO);$('afill').style.height=(ap*100).toFixed(1)+'%';setT('anum',S.reload>0?'RLD':String(Math.round(Math.min(1,S.ammo/AMMO)*100)));
   setT('art',(te&&T.st==='TRK'?`${(T.r/1000).toFixed(1)}km\n${S.tof.toFixed(1)}s`:'-.-km\n-.-s')+(S.at==='STB'?`\nSTB ${S.fzMode||'---'}\nPOP ${S.fzR?p2(S.fzR,4):'----'}`:'\nSTD'));
   /* detection boxes over targets */
   const mult=ir?1:(P0.T.day>.5?.85:.4);let bi=0;

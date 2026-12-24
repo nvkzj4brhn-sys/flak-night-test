@@ -5,7 +5,8 @@ Flak night: a browser game about the gunner of an air-defence vehicle. Open `ind
 
 ## Skirmish
 
-Waves of drones, jets and missiles over the city or the dam.
+Waves of drones, jets and missiles over the city or the dam. Upgrades between waves can be switched on in the menu: kills
+earn points, and after each wave you may buy one of three offers.
 
 ## Driving
 

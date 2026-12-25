@@ -8,6 +8,14 @@ Flak night: a browser game about the gunner of an air-defence vehicle. Open `ind
 Waves of drones, jets and missiles over the city or the dam. Upgrades between waves can be switched on in the menu: kills
 earn points, and after each wave you may buy one of three offers.
 
+## Two vehicles
+Pick one in the menu (skirmish; the campaign is played with the anti-aircraft vehicle).
+
+- **AA vehicle**: the radar-guided anti-aircraft gun the game started with.
+- **Tank**: a 1990s main battle tank with a 120 mm gun (sabot and multi-purpose rounds, loaded by hand), a coaxial machine gun, a laser
+  rangefinder and its own gunner's sight. Its waves are enemy tanks, infantry fighting vehicles and rocket trucks, plus a few helicopters
+  and drones for the second gun and the SAM site. `Z` switches the weapon, `X` the ammunition, `I` drives and halts.
+
 ## Driving
 
 `I` (or the DRIVE button) starts the engine. WASD or the left stick then drives the vehicle; the mouse, the arrow keys or

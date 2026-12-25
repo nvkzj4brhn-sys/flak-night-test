@@ -1,7 +1,7 @@
 # flak-night-test
 
 Flak night: a browser game about the gunner of an air-defence vehicle. Open `index.html` in a browser (it needs
-`three.min.js` next to it). No build step.
+`three.min.js` and `sounds.js` next to it). No build step.
 
 ## Skirmish
 
@@ -15,6 +15,21 @@ Pick one in the menu (skirmish; the campaign is played with the anti-aircraft ve
 - **Tank**: a 1990s main battle tank with a 120 mm gun (sabot and multi-purpose rounds, loaded by hand), a coaxial machine gun, a laser
   rangefinder and its own gunner's sight. Its waves are enemy tanks, infantry fighting vehicles and rocket trucks, plus a few helicopters
   and drones for the second gun and the SAM site. `Z` switches the weapon, `X` the ammunition, `I` drives and halts.
+
+## Sounds
+
+The guns are real recordings with added low end (`sounds.js`); everything else is synthesised while the game runs. If
+`sounds.js` is missing, the guns fall back to synthesised sounds.
+
+The recordings come from US military video, which is in the public domain, and were cut and released on Freesound by
+qubodup under CC0 (free for any use, no credit required). Freesound numbers:
+
+| Used for | Recording |
+| --- | --- |
+| 120 mm tank gun, 57 mm | XM360 120 mm gun 67524, 67526; howitzer 67505, 67507, 67509, 67513, 67515 |
+| Quad 23, revolver 35, twin 35, enemy autocannon | M242 25 mm chain gun 67579, 67580, 67581 |
+| Gatling | GAU-12 25 mm 67558 |
+| Coaxial machine gun | M240 67564, 67565, 67566, 67568, 67569 |
 
 ## Driving
 

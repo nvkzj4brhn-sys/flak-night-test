@@ -219,7 +219,7 @@ body.camp #vehSel,body.camp #vehLab,body.camp #vehInf,body.camp #upSel,body.camp
 <div id="panel">
   <div id="card">
     <h1 id="ttl">Flak night</h1>
-    <p id="ver" style="margin:-6px 0 10px;font-size:11px;opacity:.6;letter-spacing:.1em">VERSION 1.11.0</p>
+    <p id="ver" style="margin:-6px 0 10px;font-size:11px;opacity:.6;letter-spacing:.1em">VERSION 1.12.0</p>
     <p class="sub" id="sub">You are the gunner of an air-defence vehicle. Shoot down drones, swarms, jets, cruise missiles and glide bombs before they hit what you defend. Search on radar and thermal, lock the tracker and let the fire-control computer lead. Every kill is replayed, and the whole engagement is kept for the debrief and the 3D TacView replay.</p>
     <p class="res" id="res"></p>
     <div id="camp" hidden></div>
@@ -287,6 +287,7 @@ body.camp #vehSel,body.camp #vehLab,body.camp #vehInf,body.camp #upSel,body.camp
 </div>
 
 <script src="three.min.js"></script>
+<script src="sounds.js" async></script>
 <script>window.THREE||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>')</script>
 <script>
 {
@@ -1906,7 +1907,7 @@ function initAudio(){
     AU.mech=gN(1);AU.mech.connect(master);const mv=gN(.15);AU.mech.connect(mv);mv.connect(AU.verb);
     AU.gun=[-1,1].map(sd=>{const vin=gN(VOL.gun),g=gN(1),p=hasPan()?AC_.createStereoPanner():gN(1);vin.connect(g);if(p.pan)p.pan.value=sd*.28;g.connect(p);p.connect(AU.fx);
       const sv=gN(.6);g.connect(sv);sv.connect(AU.verb);const se=gN(.45);g.connect(se);se.connect(AU.echo);const s2=gN(.35);g.connect(s2);s2.connect(AU.echo2);return vin});
-    initLoops();bakeAll();
+    initLoops();bakeAll();sndLoad();
   }catch(e){AC_=null}
 }
 /* bus for a sound at a world position */
@@ -1970,12 +1971,25 @@ function sExpl(x,y,z,s){
 /* Pre-rendered voices. The busiest sounds (gun reports, flak, hits, enemy and AI guns) are built once from their
    layers into a few varied samples when audio starts; each event then plays one sample through its distance chain.
    Same sound, a small fraction of the audio-thread work, so long fights don't stutter. */
-const BK={};
-function bake(key,n,dur,build){BK[key]=[];const sr=AC_.sampleRate,keep=AC_;
+const BK={},SNDB={},GATV=1;
+/* Recorded guns (sounds.js) take the place of the synthesised samples as soon as they are decoded; without the file the synthesised ones stay.
+   Each list carries its level g, each buffer the offset o of the bang, because MP3 puts a little silence in front. */
+let sndBusy=false;
+async function sndLoad(){if(!AC_||!window.SND||sndBusy)return;sndBusy=true;const S=window.SND;
+  await Promise.all(Object.keys(S).map(async k=>{const L=[];L.g=S[k].g;
+    await Promise.all(S[k].s.map(async q=>{try{const t=atob(q),u=new Uint8Array(t.length);for(let i=0;i<t.length;i++)u[i]=t.charCodeAt(i);const b=await new Promise((y,n)=>{const p=AC_.decodeAudioData(u.buffer,y,n);p&&p.catch&&p.catch(n)});
+      const d=b.getChannelData(0);let m=0,i=0;for(let j=0;j<d.length;j+=3)m=Math.max(m,Math.abs(d[j]));while(i<d.length&&Math.abs(d[i])<m*.05)i++;b.o=Math.max(0,i/b.sampleRate-.001);L.push(b)}catch(e){}}));
+    if(!L.length)return;if(k==='gatl'){gatLoop(L[0]);return}
+    const set=(n,g)=>{const q=L.slice();q.g=L.g*g;BK[n]=SNDB[n]=q};
+    if(SHOT[k]){set('shot'+k,1);set('em'+k,{quad:.78,rev:.6,tw35:.56,gun57:.6}[k]);if(k==='quad')set('emgat',.56)}else set(k,1)}))}
+window.sndLoad=sndLoad;
+/* rotary gun: the steady part of a real burst, looped at the speed of the barrels */
+function gatLoop(b){if(AU.gtR)return;const s=AC_.createBufferSource();s.buffer=b;s.loop=true;s.loopStart=.2;s.loopEnd=1.3;AU.gtRg=gN(0);s.connect(AU.gtRg);AU.gtRg.connect(AU.gun[1]);s.start(0,.2);AU.gtR=s}
+function bake(key,n,dur,build){if(SNDB[key]){BK[key]=SNDB[key];return}const L=BK[key]=[],sr=AC_.sampleRate,keep=AC_;
   for(let k=0;k<n;k++){const oc=new OfflineAudioContext(1,Math.ceil(sr*dur),sr);AC_=oc;try{build(oc.destination,.004)}catch(e){}finally{AC_=keep}
-    oc.startRendering().then(b=>BK[key].push(b),()=>{})}}
+    oc.startRendering().then(b=>L.push(b),()=>{})}}
 function play(key,dest,t,gain,rate){const L=BK[key];if(!L||!L.length)return false;const s=AC_.createBufferSource();s.buffer=L[Math.random()*L.length|0];
-  s.playbackRate.value=rate||1;const g=gN(gain);s.connect(g);g.connect(dest);s.start(Math.max(t,AC_.currentTime));return true}
+  s.playbackRate.value=rate||1;const g=gN(gain*(L.g||1));s.connect(g);g.connect(dest);s.start(Math.max(t,AC_.currentTime),s.buffer.o||0);return true}
 /* rate caps for the busiest spatial sounds: past this many a second they blur together anyway */
 const RL={};function rl(k,ps){const t=AC_.currentTime,b=RL[k]||(RL[k]={n:ps,t});b.n=Math.min(ps,b.n+(t-b.t)*ps);b.t=t;if(b.n<1)return false;b.n--;return true}
 const far=(x,y,z)=>{const c=camera.position;return Math.hypot(x-c.x,y-c.y,z-c.z)};
@@ -2171,7 +2185,8 @@ function updAudio(dt){
   AU.sg.gain.setTargetAtTime(live*(S.trk&&S.trk.st==='TRK'?.005+clamp(w*.03,0,.02):.0015),t,.1);
   AU.gy.frequency.setTargetAtTime(40+1150*AU.spin,t,.1);AU.gyg.gain.setTargetAtTime(.0045*AU.spin,t,.2);AU.hyg.gain.setTargetAtTime(.05*AU.spin,t,.3);
   {const g=GUN.id==='gat',r=fireRate(GUN,S.at==='STB')*S.spin,f=g&&S.firingNow&&live?1:0;
-    AU.gto.frequency.setTargetAtTime(Math.max(20,r),t,.03);AU.gtg.gain.setTargetAtTime(f*.5,t,.02);AU.gtn.gain.setTargetAtTime(f*1.2,t,.02);
+    AU.gto.frequency.setTargetAtTime(Math.max(20,r),t,.03);{const R=AU.gtR,q=R?0:f;AU.gtg.gain.setTargetAtTime(q*.5,t,.02);AU.gtn.gain.setTargetAtTime(q*1.2,t,.02);
+      if(R){R.playbackRate.setTargetAtTime(clamp(r/70,.42,1.2),t,.03);AU.gtRg.gain.setTargetAtTime(f*GATV,t,.012);if(!f&&AU.gtF)play('gatt',AU.gun[1],t,GATV*.8,clamp(r/70,.7,1.1));AU.gtF=f}}
     AU.gts.frequency.setTargetAtTime(Math.max(15,r/2),t,.03);AU.gtsg.gain.setTargetAtTime(f*.8,t,.02);AU.gtb.gain.setTargetAtTime(f*1.6,t,.04);if(f)duck(t,.4,.4);
     AU.gtm.frequency.setTargetAtTime(120+S.spin*900,t,.05);AU.gtmg.gain.setTargetAtTime(g&&live?S.spin*.05:0,t,.06)}
   AU.rng.gain.setTargetAtTime(.05*WX[wxKey].rain,t,.5);

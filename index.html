@@ -219,7 +219,7 @@ body.camp #vehSel,body.camp #vehLab,body.camp #vehInf,body.camp #upSel,body.camp
 <div id="panel">
   <div id="card">
     <h1 id="ttl">Flak night</h1>
-    <p id="ver" style="margin:-6px 0 10px;font-size:11px;opacity:.6;letter-spacing:.1em">VERSION 1.12.0</p>
+    <p id="ver" style="margin:-6px 0 10px;font-size:11px;opacity:.6;letter-spacing:.1em">VERSION 1.13.0</p>
     <p class="sub" id="sub">You are the gunner of an air-defence vehicle. Shoot down drones, swarms, jets, cruise missiles and glide bombs before they hit what you defend. Search on radar and thermal, lock the tracker and let the fire-control computer lead. Every kill is replayed, and the whole engagement is kept for the debrief and the 3D TacView replay.</p>
     <p class="res" id="res"></p>
     <div id="camp" hidden></div>
@@ -264,6 +264,7 @@ body.camp #vehSel,body.camp #vehLab,body.camp #vehInf,body.camp #upSel,body.camp
     <div id="mixD"><p class="ol" style="margin-top:10px"><b>Sound mix</b></p>
       <p class="ol">Separate levels for your gun, the second gun and explosions (Starburst pops, blasts, missile hits)</p>
       <div id="mix" style="display:grid;grid-template-columns:7.5em 1fr 3em;gap:6px 10px;align-items:center;font-size:12px;margin:4px 0 8px"></div>
+      <p style="font-size:11px;opacity:.7;margin:0 0 8px">Leopard 2A4 engine and tracks recorded by <a href="https://freesound.org/people/JoniHeinonen/" target="_blank" rel="noopener" style="color:inherit">Joni Heinonen</a> (<a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener" style="color:inherit">CC BY 3.0</a>, edited). Leopard 2 gun, Gepard, Marder and machine gun: US DoD video, public domain. All sources: README.</p>
     </div>
     </details>
     <details id="wopt"><summary>Wave options</summary>
@@ -1936,12 +1937,12 @@ function sShot(side,id){
   if(!AC_||muted)return;const P=SHOT[id]||SHOT.quad,t=AC_.currentTime+.004+Math.random()*.004,bus=AU.gun[side<0?0:1];
   if(!play('shot'+id,bus,t-.004,rnd(.95,1.05),rnd(.985,1.015)))vShot(P,bus,t);
   duck(t,P.dk,id==='gun57'?1.2:.35);
-  if(id==='gun57'){clunk(t+.14,1.1);metal(t+.02,rnd(1150,1300),.035,1.1,AU.mech);metal(t+rnd(.55,.8),rnd(620,760),.06,.5,AU.mech);shock(t,.18)}
+  if(id==='gun57'){if(!play('brc',AU.mech,t+.12,.8,1.05)){clunk(t+.14,1.1);metal(t+.02,rnd(1150,1300),.035,1.1,AU.mech)}if(!play('cas',AU.mech,t+rnd(.55,.8),.35,.62))metal(t+rnd(.55,.8),rnd(620,760),.06,.5,AU.mech);shock(t,.18)}
   else if(Math.random()<.3)tink(t+rnd(.28,.75),.025);
 }
-function tink(t,a){const o=osc('triangle',rnd(3100,5400),t,.14),g=gN(0);env(g,t,a,.1);o.connect(g);g.connect(AU.mech)}
-function click(t,a,f){const s=nsrc(AU.white[1],t,.03),b=filt('bandpass',f||2600,3),g=gN(0);env(g,t,a,.018);s.connect(b);b.connect(g);g.connect(AU.mech)}
-function clunk(t,a){const s=nsrc(AU.brown,t,.25),l=filt('lowpass',380),g=gN(0);env(g,t,a,.12,.002);s.connect(l);l.connect(g);g.connect(AU.mech);
+function tink(t,a){if(BK.cas){play('cas',AU.mech,t,a*4,rnd(.85,1.2));return}const o=osc('triangle',rnd(3100,5400),t,.14),g=gN(0);env(g,t,a,.1);o.connect(g);g.connect(AU.mech)}
+function click(t,a,f){if(BK.ack){play('ack',AU.mech,t,a*.45,clamp((f||2600)/2200,.8,1.45)*rnd(.94,1.06));return}const s=nsrc(AU.white[1],t,.03),b=filt('bandpass',f||2600,3),g=gN(0);env(g,t,a,.018);s.connect(b);b.connect(g);g.connect(AU.mech)}
+function clunk(t,a){if(BK.clk){play('clk',AU.mech,t,a*.45,(a<.4?1.2:1)*rnd(.9,1.08));return}const s=nsrc(AU.brown,t,.25),l=filt('lowpass',380),g=gN(0);env(g,t,a,.12,.002);s.connect(l);l.connect(g);g.connect(AU.mech);
   const th=osc('sine',95,t,.16),gt=gN(0);th.frequency.exponentialRampToValueAtTime(48,t+.1);env(gt,t,a*.8,.1,.002);th.connect(gt);gt.connect(AU.mech);
   const o=osc('square',rnd(700,900),t,.06),b=filt('bandpass',1400,5),go=gN(0);env(go,t,a*.12,.04);o.connect(b);b.connect(go);go.connect(AU.mech)}
 /* explosions, crashes and bomb impacts: arrive after the sound delay, muffled and reverberant with distance.
@@ -1949,7 +1950,16 @@ function clunk(t,a){const s=nsrc(AU.brown,t,.25),l=filt('lowpass',380),g=gN(0);e
 function sExpl(x,y,z,s){
   if(!AC_||muted)return;const sp=spatial(x,y,z,110*s,.6,'exp'),t=sp.t,d=Math.max(sp.d,1),S2=Math.min(s,2.2),W=()=>AU.white[Math.random()*4|0];
   /* near: 1 inside ~500 m, gone past ~2.3 km. Close blasts are sharp and tonal; distance strips that away */
-  const nr=clamp(1-(d-500)/1800,0,1),fr=1-nr;
+  const nr=clamp(1-(d-500)/1800,0,1),fr=1-nr,R=BK.xn&&BK.xf;
+  if(R){
+    /* recorded: a close demolition blast, slower and deeper with size, over a synthesised pressure drop; far away the roll of real distant explosions */
+    if(nr>.03){const c=nsrc(W(),t,.3,rnd(.7,1)),hp=filt('highpass',900),gc=gN(0),dc=shaper(6),oc=gN(.55*S2*nr);env(gc,t,1,.06+.04*S2,.0004);c.connect(hp);hp.connect(gc);gc.connect(dc);dc.connect(oc);oc.connect(sp.i);
+      play('xn',sp.i,t-.004,1.25*Math.min(s,2.4)*nr,clamp(1.12-.17*s,.62,1.05)*rnd(.95,1.06));if(s>1.2)play('xn',sp.i,t+rnd(.05,.12),.8*s*nr,rnd(.5,.6));
+      const o=osc('sine',rnd(74,92),t,2.2);o.frequency.exponentialRampToValueAtTime(rnd(21,27),t+.7+.25*S2);const go=gN(0),dO=shaper(2.2),oo=gN(.75*Math.min(s,2.6)*nr);env(go,t,1,.9+.45*S2,.004);o.connect(go);go.connect(dO);dO.connect(oo);oo.connect(sp.i);
+      if(s>.5&&d<900)for(let k=0,n=2+3*S2|0;k<n;k++)play('hit',sp.i,t+rnd(.35,1+.7*S2),rnd(.05,.16)*S2,rnd(.6,1.3))}
+    if(fr>.03){play('xf',sp.i,t,2.6*s*fr,rnd(.82,1.1));if(Math.random()<.6)play('xf',sp.i,t+rnd(.5,1.6),1.4*s*fr,rnd(.6,.85));
+      const w0=nsrc(AU.brown,t,1.1,rnd(.55,.8)),wl=filt('lowpass',clamp(320*Math.exp(-d/5000),90,320),.5),wg=gN(0);env(wg,t,1.1*s*fr,rnd(.45,.75),rnd(.012,.03));w0.connect(wl);wl.connect(wg);wg.connect(sp.i)}
+  }else{
   if(nr>.03){
     const c=nsrc(W(),t,.3,rnd(.7,1)),hp=filt('highpass',380),gc=gN(0),dc=shaper(6),oc=gN(.75*S2*nr);env(gc,t,1,.08+.05*S2,.0004);c.connect(hp);hp.connect(gc);gc.connect(dc);dc.connect(oc);oc.connect(sp.i);
     const o=osc('sine',rnd(80,104),t,2.2);o.frequency.exponentialRampToValueAtTime(rnd(21,27),t+.7+.25*S2);const go=gN(0),dO=shaper(2.2),oo=gN(1.1*Math.min(s,2.6)*nr);env(go,t,1,.9+.45*S2,.004);o.connect(go);go.connect(dO);dO.connect(oo);oo.connect(sp.i);
@@ -1965,7 +1975,7 @@ function sExpl(x,y,z,s){
     const nRoll=2+Math.round(3*fr+Math.random());let tk=t+rnd(.08,.3);
     for(let k=0;k<nRoll;k++){const dur=rnd(1.4,3),src=nsrc(AU.brown,tk,dur+.4,rnd(.32,.6)),rl=filt('lowpass',rnd(65,lf),.6),gr=gN(0),pk=s*rnd(.45,1)*Math.pow(.8,k)*(.5+.8*fr);
       gr.gain.setValueAtTime(.0001,tk);gr.gain.linearRampToValueAtTime(pk,tk+rnd(.08,.35));gr.gain.exponentialRampToValueAtTime(.0001,tk+dur);src.connect(rl);rl.connect(gr);gr.connect(sp.i);tk+=rnd(.3,1.1)}}
-  else{const r=nsrc(AU.brown,t,3.2,.45),rl=filt('lowpass',130),gr=gN(0);gr.gain.setValueAtTime(.0001,t);gr.gain.linearRampToValueAtTime(1.1*s,t+.09);gr.gain.exponentialRampToValueAtTime(.0001,t+2+.8*S2);r.connect(rl);rl.connect(gr);gr.connect(sp.i)}
+  else{const r=nsrc(AU.brown,t,3.2,.45),rl=filt('lowpass',130),gr=gN(0);gr.gain.setValueAtTime(.0001,t);gr.gain.linearRampToValueAtTime(1.1*s,t+.09);gr.gain.exponentialRampToValueAtTime(.0001,t+2+.8*S2);r.connect(rl);rl.connect(gr);gr.connect(sp.i)}}
   const k=clamp(s*200/d-.25,0,1);if(k>0)shock(t,k);duck(t,clamp(s*320/d,0,.85),1+1.5*k);
 }
 /* Pre-rendered voices. The busiest sounds (gun reports, flak, hits, enemy and AI guns) are built once from their
@@ -1979,10 +1989,28 @@ async function sndLoad(){if(!AC_||!window.SND||sndBusy)return;sndBusy=true;const
   await Promise.all(Object.keys(S).map(async k=>{const L=[];L.g=S[k].g;
     await Promise.all(S[k].s.map(async q=>{try{const t=atob(q),u=new Uint8Array(t.length);for(let i=0;i<t.length;i++)u[i]=t.charCodeAt(i);const b=await new Promise((y,n)=>{const p=AC_.decodeAudioData(u.buffer,y,n);p&&p.catch&&p.catch(n)});
       const d=b.getChannelData(0);let m=0,i=0;for(let j=0;j<d.length;j+=3)m=Math.max(m,Math.abs(d[j]));while(i<d.length&&Math.abs(d[i])<m*.05)i++;b.o=Math.max(0,i/b.sampleRate-.001);L.push(b)}catch(e){}}));
-    if(!L.length)return;if(k==='gatl'){gatLoop(L[0]);return}
+    if(!L.length)return;if(k==='gatl'){gatLoop(L[0]);return}if(S[k].l){LPB[k]={b:L[0],l:S[k].l};return}
     const set=(n,g)=>{const q=L.slice();q.g=L.g*g;BK[n]=SNDB[n]=q};
     if(SHOT[k]){set('shot'+k,1);set('em'+k,{quad:.78,rev:.6,tw35:.56,gun57:.6}[k]);if(k==='quad')set('emgat',.56)}else set(k,1)}))}
 window.sndLoad=sndLoad;
+/* recorded loops (engines, tracks, turret drives, aircraft, weather). A slot starts its loop when it is first needed and lets go of it after
+   a few silent seconds, so only what can be heard costs anything. slotSet returns false while there is no recording: the synthesised voice then plays. */
+const LPB={};
+function slot(k,dest){const g=gN(0);g.connect(dest);return{k,g,s:null,z:0}}
+function slotOff(q){if(q.s){try{q.s.stop()}catch(e){}q.s.disconnect();q.s=null}q.z=0}
+function slotSet(q,t,gain,rate,tc){const L=LPB[q.k];if(!L)return false;
+  if(!q.s){if(gain<.0005)return true;const s=AC_.createBufferSource();s.buffer=L.b;s.loop=true;s.loopStart=.2;s.loopEnd=.2+L.l;s.playbackRate.value=rate;s.connect(q.g);s.start(0,.2+Math.random()*L.l*.9);q.s=s}
+  q.g.gain.setTargetAtTime(gain,t,tc||.1);q.s.playbackRate.setTargetAtTime(rate,t,.06);
+  if(gain<.0005){if(!q.z)q.z=t;else if(t-q.z>3)slotOff(q)}else q.z=0;return true}
+/* take a synthesised voice out of the graph for good once its recording plays */
+function unplug(...a){for(const n of a)if(n&&!n.off){n.off=1;try{n.disconnect()}catch(e){}}}
+/* engine from recordings at idle, middle and top speed, each played at the pitch the crank calls for and crossfaded in between.
+   Load opens the exhaust up: louder and brighter, through a soft clipper; off the throttle it drops back to a dull rumble. */
+function engine(id,rpm0,pf){const E={rpm0,pf};E.lp=filt('lowpass',600,.6);const sh=shaper(1.6),b=AC_.createBiquadFilter();b.type='peaking';b.frequency.value=62;b.Q.value=.8;b.gain.value=9;
+  E.g=gN(0);E.q=[id,'en1','en2'].map(k=>slot(k,E.lp));E.lp.connect(sh);sh.connect(b);b.connect(E.g);E.g.connect(AU.mech);return E}
+function engSet(E,t,x,r,ld,lp){if(!LPB[E.q[0].k]||!LPB.en1||!LPB.en2)return false;const a=sm(900,1400,r)*1.5708,b=sm(1550,2250,r)*1.5708,on=x>.002?1:0,w=1+.005*Math.sin(timeAll*6.1)+.003*Math.sin(timeAll*17),n=clamp((r-700)/1700,0,1);
+  slotSet(E.q[0],t,on*Math.cos(a)*1.6,clamp(r/E.rpm0,.4,2)*w);slotSet(E.q[1],t,on*Math.sin(a)*Math.cos(b)*1.6,clamp(r/1500*E.pf,.5,1.7)*w);slotSet(E.q[2],t,on*Math.sin(b)*1.6,clamp(r/2600*E.pf,.5,1.3)*w);
+  E.lp.frequency.setTargetAtTime(lp||480+5000*ld*ld+1100*n,t,.12);E.g.gain.setTargetAtTime(x*(.055+.19*ld+.1*n),t,.1);return true}
 /* rotary gun: the steady part of a real burst, looped at the speed of the barrels */
 function gatLoop(b){if(AU.gtR)return;const s=AC_.createBufferSource();s.buffer=b;s.loop=true;s.loopStart=.2;s.loopEnd=1.3;AU.gtRg=gN(0);s.connect(AU.gtRg);AU.gtRg.connect(AU.gun[1]);s.start(0,.2);AU.gtR=s}
 function bake(key,n,dur,build){if(SNDB[key]){BK[key]=SNDB[key];return}const L=BK[key]=[],sr=AC_.sampleRate,keep=AC_;
@@ -2039,6 +2067,7 @@ function sEmShot(x,y,z,id){
 function sSamLaunch(side){
   if(!AC_||muted)return;const t=AC_.currentTime+.01,bus=AU.gun[side<0?0:1],W=()=>AU.white[Math.random()*4|0];
   clunk(t-.005,.35);
+  if(BK.sam){const f=filt('lowpass',14000);f.frequency.setValueAtTime(14000,t+.3);f.frequency.exponentialRampToValueAtTime(700,t+3.6);f.connect(bus);play('sam',f,t,.9,rnd(.96,1.04));const lo=nsrc(AU.brown,t,3,.6),ll=filt('lowpass',150),gl=gN(0);gl.gain.setValueAtTime(.0001,t);gl.gain.linearRampToValueAtTime(1.1,t+.06);gl.gain.exponentialRampToValueAtTime(.0001,t+2.6);lo.connect(ll);ll.connect(gl);gl.connect(bus);duck(t,.5,1);return}
   const c=nsrc(W(),t,.08,1),hc=filt('highpass',1800),gc=gN(0);env(gc,t,.6,.03,.0005);c.connect(hc);hc.connect(gc);gc.connect(bus);
   const b=nsrc(AU.brown,t,.7,rnd(.8,1)),bl=filt('lowpass',420),gb=gN(0);env(gb,t,1.6,.45,.003);b.connect(bl);bl.connect(gb);gb.connect(bus);
   const r=nsrc(W(),t,3.2,rnd(.9,1.05)),rb=filt('bandpass',1400,.5),rl=filt('lowpass',9000),gr=gN(0);
@@ -2093,17 +2122,20 @@ function tankAudio(){
   A.tr=gN(0);A.trs=src(trkBuf(),A.tr);A.tl=filt('lowpass',2600,.6);A.tr.connect(A.tl);A.tl.connect(AU.mech);
   A.sq=AC_.createOscillator();A.sq.type='sawtooth';const sb=filt('bandpass',1250,9);A.sb=sb;A.sg=gN(0);A.sq.connect(sb);sb.connect(A.sg);A.sg.connect(AU.mech);A.sq.start();
   /* turret: hydraulic motor */
-  A.hy=AC_.createOscillator();A.hy.type='sawtooth';A.h2=AC_.createOscillator();A.h2.type='sawtooth';const hl=filt('lowpass',900,1.4);A.hl=hl;A.hg=gN(0);A.hy.connect(hl);A.h2.connect(hl);hl.connect(A.hg);A.hg.connect(AU.mech);A.hy.start();A.h2.start();A.on=0}
+  A.hy=AC_.createOscillator();A.hy.type='sawtooth';A.h2=AC_.createOscillator();A.h2.type='sawtooth';const hl=filt('lowpass',900,1.4);A.hl=hl;A.hg=gN(0);A.hy.connect(hl);A.h2.connect(hl);hl.connect(A.hg);A.hg.connect(AU.mech);A.hy.start();A.h2.start();A.on=0;
+  A.E=engine('en0',890,1);A.qt=slot('trl',A.tl);A.qh=slot('hyd',AU.mech)}
 function tkAudio(t,dt,live){
   const A=AU.tk;if(!A)return;const on=live&&TANK&&DV.eng?1:0;A.on+=(on-A.on)*Math.min(1,dt*(on?1.1:4));const v=Math.abs(DV.v),r=DV.rpm,ld=clamp(Math.abs(DV.thr)*.85+(Math.abs(DV.w)>.1?.25:0),0,1),x=A.on,n=clamp((r-700)/1700,0,1);
+  const rec=engSet(A.E,t,x,r,ld);if(rec)unplug(A.g,A.fg);
   for(const s of[A.e1,A.e2])s.playbackRate.setTargetAtTime(Math.max(.3,r/1000*(1+.004*Math.sin(timeAll*7.3))),t,.05);
-  A.s.gain.setTargetAtTime(1-.7*ld,t,.12);A.h.gain.setTargetAtTime(.12+1.05*ld,t,.1);A.lp.frequency.setTargetAtTime(330+900*ld+650*n,t,.1);A.g.gain.setTargetAtTime(x*(.03+.15*ld+.06*n),t,.1);A.rg.gain.setTargetAtTime(x*(.04+.2*ld+.006*v),t,.15);
+  A.s.gain.setTargetAtTime(1-.7*ld,t,.12);A.h.gain.setTargetAtTime(.12+1.05*ld,t,.1);A.lp.frequency.setTargetAtTime(330+900*ld+650*n,t,.1);A.g.gain.setTargetAtTime(x*(.03+.15*ld+.06*n),t,.1);A.rg.gain.setTargetAtTime(x*(.04+.2*ld+.006*v)*(rec?.8:1),t,.15);
   TK.boost+=(clamp(ld*(.25+.9*n),0,1)-TK.boost)*(1-Math.exp(-dt/(ld>.3?.75:.35)));if(TK.pthr>.55&&ld<.35&&TK.boost>.4&&live&&!muted){sBlow(TK.boost);TK.boost*=.35}TK.pthr+=(ld-TK.pthr)*Math.min(1,dt*7);
-  const q=TK.boost;A.t1.frequency.setTargetAtTime(1500+4300*q,t,.08);A.t2.frequency.setTargetAtTime((1500+4300*q)*1.031,t,.08);A.tb.frequency.setTargetAtTime(1500+4300*q,t,.08);A.tg.gain.setTargetAtTime(x*(.002+.034*q*q),t,.08);
+  const q=TK.boost;A.t1.frequency.setTargetAtTime(1500+4300*q,t,.08);A.t2.frequency.setTargetAtTime((1500+4300*q)*1.031,t,.08);A.tb.frequency.setTargetAtTime(1500+4300*q,t,.08);A.tg.gain.setTargetAtTime(x*(.002+.034*q*q)*(rec?.55:1),t,.08);
   A.fb.frequency.setTargetAtTime(330+620*n,t,.2);A.fg.gain.setTargetAtTime(x*(.012+.05*n),t,.2);
-  A.trs.playbackRate.setTargetAtTime(clamp((v+Math.abs(DV.w)*1.4)/5,.12,3.6),t,.08);A.tr.gain.setTargetAtTime(live&&TANK?sm(.15,7,v)*.3+Math.min(.12,Math.abs(DV.w)*.22):0,t,.08);A.tl.frequency.setTargetAtTime(1300+190*v,t,.1);
+  A.trs.playbackRate.setTargetAtTime(clamp((v+Math.abs(DV.w)*1.4)/5,.12,3.6),t,.08);A.tr.gain.setTargetAtTime(live&&TANK?sm(.15,7,v)*.3+Math.min(.12,Math.abs(DV.w)*.22):0,t,.08);A.tl.frequency.setTargetAtTime(LPB.trl?2600+420*v:1300+190*v,t,.1);
+  if(slotSet(A.qt,t,live&&TANK?sm(.15,8,v)*.4+Math.min(.16,Math.abs(DV.w)*.3):0,clamp(.62+(v+Math.abs(DV.w)*1.4)/16,.6,1.6),.08))unplug(A.tr);
   const sq=live&&TANK?sm(.15,.5,Math.abs(DV.w))*(.012+.012*Math.sin(timeAll*5.1)*Math.sin(timeAll*1.9)):0;A.sq.frequency.setTargetAtTime(610+170*Math.sin(timeAll*2.3)+20*v,t,.06);A.sb.frequency.setTargetAtTime(1200+330*Math.sin(timeAll*2.3),t,.06);A.sg.gain.setTargetAtTime(Math.max(0,sq),t,.08);
-  const w=clamp(Math.hypot(S.vy,S.vp)/.85,0,1),run=live&&TANK?sm(.015,.12,w):0;A.hy.frequency.setTargetAtTime(74+150*w,t,.09);A.h2.frequency.setTargetAtTime((74+150*w)*3.02,t,.09);A.hl.frequency.setTargetAtTime(420+1100*w,t,.1);A.hg.gain.setTargetAtTime(run*(.012+.03*w),t,.07)}
+  const w=clamp(Math.hypot(S.vy,S.vp)/.85,0,1),run=live&&TANK?sm(.015,.12,w):0;A.hy.frequency.setTargetAtTime(74+150*w,t,.09);A.h2.frequency.setTargetAtTime((74+150*w)*3.02,t,.09);A.hl.frequency.setTargetAtTime(420+1100*w,t,.1);A.hg.gain.setTargetAtTime(run*(.012+.03*w),t,.07);if(slotSet(A.qh,t,run*(.05+.13*w),.72+.5*w,.07))unplug(A.hg)}
 function sBlow(b){const t=AC_.currentTime,s=nsrc(AU.white[1],t,.5),f=filt('bandpass',3200,1.1),g=gN(0);f.frequency.setValueAtTime(3400,t);f.frequency.exponentialRampToValueAtTime(900,t+.38);env(g,t,.16*b,.34,.02);s.connect(f);f.connect(g);g.connect(AU.mech)}
 /* starter motor, then the twelve cylinders catching */
 function sTankStart(){if(!AC_||muted)return;const t=AC_.currentTime;clunk(t,.6);const o=osc('sawtooth',90,t+.08,1),f=filt('bandpass',620,2),g=gN(0);o.frequency.linearRampToValueAtTime(230,t+.9);env(g,t+.08,.16,.95,.06);o.connect(f);f.connect(g);g.connect(AU.mech);
@@ -2111,20 +2143,21 @@ function sTankStart(){if(!AC_||muted)return;const t=AC_.currentTime;clunk(t,.6);
   const q=t+1.02,s=nsrc(AU.brown,q,1.1,.9),l=filt('lowpass',230),e=gN(0);env(e,q,1.6,.8,.02);s.connect(l);l.connect(e);e.connect(AU.mech)}
 function sTank(){if(!AC_||muted||!AU.tk)return;const t=AC_.currentTime+.004;if(!play('tank',AU.tk.bus,t-.004,rnd(1.05,1.15),rnd(.97,1.03)))vTank(AU.tk.bus,t);duck(t,.9,1.8);shock(t,.42);
   /* gun runs back and out inside the turret, spent base and case stub hit the bin */
+  if(BK.brc&&BK.cas){play('brc',AU.mech,t+.07,1.1,.82);clunk(t+.34,.8);play('cas',AU.mech,t+rnd(.46,.54),.45,.52);play('cas',AU.mech,t+rnd(.8,.95),.2,.6);return}
   clunk(t+.09,1.5);metal(t+.05,rnd(210,240),.07,.8,AU.mech);clunk(t+.34,.8);metal(t+rnd(.46,.54),rnd(720,860),.07,.55,AU.mech);tink(t+rnd(.7,.85),.03)}
-function sCoax(){if(!AC_||muted||!AU.tk)return;const t=AC_.currentTime;if(!play('coax',AU.gun[0],t,rnd(.62,.74),rnd(.97,1.03)))vCoax(AU.gun[0],t+.003);duck(t,.3,.25);if(Math.random()<.25)tink(t+rnd(.1,.4),.014)}
+function sCoax(){if(!AC_||muted||!AU.tk)return;const t=AC_.currentTime;if(!play('coax',AU.gun[0],t,rnd(.56,.66),rnd(.98,1.02)))vCoax(AU.gun[0],t+.003);duck(t,.3,.25);if(Math.random()<.25)tink(t+rnd(.1,.4),.014)}
 /* the loader at work, spread over the time it really takes: ammunition door, round out, rammed home, breech up */
 function sLoad(T){if(!AC_||muted)return;const t=AC_.currentTime+.02,sl=(a,d,f0,f1,g)=>{const s=nsrc(AU.white[2],a,d+.1),b=filt('bandpass',f0,1.6),e=gN(0);b.frequency.setValueAtTime(f0,a);b.frequency.exponentialRampToValueAtTime(f1,a+d);e.gain.setValueAtTime(.0001,a);e.gain.linearRampToValueAtTime(g,a+d*.3);e.gain.exponentialRampToValueAtTime(.0001,a+d);s.connect(b);b.connect(e);e.connect(AU.mech)};
   const a=t+Math.max(.75,T*.16);sl(a,.32,480,1300,.11);clunk(a+.33,.35);click(t+T*.36,.2,1500);clunk(t+T*.4,.25);sl(a+T*.3,.26,1300,520,.09);clunk(a+T*.3+.28,.3);
-  sl(t+T*.66,.34,300,950,.16);clunk(t+T*.66+.33,.4);clunk(t+T*.86,.55);metal(t+T*.86,rnd(250,290),.09,.35,AU.mech);click(t+T*.86+.09,.35,1200)}
+  sl(t+T*.66,.34,300,950,.16);clunk(t+T*.66+.33,.4);if(!play('brc',AU.mech,t+T*.86,.38,1.05)){clunk(t+T*.86,.55);metal(t+T*.86,rnd(250,290),.09,.35,AU.mech)}click(t+T*.86+.09,.35,1200)}
 function sUp(){if(!AC_||muted)return;click(AC_.currentTime,.3,1700);sBeep(1180,.05);setTimeout(()=>sBeep(1480,.07),85)}
-function sTankFar(x,y,z){if(!AC_||muted||!rl('tkf',4))return;const sp=spatial(x,y,z,300,.8,'exp');if(!play('tank',sp.i,sp.t-.004,1,rnd(.98,1.1)))vEm(SHOT.gun57,1.2,sp.i,sp.t);duck(sp.t,clamp(220/sp.d,0,.4),.8)}
-function sRocket(x,y,z){if(!AC_||muted||!rl('rkt',5))return;const sp=spatial(x,y,z,170,.6,'exp'),t=sp.t,s=nsrc(AU.white[1],t,1.25,rnd(.8,1)),b=filt('bandpass',1500,.7),g=gN(0);b.frequency.setValueAtTime(1700,t);b.frequency.exponentialRampToValueAtTime(300,t+1.1);env(g,t,1,.95,.03);s.connect(b);b.connect(g);g.connect(sp.i)}
+function sTankFar(x,y,z){if(!AC_||muted||!rl('tkf',4))return;const sp=spatial(x,y,z,300,.8,'exp');if(!play('tfar',sp.i,sp.t-.004,2.7,rnd(.96,1.08))&&!play('tank',sp.i,sp.t-.004,1,rnd(.98,1.1)))vEm(SHOT.gun57,1.2,sp.i,sp.t);duck(sp.t,clamp(220/sp.d,0,.4),.8)}
+function sRocket(x,y,z){if(!AC_||muted||!rl('rkt',5))return;const sp=spatial(x,y,z,170,.6,'exp'),t=sp.t;if(play('rkt',sp.i,t,1.5,rnd(.92,1.1)))return;const s=nsrc(AU.white[1],t,1.25,rnd(.8,1)),b=filt('bandpass',1500,.7),g=gN(0);b.frequency.setValueAtTime(1700,t);b.frequency.exponentialRampToValueAtTime(300,t+1.1);env(g,t,1,.95,.03);s.connect(b);b.connect(g);g.connect(sp.i)}
 /* a shell going past: whip crack, then its wake */
-function sCrack(x,y,z,d){if(!AC_||muted)return;const sp=spatial(x,y,z,30,.3),t=AC_.currentTime+.005,k=1-d/60,s=nsrc(AU.white[0],t,.05),h=filt('highpass',1100),g=gN(0),f=shaper(6);env(g,t,k,.016,.0002);s.connect(h);h.connect(g);g.connect(f);f.connect(sp.i);
+function sCrack(x,y,z,d){if(!AC_||muted)return;const sp=spatial(x,y,z,30,.3),t=AC_.currentTime+.005,k=1-d/60,s=nsrc(AU.white[0],t,.05),h=filt('highpass',1100),g=gN(0),f=shaper(6);env(g,t,k,.016,.0002);s.connect(h);h.connect(g);g.connect(f);f.connect(sp.i);if(play('whz',sp.i,Math.max(AC_.currentTime,t-.25),1*k,rnd(1.15,1.4)))return;
   const w=nsrc(AU.white[1],t+.02,.5),b=filt('bandpass',1500,1.2),e=gN(0);b.frequency.setValueAtTime(1900,t);b.frequency.exponentialRampToValueAtTime(420,t+.4);env(e,t+.02,.4*k,.34,.02);w.connect(b);b.connect(e);e.connect(sp.i)}
 /* a big round on armour: the plate rings, low and dull when it goes through */
-function sClang(x,y,z,k){if(!AC_||muted)return;const sp=spatial(x,y,z,120,.5,'exp'),t=sp.t,s=nsrc(AU.white[3],t,.08),b=filt('bandpass',1700,.8),g=gN(0),f=shaper(5);env(g,t,1,.045,.0004);s.connect(b);b.connect(g);g.connect(f);f.connect(sp.i);metal(t,k<1?rnd(560,700):rnd(290,360),.5,k<1?.9:.5,sp.i);const o=osc('sine',120,t,.4);o.frequency.exponentialRampToValueAtTime(36,t+.25);const u=gN(0);env(u,t,k,.3,.002);o.connect(u);u.connect(sp.i)}
+function sClang(x,y,z,k){if(!AC_||muted)return;const sp=spatial(x,y,z,120,.5,'exp'),t=sp.t;if(play('clg',sp.i,t-.004,k<1?.7:1,(k<1?1.15:.8)*rnd(.95,1.05))){if(k<1)play('ric',sp.i,t+.03,.9,rnd(.85,1.05));return}const s=nsrc(AU.white[3],t,.08),b=filt('bandpass',1700,.8),g=gN(0),f=shaper(5);env(g,t,1,.045,.0004);s.connect(b);b.connect(g);g.connect(f);f.connect(sp.i);metal(t,k<1?rnd(560,700):rnd(290,360),.5,k<1?.9:.5,sp.i);const o=osc('sine',120,t,.4);o.frequency.exponentialRampToValueAtTime(36,t+.25);const u=gN(0);env(u,t,k,.3,.002);o.connect(u);u.connect(sp.i)}
 /* weapon state sequences */
 function sStartup(){if(!AC_)return;const t=AC_.currentTime;click(t+.05,.25,1800);click(t+.22,.2,2200);click(t+.45,.3,1500);clunk(t+.7,.5);AU.spinT=1}
 function sShutdown(){if(!AC_)return;AU.spinT=0;clunk(AC_.currentTime+.05,.4)}
@@ -2133,13 +2166,16 @@ function sReload(){if(!AC_||muted)return;const t=AC_.currentTime;clunk(t,.7);cli
   clunk(t+3.6,.8);for(let k=0;k<5;k++)click(t+5.2+k*.07,.25,1500);clunk(t+5.7,.9);click(t+6.8,.35,2400)}
 function sFeed(){if(!AC_||muted)return;const t=AC_.currentTime;clunk(t,.5);for(let k=0;k<7;k++)click(t+.15+k*.07,.15,rnd(2600,4000));clunk(t+.8,.6)}
 function sOverheat(){if(!AC_||muted)return;const t=AC_.currentTime,s=nsrc(AU.white[0],t,1.2),hp=filt('highpass',3000),g=gN(0);env(g,t,.06,1.1,.05);s.connect(hp);hp.connect(g);g.connect(AU.mech);for(let k=0;k<6;k++)tink(t+rnd(.2,2.5),.02)}
-function sBeep(f,d){if(!AC_||muted)return;const t=AC_.currentTime,o=osc('sine',f,t,d+.02),g=gN(0);env(g,t,.05,d,.004);o.connect(g);g.connect(master)}
+function sBeep(f,d){if(!AC_||muted)return;const t=AC_.currentTime,o=osc('sine',f,t,d+.02),o2=osc('triangle',f*2,t,d+.02),h=gN(.22),b=filt('bandpass',1500,.5),g=gN(0);g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.06,t+.004);g.gain.setValueAtTime(.06,t+d*.7);g.gain.exponentialRampToValueAtTime(.0001,t+d+.02);o.connect(b);o2.connect(h);h.connect(b);b.connect(g);g.connect(master)}
 function sBoom(){} /* explosions are voiced by boom() itself so sound and flash share one event */
 /* continuous sources */
 const VP={cm:{f:880,w1:'sawtooth',w2:'square',r2:1.006,a1:.12,a2:.06,an:1.3,nf:6500,lv:1.5,ref:260,lfo:.7},gb:{f:120,w1:'triangle',w2:'triangle',r2:1.5,a1:.02,a2:.02,an:1.6,nf:1400,lv:.7,ref:200,lfo:5},hsd:{f:640,w1:'sawtooth',w2:'sawtooth',r2:1.009,a1:.18,a2:.18,an:1.1,nf:5200,lv:1.4,ref:320,lfo:1},jdr:{f:410,w1:'sawtooth',w2:'sawtooth',r2:1.013,a1:.16,a2:.16,an:.9,nf:3600,lv:1.1,ref:220,lfo:1.5},ltr:{f:170,w1:'triangle',w2:'triangle',r2:2.01,a1:.22,a2:.12,an:.15,nf:2200,lv:.3,ref:50,lfo:3},
   owa:{f:92,w1:'sawtooth',w2:'square',r2:.5,a1:.5,a2:.3,an:.25,nf:1800,lv:.9,ref:120,lfo:7},rec:{f:138,w1:'sawtooth',w2:'square',r2:.5,a1:.45,a2:.25,an:.2,nf:2500,lv:.6,ref:80,lfo:9},
   quad:{f:205,w1:'sawtooth',w2:'sawtooth',r2:1.03,a1:.3,a2:.3,an:.35,nf:3500,lv:.55,ref:40,lfo:3},hel:{f:17,w1:'square',w2:'sawtooth',r2:105,a1:.9,a2:.05,an:.7,nf:420,lv:1.3,ref:300,lfo:2},car:{f:78,w1:'sawtooth',w2:'square',r2:.5,a1:.45,a2:.3,an:.25,nf:1500,lv:1,ref:180,lfo:5},dcy:{f:240,w1:'triangle',w2:'sawtooth',r2:1.01,a1:.25,a2:.2,an:.3,nf:3000,lv:.45,ref:60,lfo:4},swm:{f:310,w1:'sawtooth',w2:'triangle',r2:1.5,a1:.22,a2:.2,an:.5,nf:4200,lv:.5,ref:50,lfo:5},
   g:{f:46,w1:'sawtooth',w2:'square',r2:1.52,a1:.5,a2:.28,an:.4,nf:620,lv:1.2,ref:95,lfo:6},b:{f:58,w1:'sawtooth',w2:'sawtooth',r2:1.01,a1:.15,a2:.15,an:1,nf:700,lv:1.5,ref:420,lfo:1},f:{f:84,w1:'sawtooth',w2:'sawtooth',r2:1.02,a1:.15,a2:.15,an:1,nf:1100,lv:1.4,ref:360,lfo:1}};
+/* recording behind each voice: loop, speed, level, and how much of the synthesised tone stays under it */
+const VS={cm:['jet',.95,2.4,.3],hsd:['jet',1.2,2.2,.3],jdr:['jet',.78,1.9,.3],ltr:['drn',.7,1.3,.4],owa:['two',.56,2.6,.25],rec:['two',.78,2.3,.25],dcy:['two',1.15,1.6,.3],quad:['drn',1,2.2,.2],swm:['drn',1.4,2,.3],hel:['hel',1,6,.35],car:['prp',.9,2.4,.25],
+  g:['en1',.72,2.6,.25],b:['jlo',.8,3.6,.3],f:['jlo',1.15,3.6,.3]};
 function initLoops(){
   const w=loopN(AU.brown);AU.wf=filt('bandpass',400,.6);AU.wg=gN(0);w.connect(AU.wf);AU.wf.connect(AU.wg);AU.wg.connect(AU.amb);
   const h=loopN(AU.white[0]);AU.hf=filt('highpass',5200);AU.hg=gN(0);h.connect(AU.hf);AU.hf.connect(AU.hg);AU.hg.connect(AU.amb);
@@ -2156,7 +2192,7 @@ function initLoops(){
   const hy=loopN(AU.brown,1.4),hl=filt('lowpass',150);AU.hyg=gN(0);hy.connect(hl);hl.connect(AU.hyg);AU.hyg.connect(AU.mech);
   AU.voices=[0,1,2,3].map(()=>{const o1=AC_.createOscillator(),o2=AC_.createOscillator(),nz=loopN(AU.white[2],rnd(.9,1.1)),g1=gN(0),g2=gN(0),nb=filt('bandpass',2500,1),gn=gN(0),lp=filt('lowpass',4000),g=gN(0),p=hasPan()?AC_.createStereoPanner():gN(1);
     o1.connect(g1);o2.connect(g2);nz.connect(nb);nb.connect(gn);g1.connect(lp);g2.connect(lp);gn.connect(lp);lp.connect(g);g.connect(p);p.connect(AU.amb);const s=gN(.3);g.connect(s);s.connect(AU.verb);o1.start();o2.start();
-    return{o1,o2,g1,g2,gn,nb,lp,g,p,e:null}});
+    return{o1,o2,g1,g2,gn,nb,lp,g,p,e:null,q:slot('',lp)}});
   AU.gto=AC_.createOscillator();AU.gto.type='sawtooth';AU.gto.frequency.value=66;const gd=shaper(3.5),gl=filt('lowpass',1500,.8);AU.gtg=gN(0);AU.gto.connect(gd);gd.connect(gl);gl.connect(AU.gtg);AU.gtg.connect(AU.gun[1]);AU.gto.start();
   AU.gts=AC_.createOscillator();AU.gts.type='square';AU.gts.frequency.value=33;const gsl=filt('lowpass',140,1.2);AU.gtsg=gN(0);AU.gts.connect(gsl);gsl.connect(AU.gtsg);AU.gtsg.connect(AU.gun[1]);AU.gts.start();
   const gbr=loopN(AU.brown,.7),gbl=filt('lowpass',240);AU.gtb=gN(0);gbr.connect(gbl);gbl.connect(AU.gtb);AU.gtb.connect(AU.gun[1]);
@@ -2168,6 +2204,7 @@ function initLoops(){
   AU.d1=AC_.createOscillator();AU.d1.type='sawtooth';AU.d2=AC_.createOscillator();AU.d2.type='square';const dl=filt('lowpass',300,.8),d2g=gN(.5),ds=shaper(2);AU.dg=gN(0);AU.dl=dl;AU.d1.connect(dl);AU.d2.connect(d2g);d2g.connect(dl);dl.connect(ds);ds.connect(AU.dg);AU.dg.connect(AU.mech);AU.d1.start();AU.d2.start();
   const dn=loopN(AU.brown,1.1),dnl=filt('lowpass',210);AU.dng=gN(0);dn.connect(dnl);dnl.connect(AU.dng);AU.dng.connect(AU.mech);
   const tr=loopN(AU.white[2],.7),tb=filt('bandpass',780,.7);AU.trg=gN(0);AU.trm=gN(0);tr.connect(tb);tb.connect(AU.trg);AU.trg.connect(AU.mech);AU.tro=AC_.createOscillator();AU.tro.type='sawtooth';AU.tro.connect(AU.trm);AU.trm.connect(AU.trg.gain);AU.tro.start();
+  AU.E=engine('mar',760,.833);AU.qt=slot('trm',AU.mech);AU.qg=slot('trt',AU.mech);AU.qw=slot('wnd',AU.amb);AU.qr=slot('ran',AU.amb);
   AU.nextFar=rnd(25,50);
 }
 function updAudio(dt){
@@ -2175,12 +2212,14 @@ function updAudio(dt){
   AU.out.gain.setTargetAtTime(on,t,.05);
   AU.echo.delayTime.setTargetAtTime(clamp(2*(cp.z-CITY)/SOUND,.5,5.8),t,1);AU.echo2.delayTime.setTargetAtTime(clamp(2*2400/SOUND,1,8.8),t,1);
   const wv=WIND.v.length();AU.wg.gain.setTargetAtTime(.01+.005*wv,t,.4);AU.wf.frequency.setTargetAtTime(220+55*wv,t,.6);AU.hg.gain.setTargetAtTime(.0012*wv,t,.4);AU.rg.gain.setTargetAtTime(.03,t,1);
+  if(slotSet(AU.qw,t,.02+.024*wv,.85+.02*wv,.6))unplug(AU.wg,AU.hg);if(slotSet(AU.qr,t,.42*WX[wxKey].rain,1,.5))unplug(AU.rng);
   /* turret drives follow the real gimbal rates; stabiliser servos hiss while tracking */
   const w=Math.hypot(S.vy,S.vp);AU.spin+=(AU.spinT-AU.spin)*Math.min(1,dt*(AU.spinT>AU.spin?.45:.3));
   {const m=clamp(w/1.25,0,1),run=live*sm(.015,.12,w);
     AU.mo.frequency.setTargetAtTime(48+m*70,t,.08);AU.mo2.frequency.setTargetAtTime((48+m*70)*2.02,t,.08);AU.mg.gain.setTargetAtTime(run*(.05+.09*m),t,.06);
     AU.gg.gain.setTargetAtTime(run*(.04+.1*m),t,.06);AU.gt.frequency.setTargetAtTime(14+m*46,t,.08);AU.gtd.gain.setTargetAtTime(run*(.03+.06*m),t,.06);
     AU.mw.frequency.setTargetAtTime(620+m*520,t,.1);AU.wg2.gain.setTargetAtTime(run*.006*m,t,.08);
+    if(slotSet(AU.qg,t,TANK?0:run*(.08+.27*m),.7+.55*m,.06))unplug(AU.mg,AU.gg);
     const on=w>.06;if(live&&on!==!!AU.drv&&!muted){AU.drv=on?1:0;if(on)clunk(t,.12);else click(t,.08,900)}}
   AU.sg.gain.setTargetAtTime(live*(S.trk&&S.trk.st==='TRK'?.005+clamp(w*.03,0,.02):.0015),t,.1);
   AU.gy.frequency.setTargetAtTime(40+1150*AU.spin,t,.1);AU.gyg.gain.setTargetAtTime(.0045*AU.spin,t,.2);AU.hyg.gain.setTargetAtTime(.05*AU.spin,t,.3);
@@ -2193,17 +2232,21 @@ function updAudio(dt){
   if(AU.tk)tkAudio(t,dt,live);
   {const e=live&&DV.eng&&!TANK,v=Math.abs(DV.v),f=DV.rpm/60*4,ld=Math.abs(DV.thr);AU.d1.frequency.setTargetAtTime(Math.max(20,f),t,.05);AU.d2.frequency.setTargetAtTime(Math.max(10,f/2),t,.05);AU.dl.frequency.setTargetAtTime(190+DV.rpm*.09+ld*160,t,.1);
     AU.dg.gain.setTargetAtTime(e?.05+.05*ld:0,t,.12);AU.dng.gain.setTargetAtTime(e?.22+.35*ld+.01*v:0,t,.12);
-    const g=(TANK?0:live)*(sm(.2,9,v)*.1+Math.abs(DV.w)*.05);AU.trg.gain.setTargetAtTime(g,t,.08);AU.trm.gain.setTargetAtTime(g*.7,t,.08);AU.tro.frequency.setTargetAtTime(clamp(v/.155,4,120),t,.05)}
+    const g=(TANK?0:live)*(sm(.2,9,v)*.1+Math.abs(DV.w)*.05);AU.trg.gain.setTargetAtTime(g,t,.08);AU.trm.gain.setTargetAtTime(g*.7,t,.08);AU.tro.frequency.setTargetAtTime(clamp(v/.155,4,120),t,.05);
+    /* set up, the main engine is off and the small auxiliary diesel keeps the radar and the turret alive */
+    const aux=!TANK&&live&&!DV.eng;AU.ex=(AU.ex||0)+((e?1:aux?.16:0)-(AU.ex||0))*Math.min(1,dt*(e?2:1.5));
+    if(engSet(AU.E,t,AU.ex*.8,aux?1180:DV.rpm,e?ld:0,aux?420:0))unplug(AU.dg,AU.dng);if(slotSet(AU.qt,t,g*4,clamp(.65+(v+Math.abs(DV.w)*1.4)/14,.6,1.7),.08))unplug(AU.trg)}
   {const sam=live&&S.wpn==='sam',lk=S.trk&&S.trk.st==='TRK'&&SAM.ready>0;AU.sk.frequency.setTargetAtTime(lk?1150:420+30*Math.sin(timeAll*9),t,.03);AU.skg.gain.setTargetAtTime(sam?(lk?.012:.004):0,t,.05)}
   
   /* the four nearest audible aircraft get a voice, with Doppler, air absorption, distance and pan */
   const cand=[];for(const e of enemies){if(e.type==='d'&&e.dead)continue;const d=e.pos.distanceTo(cp),r=e.type==='d'?(e.kind==='quad'?1500:e.kind==='swm'?2200:e.kind==='hel'?5000:e.C.mun?4000:3300):e.type==='g'?1900:7500;if(d<r)cand.push([d,e])}
   cand.sort((a,b)=>a[0]-b[0]);
-  AU.voices.forEach((vc,k)=>{const c=cand[k];if(!c){vc.g.gain.setTargetAtTime(0,t,.3);vc.e=null;return}
-    const[d,e]=c,P=VP[e.vp||(e.type==='d'?e.kind:e.type)];if(vc.e!==e){vc.e=e;vc.o1.type=P.w1;vc.o2.type=P.w2;vc.nb.frequency.setValueAtTime(P.nf,t)}
+  AU.voices.forEach((vc,k)=>{const c=cand[k];if(!c){vc.g.gain.setTargetAtTime(0,t,.3);vc.e=null;slotSet(vc.q,t,0,1);return}
+    const[d,e]=c,P=VP[e.vp||(e.type==='d'?e.kind:e.type)];if(vc.e!==e){vc.e=e;vc.o1.type=P.w1;vc.o2.type=P.w2;vc.nb.frequency.setValueAtTime(P.nf,t);const sk=VS[e.vp||(e.type==='d'?e.kind:e.type)];if(vc.q.k!==(sk?sk[0]:'')){slotOff(vc.q);vc.q.k=sk?sk[0]:''}vc.sk=sk}
     tA.copy(cp).sub(e.pos).normalize();const vr=clamp(e.vel.dot(tA),-300,300),dop=SOUND/(SOUND-vr),thr=e.thr===undefined?1:Math.min(1.4,e.thr);
     const f=P.f*(.86+.24*thr)*dop*(1+.012*Math.sin(timeAll*P.lfo+k*2.1));
-    vc.o1.frequency.setTargetAtTime(f,t,.06);vc.o2.frequency.setTargetAtTime(f*P.r2,t,.06);vc.g1.gain.setTargetAtTime(P.a1,t,.1);vc.g2.gain.setTargetAtTime(P.a2,t,.1);vc.gn.gain.setTargetAtTime(P.an,t,.1);
+    vc.o1.frequency.setTargetAtTime(f,t,.06);vc.o2.frequency.setTargetAtTime(f*P.r2,t,.06);const sk=vc.sk,y=sk&&slotSet(vc.q,t,sk[2],clamp(sk[1]*(.86+.24*thr)*dop,.3,3),.1)?sk[3]:1;
+    vc.g1.gain.setTargetAtTime(P.a1*y,t,.1);vc.g2.gain.setTargetAtTime(P.a2*y,t,.1);vc.gn.gain.setTargetAtTime(P.an*y,t,.1);
     vc.lp.frequency.setTargetAtTime(clamp(9000*Math.exp(-d/650),180,9000),t,.1);vc.g.gain.setTargetAtTime(P.lv*P.ref/(P.ref+d)*(e.dead?.5:1),t,.12);
     if(vc.p.pan)vc.p.pan.setTargetAtTime(panOf(e.pos.x,e.pos.z),t,.08)});
   /* a living battlefield: distant artillery and far aircraft, never in sync with anything near */
@@ -2211,8 +2254,9 @@ function updAudio(dt){
     if(Math.random()<.65)for(let k=0;k<(Math.random()*3|0)+1;k++)setTimeout(()=>sExpl(cp.x+Math.cos(a)*r,0,cp.z+Math.sin(a)*r,rnd(2.5,4)),k*rnd(600,1400));
     else farJet(a)}}
 }
-function farJet(a){const t=AC_.currentTime,n=nsrc(AU.brown,t,3.9,.6),lp=filt('lowpass',380),g=gN(0),p=hasPan()?AC_.createStereoPanner():gN(1);
+function farJet(a){const t=AC_.currentTime,J=LPB.jlo,n=J?AC_.createBufferSource():nsrc(AU.brown,t,3.9,.6),lp=filt('lowpass',J?700:380),g=gN(0),p=hasPan()?AC_.createStereoPanner():gN(1);
   g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.09,t+1.8);g.gain.linearRampToValueAtTime(.0001,t+3.8);if(p.pan){p.pan.setValueAtTime(-.8,t);p.pan.linearRampToValueAtTime(.8,t+3.8)}
+  if(J){n.buffer=J.b;n.loop=true;n.loopStart=.2;n.loopEnd=.2+J.l;n.playbackRate.setValueAtTime(.8,t);n.playbackRate.linearRampToValueAtTime(.62,t+3.9);n.start(t,.2);n.stop(t+4)}
   n.connect(lp);lp.connect(g);g.connect(p);p.connect(master)}
 const initBuzz=()=>{},updBuzz=()=>{};
 
@@ -2497,11 +2541,11 @@ let TANK=false;
 /* mv m/s, pen = armour it defeats (compared with the ARM tables of the enemies), gd = damage behind armour, he = burst size */
 const TK120={id:'tk120',own:1,tk:1,lab:'120 MM',rate:.2,mv:1670,mag:16,reload:5.6,heat:0,spread:.00022,dmg:16,kick:7,barrels:1,sbR:14,sbD:1.6,sbCost:1,trEvery:1,fN:60,fD:1,fL:5,pen:620,gd:112},
   TKMP=Object.assign({},TK120,{id:'tkmp',mv:1140,dmg:20,fN:520,fD:1.7,fL:16,prox:9,pen:360,gd:92,he:.42}),
-  COAX={id:'coax',own:1,tk:1,mg:1,lab:'COAX 7.62',rate:13.5,mv:840,mag:2400,heat:.0235,spread:.0011,dmg:.5,fN:0,fD:0,fL:1,trEvery:4,pen:9,gd:1.5};
+  COAX={id:'coax',own:1,tk:1,mg:1,lab:'COAX MG3',rate:20,mv:840,mag:3600,heat:.0159,spread:.0013,dmg:.34,fN:0,fD:0,fL:1,trEvery:4,pen:9,gd:1.5};
 RATES.tk120={STD:[[11],0],STB:[[11],0]};rtIx.tk120STD=rtIx.tk120STB=0;
 const TKR={AP:TK120,MP:TKMP},TKN={AP:'SABOT',MP:'MP-T'},RACKT=12;
 /* am: round wanted next, inn: round in the breech, load: time until it is closed, rack: ready rounds, rb: restocking the rack from the hull */
-const TK={tail:0,am:'AP',inn:'AP',load:0,lt:1,rack:16,rb:0,mg:2400,mgR:0,mt:0,mi:0,boost:0,pthr:0,rngT:0,rng:0,rngE:null,shot:-9,sect:[0],start:0,hitT:0};
+const TK={tail:0,am:'AP',inn:'AP',load:0,lt:1,rack:16,rb:0,mg:3600,mgR:0,mt:0,mi:0,boost:0,pthr:0,rngT:0,rng:0,rngE:null,shot:-9,sect:[0],start:0,hitT:0};
 function tkBS(){BS=S.wpn==='coax'?COAX.mv:TKR[TK.am].mv}
 function cycRate(){if(TANK)return;const m=S.at==='STB'?'STB':'STD',k=gunKey,t=RATES[k][m][0];rtIx[k+m]=(rtIx[k+m]+1)%t.length;try{localStorage.setItem('flaknight-rt-'+k+m,rtIx[k+m])}catch(e){}
   if(state==='play'){msg(`${GUN.lab}  ${m==='STB'?'STARBURST':'STANDARD'}  ${t[rtIx[k+m]]} RPM`,1.8);sBeep(900+rtIx[k+m]*150,.05)}tbK=''}
